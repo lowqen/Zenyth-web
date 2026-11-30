@@ -25,10 +25,10 @@ on:
         default: "engine-1387d113-a6"
         type: string
       runner:
-        description: "러너 — ubuntu-latest(기본, GitHub 호스트) 또는 self-hosted"
-        default: "ubuntu-latest"
+        description: "러너 — ubuntu-26.04(기본, GitHub 호스트) 또는 self-hosted"
+        default: "ubuntu-26.04"
         type: choice
-        options: ["ubuntu-latest", "self-hosted"]
+        options: ["ubuntu-26.04", "self-hosted"]
 
 permissions:
   contents: write
