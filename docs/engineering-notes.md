@@ -470,3 +470,16 @@ dhbloo/rapfi → **dotb1ue/rapfi** 로 이름이 바뀌었다(옛 주소는 넘�
 - **시크릿**: `TAURI_SIGNING_PRIVATE_KEY` · `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` 를 이 저장소에 다시 넣어야 릴리스가 된다(없으면
   서명 없이 빌드만). `DESKTOP_DISPATCH_TOKEN` 은 필요 없다.
 - **Dependabot**: npm `/desktop` · cargo `/desktop/src-tauri` 를 더했다. Zenyth-desktop 은 보관(archive)한다.
+
+## §15. 엔진 패치 짝 — 안드로이드와 대조 (2026-11-30)
+
+WASM 엔진(upstream `1387d113`)과 안드로이드 엔진(lowqen/Zenyth, upstream `3c94c2a9`)은 같은 변경을 패치 파일 두 벌로
+둔다 — 기반 커밋과 SIMD 코드가 달라 한 파일로 둘 수 없다. 그동안은 한쪽을 고치고 다른 쪽에 옮기는 일을 사람이 기억했다.
+
+- `tools/patches/android-pairs.json` 이 짝과 종류를 적는다: **same**(바뀐 줄이 같다 — db2 · db4 · P2-2 · P4-1 · A4),
+  **adapted**(같은 변경을 다른 기반에 맞춘 것 — db1 · db5 · db6), **isa**(같은 생각을 다른 명령어로 — A1↔K1 · A3↔K2).
+  짝이 없는 패치는 `web_only` · `android_only` 에 이유 없이 둘 수 없게 목록으로 적는다.
+- `tools/ci/patch_pairs.py` 가 대조한다. same 은 +/- 줄이 같아야 하고, adapted · isa 는 기록한 해시가 그대로여야 한다 —
+  한쪽을 고쳤으면 다른 쪽에 옮긴 뒤 `--update` 로 다시 기록한다.
+- 돌리는 곳: 이 저장소 `engine-patches.yml`(패치가 바뀐 PR · 푸시, 매주 월요일), 안드로이드 `engine-source.yml`(그쪽 패치가
+  바뀔 때 — 이 저장소 main 의 스크립트를 받아 돈다).

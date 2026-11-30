@@ -1,0 +1,93 @@
+{
+  "_doc": "Engine patches kept on both sides — this repository (WASM, upstream 1387d113) and lowqen/Zenyth tools/patches (Android, upstream 3c94c2a9). Checked by tools/ci/patch_pairs.py; see its docstring for the kinds. web_only / android_only list the patches that have no counterpart on purpose.",
+  "pairs": [
+    {
+      "web": "a1-q15mulr.patch",
+      "android": "k1-neon-vqdmulh.patch",
+      "kind": "isa",
+      "sha": {
+        "web": "8066bcf1ec33a248",
+        "android": "62eb89be77b6d62a"
+      }
+    },
+    {
+      "web": "a3-starblock-multi.patch",
+      "android": "k2-neon-starblock-multi.patch",
+      "kind": "isa",
+      "sha": {
+        "web": "f6cb0d8ec24635ef",
+        "android": "2705797ca6ff9b1a"
+      }
+    },
+    {
+      "web": "a4-policy-cache.patch",
+      "android": "k3-a4-policy-cache.patch",
+      "kind": "same"
+    },
+    {
+      "web": "p2-2-keep-evaluators-on-rebuild.patch",
+      "android": "r4-p2-2-keep-evaluators-on-rebuild.patch",
+      "kind": "same"
+    },
+    {
+      "web": "p4-1-periodic-node-stats.patch",
+      "android": "r4-p4-1-periodic-node-stats.patch",
+      "kind": "same"
+    },
+    {
+      "web": "db1-atomic-nonblocking-save.patch",
+      "android": "db1-atomic-nonblocking-save.patch",
+      "kind": "adapted",
+      "sha": {
+        "web": "2888f797d9ecdf16",
+        "android": "9e890abb5fb9d32b"
+      }
+    },
+    {
+      "web": "db2-usedatabase-guard.patch",
+      "android": "db2-usedatabase-guard.patch",
+      "kind": "same"
+    },
+    {
+      "web": "db4-async-save.patch",
+      "android": "db4-async-save.patch",
+      "kind": "same"
+    },
+    {
+      "web": "db5-compact-record-table.patch",
+      "android": "db5-compact-record-table.patch",
+      "kind": "adapted",
+      "sha": {
+        "web": "225cbfa6abb6fbef",
+        "android": "60967b982bed70ae"
+      }
+    },
+    {
+      "web": "db6-differential-save-journal.patch",
+      "android": "db6-differential-save-journal.patch",
+      "kind": "adapted",
+      "sha": {
+        "web": "b86b8ac46a889340",
+        "android": "763fb171e0e72582"
+      }
+    }
+  ],
+  "web_only": [
+    "w8-export-fs.patch",
+    "a4-diag-policy-reuse.patch",
+    "db3-fast-lz4-save.patch",
+    "n1-value-dump.patch",
+    "p2-1-codebook-pipeline.patch",
+    "p2-3-diag-layout.patch",
+    "p2-3-false-sharing-align.patch",
+    "p2-4-tt-probe-generation-guard.patch",
+    "p2-5-line-buffering.patch",
+    "p3-1-threat-reduction.patch",
+    "p3-3-policy-skip.patch",
+    "p3-4-two-thread-depth-skip.patch"
+  ],
+  "android_only": [
+    "k5-neon-i8mm-smmla.patch",
+    "k7-codebook-prefetch-early.patch"
+  ]
+}
