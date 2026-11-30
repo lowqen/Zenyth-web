@@ -1,0 +1,46 @@
+name: engine-patches
+
+# 안드로이드(lowqen/Zenyth tools/patches)와 짝인 엔진 패치가 어긋나지 않았는가 — tools/ci/patch_pairs.py.
+# 두 엔진은 upstream 커밋 · SIMD 코드가 달라 같은 변경을 패치 파일 두 벌로 둔다. 한쪽만 고치면 여기서 실패한다
+# («same» 은 바뀐 줄이 같아야 하고, «adapted» · «isa» 는 기록한 해시가 그대로여야 한다 — 옮겨 적은 뒤 --update).
+#
+# 이 저장소의 패치가 바뀌면 PR · 푸시에서, 안드로이드 쪽만 바뀐 경우는 그 저장소의 engine-source.yml 이 같은
+# 스크립트로 잡는다. 매주 한 번은 양쪽 main 을 대조한다.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/patches/**"
+      - "tools/ci/patch_pairs.py"
+      - ".github/workflows/engine-patches.yml"
+  pull_request:
+    paths:
+      - "tools/patches/**"
+      - "tools/ci/patch_pairs.py"
+      - ".github/workflows/engine-patches.yml"
+  schedule:
+    - cron: "40 0 * * 1" # 월요일 09:40 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pairs:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 안드로이드 패치(lowqen/Zenyth main)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: lowqen/Zenyth
+          path: android
+          sparse-checkout: tools/patches
+      - name: 짝 대조
+        shell: bash
+        run: |
+          python3 tools/ci/patch_pairs.py --android android/tools/patches | tee -a "$GITHUB_STEP_SUMMARY"

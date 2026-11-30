@@ -30,3 +30,6 @@ src/core/review/report-shell
 
 # 데스크톱 셸 — Rust · Tauri 설정과 셸 대조 시험. 셸 쪽 규칙(rustfmt)과 따로 둔다.
 desktop
+
+# 엔진 패치 짝 목록 — tools/ci/patch_pairs.py --update 가 다시 쓴다(json.dumps 그대로 두어야 재기록 diff 가 깨끗하다).
+tools/patches/android-pairs.json
