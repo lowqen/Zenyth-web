@@ -19,10 +19,22 @@ on:
       - "tools/**"
       - "bench/**"
       - "**/*.md"
+      # 데스크톱 셸만 바뀐 푸시 — 화면은 그대로다(desktop.yml 이 따로 돈다).
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
       - ".github/workflows/engine-release.yml"
       - ".github/workflows/engine-patch.yml"
       - ".github/workflows/upstream-watch.yml"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "spike/**"
+      - "tools/**"
+      - "bench/**"
+      - "**/*.md"
+      # 데스크톱 셸만 바뀐 푸시 — 화면은 그대로다(desktop.yml 이 따로 돈다).
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
   workflow_dispatch:
 
 # 공개 저장소에서 포크 PR 이 돌리는 잡이다 — 토큰은 읽기만.

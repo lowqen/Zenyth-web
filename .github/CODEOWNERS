@@ -6,8 +6,11 @@
 #   dependabot    무엇을 언제 올릴지
 #   CODEOWNERS    이 목록 자체
 #   joseki/       공식 정석 커리큘럼(docs/공식-정석-관리.md) — 모든 사용자가 배우는 내용
+#   데스크톱      tauri.conf.json(CSP · 격리 헤더 · 업데이트 주소와 공개키) · capabilities/(셸이 웹에 여는 권한)
 /.github/workflows/     @lowqen
 /.github/dependabot.yml @lowqen
 /.github/CODEOWNERS     @lowqen
 /public/_headers        @lowqen
 /public/joseki/         @lowqen
+/desktop/src-tauri/tauri.conf.json @lowqen
+/desktop/src-tauri/capabilities/   @lowqen

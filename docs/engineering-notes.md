@@ -414,7 +414,7 @@ dhbloo/rapfi → **dotb1ue/rapfi** 로 이름이 바뀌었다(옛 주소는 넘�
 
 ## §12. 저장소 정리 (2026-11-14)
 
-- **데스크톱 셸 분리 → [`lowqen/Zenyth-desktop`](https://github.com/lowqen/Zenyth-desktop).** `desktop/` 을 `git subtree split` 으로
+- **데스크톱 셸 분리 → [`lowqen/Zenyth-desktop`](https://github.com/lowqen/Zenyth-desktop).** (2026-11-30 다시 합쳤다 — §14.) `desktop/` 을 `git subtree split` 으로
   이력째 옮기고(셸 `src-tauri/`), 옛 데스크톱(Yixin)과 엔진의 골든 녹취는 웹의 엔진 시험이 읽으므로 `tools/yixin-golden/` 으로 남겼다. `desktop.yml` · `scripts/tauri-config.test.ts` 도 그쪽으로 갔다. **화면은 한 벌이다** —
   그쪽 CI 가 이 저장소를 `web/` 에 받아 `pnpm build` 로 굽는다(수동 실행의 `web_ref`, 기본 `main`). 데스크톱 전용 화면 코드
   (`src/app/desktop/` · 네이티브 엔진 전송)와 `@tauri-apps/api` · 플러그인 패키지는 이 저장소에 남고, `@tauri-apps/cli` 만 그쪽으로 갔다.
@@ -447,9 +447,26 @@ dhbloo/rapfi → **dotb1ue/rapfi** 로 이름이 바뀌었다(옛 주소는 넘�
 - **미리 보기**: `pnpm dev` 뒤 `http://localhost:5173/?desktop` — 데스크톱 배치로 그린다(탭을 닫을 때까지, `?desktop=0` 으로 끔).
   셸 기능(`IS_DESKTOP`)은 꺼진 그대로라 타이틀바 칸은 비어 있다 — 스크린샷 골든(`scripts/shots.ts` 의 `desktop` 폭)과 같은 상태.
   배포 주소에서는 켜지지 않는다(`public/theme-init.js` 가 localhost 일 때만 읽는다).
-- **셸 빌드**: main 에 화면 파일이 바뀌면 `desktop-dispatch.yml` 이 Zenyth-desktop 의 `desktop.yml` 을 깨운다(시크릿
-  `DESKTOP_DISPATCH_TOKEN` — 그 파일 머리 주석). 거기서 셸을 굽고 셸 ↔ 웹 대조 시험을 돌린다. 릴리스는 여전히 `desktop-v*` 태그로만.
-- **로컬 대조 시험**: Zenyth-desktop 을 이 저장소 옆에 클론하고 `pnpm link-web`(그 저장소의 `web/` 을 이 폴더로 잇는 정션) 뒤
-  `pnpm test`. 셸 빌드(`tauri dev`)는 Rust · MSVC 가 필요해 개발 기기에서는 하지 않는다(2026-11-08 결정).
+- **셸 빌드**: `desktop.yml` 이 `desktop/` 이나 셸에 구워지는 화면 파일(`src/` · `public/` · 빌드 설정)이 바뀐 푸시 · PR 에서
+  돈다. 셸을 굽고 셸 ↔ 웹 대조 시험(`desktop/tests`)을 돌린다. 릴리스는 `desktop-v*` 태그로만.
+- **로컬 대조 시험**: `pnpm --dir desktop install` 뒤 `pnpm --dir desktop test`. 셸 빌드(`tauri dev`)는 Rust · MSVC 가 필요해
+  개발 기기에서는 하지 않는다(2026-11-08 결정).
 - 정리: 같은 `matchMedia` 구독을 넷이 따로 갖던 `useIsCompact` · `useSheetLayout`/`useDeskLayout` · `useDesktopSplit` 을
   `layout.ts` 하나로 모았다(1024 는 `LAYOUT.boardStack`). 레일의 `Ctrl+n` 풍선 도움말은 단축키가 셸에만 있으므로 `IS_DESKTOP` 으로.
+
+## §14. 데스크톱 셸을 다시 이 저장소로 (2026-11-30)
+
+§12 에서 나눈 셸을 `desktop/` 으로 되돌렸다(`git subtree add`, 이력째). 셸에는 화면이 없고 이 저장소의 빌드를 굽는
+껍데기라, 나뉘어 있으면 저장소끼리 깨우는 워크플로(`desktop-dispatch.yml` + 개인 토큰), 로컬 정션(`link-web`), CI 의 교차
+체크아웃이 전부 비용이었다. 한 저장소면 화면 변경과 그 화면을 구운 셸이 한 커밋이다. 안드로이드(lowqen/Zenyth)는 공유하는
+코드가 없어 따로 둔다.
+
+- **배치**: 셸 `desktop/`(자기 `package.json` · 잠금 파일 — Tauri CLI · 대조 시험만), 화면은 루트 그대로. `frontendDist` 는
+  `../../dist`. 루트의 eslint · prettier · tsc · vitest 는 `desktop/` 을 보지 않는다.
+- **CI 경로**: `desktop.yml` 은 `desktop/**` · 화면 파일에서만, `web.yml` · `screenshots.yml` · `deploy.yml` 은 `desktop/**`
+  만 바뀐 푸시 · PR 에서 돌지 않는다 — 셸만 고친 커밋으로 Cloudflare 배포가 다시 나가지 않는다.
+- **자동 업데이트**: 업데이트 주소를 이 저장소의 `desktop-latest` 로 되돌렸다. Zenyth-desktop 에서는 릴리스를 낸 적이 없어
+  설치된 앱(1.0.3 이하)은 처음부터 여기를 읽는다 — 다리가 필요 없다.
+- **시크릿**: `TAURI_SIGNING_PRIVATE_KEY` · `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` 를 이 저장소에 다시 넣어야 릴리스가 된다(없으면
+  서명 없이 빌드만). `DESKTOP_DISPATCH_TOKEN` 은 필요 없다.
+- **Dependabot**: npm `/desktop` · cargo `/desktop/src-tauri` 를 더했다. Zenyth-desktop 은 보관(archive)한다.
