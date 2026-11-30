@@ -1,9 +1,9 @@
 # Zenyth Desktop(Tauri 셸) 빌드 · 배포.
 #
-# 2026-11-14 에 lowqen/Zenyth-web 의 desktop/ 과 desktop.yml 을 이 저장소로 옮겼다(이력은 git subtree split 으로
-# 따라왔다). **화면은 웹과 한 벌이다** — 이 잡이 lowqen/Zenyth-web 을 web/ 에 받아 `pnpm build` 로 굽고,
-# 셸(src-tauri)이 그 dist 를 싣는다(tauri.conf.json `frontendDist: ../web/dist`). 데스크톱 전용 화면 코드
-# (src/app/desktop · 네이티브 엔진 다리 등)도 웹 저장소에 있다.
+# 셸은 desktop/ 에 있고 **화면은 웹과 한 벌이다** — 이 잡이 저장소 루트를 `pnpm build` 로 굽고, 셸(desktop/src-tauri)이
+# 그 dist 를 싣는다(tauri.conf.json `frontendDist: ../../dist`). 데스크톱 전용 화면 코드(src/app/desktop · 네이티브
+# 엔진 다리 등)도 루트의 src/ 에 있다. 2026-11-14 ~ 11-30 에는 셸이 lowqen/Zenyth-desktop 에 따로 있었다
+# (이력은 git subtree 로 다시 합쳤다 — docs/engineering-notes.md §13).
 #
 # 개발 기기에는 Rust · MSVC 를 깔지 않고 이 잡이 Windows 러너에서 셸을 빌드한다(2026-11-08 사용자 결정).
 # 웹 번들의 **WASM 엔진은 싣지 않는다**(2026-11-09 결정) — 데스크톱의 엔진은 동봉한 네이티브 Rapfi(빌드 다섯 ·
@@ -20,40 +20,60 @@
 #
 # 릴리스: `desktop-v<버전>` 태그를 올리면 «release» 잡이 GitHub 릴리스를 만들고, 자동 업데이트가 읽는
 # 롤링 릴리스 `desktop-latest` 의 latest.json 을 바꾼다. 서명 개인키는 시크릿에만 있다(TAURI_SIGNING_PRIVATE_KEY*).
-# 1.0.3 이하로 설치된 앱은 **lowqen/Zenyth-web** 의 desktop-latest 를 읽는다 — README «자동 업데이트 다리».
+# 설치된 앱은 모두 이 저장소(lowqen/Zenyth-web)의 desktop-latest 를 읽는다 — Zenyth-desktop 에서는 릴리스를 낸 적이 없다.
+#
+# 언제 도나: desktop/ · 이 워크플로가 바뀔 때, 그리고 셸에 구워지는 화면(src/ · public/ · 빌드 설정)이 바뀔 때.
+# 문서 · 엔진 도구 · 벤치만 바뀐 푸시는 돌지 않는다.
 name: desktop
 
 on:
   workflow_dispatch:
-    inputs:
-      web_ref:
-        description: "화면을 구울 lowqen/Zenyth-web 의 브랜치 · 태그 · 커밋"
-        default: "main"
-        type: string
   push:
     branches: [main]
     # 태그 푸시에는 paths 가 걸리지 않는다(GitHub 규칙) — 릴리스 태그는 언제나 돈다.
     tags: ["desktop-v*"]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+      # 셸에 구워지는 화면과 그 빌드 — 예전 desktop-dispatch.yml 이 보던 목록에 대조 시험이 읽는 파일을 더했다.
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "scripts/gen-tokens.ts"
+      - "scripts/headers.ts"
+      - "LICENSE"
   pull_request:
-  # Zenyth-web 의 desktop-dispatch.yml 이 main 의 화면이 바뀔 때 보낸다(client_payload.web_ref = 그 커밋).
-  # 빌드 · 시험 · 아티팩트까지만 — 릴리스 잡은 태그에서만 돈다.
-  repository_dispatch:
-    types: [web-main]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+      # push 와 같은 목록
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "scripts/gen-tokens.ts"
+      - "scripts/headers.ts"
+      - "LICENSE"
 
 permissions:
   contents: read
 
 concurrency:
-  # 웹이 깨운 빌드끼리만 서로 밀어낸다 — 이 저장소의 main 푸시 빌드를 취소하지 않게.
-  group: desktop-${{ github.event_name == 'repository_dispatch' && 'web' || github.ref }}
+  group: desktop-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   # 동봉 네이티브 엔진 — 공식 Rapfi 릴리스와 그 압축 파일의 sha256(GitHub 자산 digest).
-  # 바꾸면 Zenyth-web 의 src/features/settings/AboutPanel.tsx RAPFI_NATIVE_TAG 도 같이(tests/tauri-config.test.ts 가 대조).
+  # 바꾸면 src/features/settings/AboutPanel.tsx RAPFI_NATIVE_TAG 도 같이(desktop/tests/tauri-config.test.ts 가 대조).
   RAPFI_NATIVE_TAG: "250615"
   RAPFI_NATIVE_SHA256: 1a3e24024062a153ac079060ee9589a37c6bdd1ecc54fed3908793c519594e05
-  WEB_REF: ${{ github.event.client_payload.web_ref || inputs.web_ref || 'main' }}
 
 jobs:
   build:
@@ -61,23 +81,10 @@ jobs:
     timeout-minutes: 60
     outputs:
       version: ${{ steps.ver.outputs.version }}
-      web_sha: ${{ steps.web.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: 화면 소스(lowqen/Zenyth-web)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: lowqen/Zenyth-web
-          ref: ${{ env.WEB_REF }}
-          path: web
-
-      - name: 화면 커밋
-        id: web
-        shell: bash
-        run: echo "sha=$(git -C web rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      # 버전은 package.json 의 packageManager 필드에서 온다(이 저장소와 웹 모두 pnpm 9.12.3).
+      # 버전은 package.json 의 packageManager 필드에서 온다(루트와 desktop/ 이 같은 값이어야 한다).
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -85,19 +92,19 @@ jobs:
           cache: pnpm
           cache-dependency-path: |
             pnpm-lock.yaml
-            web/pnpm-lock.yaml
+            desktop/pnpm-lock.yaml
 
       - name: 의존성(잠금 파일 그대로)
         shell: bash
         run: |
           pnpm install --frozen-lockfile
-          pnpm --dir web install --frozen-lockfile
+          pnpm --dir desktop install --frozen-lockfile
 
       - name: 버전
         id: ver
         shell: bash
         run: |
-          v=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          v=$(node -p "require('./desktop/src-tauri/tauri.conf.json').version")
           echo "version=$v" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_REF" == refs/tags/desktop-v* && "${GITHUB_REF#refs/tags/desktop-v}" != "$v" ]]; then
             echo "::error::태그 ${GITHUB_REF#refs/tags/} 와 tauri.conf.json 버전 $v 가 다릅니다."
@@ -107,25 +114,25 @@ jobs:
       # 셸 설정이 웹의 원본(헤더 · 기보 형식 · 엔진 빌드 id · 정보 화면)과 어긋나지 않는가.
       - name: 설정 대조
         shell: bash
-        run: pnpm test
+        run: pnpm --dir desktop test
 
       - name: 화면 빌드
         shell: bash
-        run: pnpm --dir web build
+        run: pnpm build
 
       # public/engine 의 WASM 글루 · .wasm 이 dist/ 로 복사돼 온다 — 데스크톱은 쓰지 않으므로 셸에 싣지 않는다.
       - name: WASM 엔진 빼기
         shell: bash
         run: |
-          rm -rf web/dist/engine
-          if find web/dist -name '*.wasm' | grep -q .; then echo "::error::dist 에 .wasm 이 남았습니다"; exit 1; fi
+          rm -rf dist/engine
+          if find dist -name '*.wasm' | grep -q .; then echo "::error::dist 에 .wasm 이 남았습니다"; exit 1; fi
 
       # 소스맵은 셸 exe 에 싣지 않는다(배포와 같다 — 원본 TS 가 드러나지 않게, 크기도 준다).
       - name: 소스맵 빼기
         shell: bash
-        run: find web/dist -name '*.map' -delete
+        run: find dist -name '*.map' -delete
 
-      # tauri.conf.json `bundle.resources` 가 engine-bundle/* 를 설치 폴더의 engine/ 으로 싣는다.
+      # tauri.conf.json `bundle.resources` 가 desktop/engine-bundle/* 를 설치 폴더의 engine/ 으로 싣는다.
       # tauri-build 가 빌드 때 이 파일들을 확인하므로 cargo test · tauri build 보다 먼저다.
       - name: 네이티브 엔진 동봉(공식 Rapfi)
         shell: bash
@@ -133,7 +140,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tmp="$RUNNER_TEMP/rapfi"; out=engine-bundle
+          tmp="$RUNNER_TEMP/rapfi"; out=desktop/engine-bundle
           mkdir -p "$tmp" "$out"
           gh release download "$RAPFI_NATIVE_TAG" -R dhbloo/rapfi -p Rapfi-engine.7z -D "$tmp"
           echo "$RAPFI_NATIVE_SHA256  $tmp/Rapfi-engine.7z" | sha256sum -c -
@@ -171,14 +178,14 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             ~/.cargo/git/db
-            src-tauri/target
-          key: desktop-cargo-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.toml', 'src-tauri/Cargo.lock') }}
+            desktop/src-tauri/target
+          key: desktop-cargo-${{ runner.os }}-${{ hashFiles('desktop/src-tauri/Cargo.toml', 'desktop/src-tauri/Cargo.lock') }}
           restore-keys: desktop-cargo-${{ runner.os }}-
 
       # 셸의 순수 논리(변형 고르기 등) — engine.rs 의 #[cfg(test)].
       - name: 셸 시험
         shell: bash
-        working-directory: src-tauri
+        working-directory: desktop/src-tauri
         run: cargo test --quiet
 
       # NSIS 도구(nsis · nsis_tauri_utils.dll)는 tauri 가 GitHub 릴리스에서 받는다 — 그 내려받기가 504 로
@@ -197,14 +204,14 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           # target/ 은 cargo 캐시에서 돌아온다 — 옛 버전 설치판이 아티팩트에 섞이지 않게 번들만 비운다.
-          rm -rf src-tauri/target/release/bundle
+          rm -rf desktop/src-tauri/target/release/bundle
           extra=()
           if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
             echo "::warning::TAURI_SIGNING_PRIVATE_KEY 가 없습니다 — 업데이트 서명 없이 빌드합니다(릴리스 불가)."
             extra=(--config '{"bundle":{"createUpdaterArtifacts":false}}')
           fi
           for i in 1 2 3 4; do
-            pnpm exec tauri build --ci "${extra[@]}" && exit 0
+            pnpm --dir desktop exec tauri build --ci "${extra[@]}" && exit 0
             echo "::warning::셸 빌드 실패($i/4) — 30초 뒤 다시"
             sleep 30
           done
@@ -217,8 +224,8 @@ jobs:
           v="${{ steps.ver.outputs.version }}"
           root="$RUNNER_TEMP/portable"; p="$root/Zenyth"
           mkdir -p "$p/engine"
-          cp src-tauri/target/release/zenyth-desktop.exe "$p/Zenyth.exe"
-          cp engine-bundle/* "$p/engine/"
+          cp desktop/src-tauri/target/release/zenyth-desktop.exe "$p/Zenyth.exe"
+          cp desktop/engine-bundle/* "$p/engine/"
           cp LICENSE "$p/LICENSE.txt"
           cat > "$p/portable.txt" <<'EOF'
           Zenyth Desktop — portable build.
@@ -234,9 +241,9 @@ jobs:
         shell: bash
         run: |
           {
-            echo "### zenyth-desktop ${{ steps.ver.outputs.version }} (화면 Zenyth-web@${{ steps.web.outputs.sha }})"
+            echo "### zenyth-desktop ${{ steps.ver.outputs.version }} (${GITHUB_SHA:0:8})"
             echo '```'
-            ls -la src-tauri/target/release/zenyth-desktop.exe src-tauri/target/release/bundle/nsis/ ./*.zip
+            ls -la desktop/src-tauri/target/release/zenyth-desktop.exe desktop/src-tauri/target/release/bundle/nsis/ ./*.zip
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -244,11 +251,11 @@ jobs:
         with:
           name: zenyth-desktop-${{ github.sha }}
           path: |
-            src-tauri/target/release/zenyth-desktop.exe
-            src-tauri/target/release/bundle/nsis/*.exe
-            src-tauri/target/release/bundle/nsis/*.sig
+            desktop/src-tauri/target/release/zenyth-desktop.exe
+            desktop/src-tauri/target/release/bundle/nsis/*.exe
+            desktop/src-tauri/target/release/bundle/nsis/*.sig
             ./*.zip
-            src-tauri/Cargo.lock
+            desktop/src-tauri/Cargo.lock
           if-no-files-found: error
           retention-days: 14
 
@@ -273,7 +280,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VER: ${{ needs.build.outputs.version }}
-          WEB_SHA: ${{ needs.build.outputs.web_sha }}
         run: |
           set -euo pipefail
           tag="desktop-v$VER"
@@ -287,7 +293,7 @@ jobs:
           - 설치판: \`Zenyth_${VER}_x64-setup.exe\` (사용자 단위 설치, 자동 업데이트)
           - 포터블: \`Zenyth_${VER}_x64-portable.zip\` (압축을 풀고 Zenyth.exe 실행)
 
-          화면: [lowqen/Zenyth-web@${WEB_SHA:0:8}](https://github.com/lowqen/Zenyth-web/tree/$WEB_SHA).
+          소스: [lowqen/Zenyth-web@${GITHUB_SHA:0:8}](https://github.com/lowqen/Zenyth-web/tree/$GITHUB_SHA) — 화면은 루트, 셸은 desktop/.
           엔진: 공식 Rapfi $RAPFI_NATIVE_TAG 동봉 — CPU 에 맞는 변형을 자동 선택. 코드 서명이 없어 처음 실행 때
           SmartScreen 경고가 뜰 수 있습니다(추가 정보 → 실행).
           EOF

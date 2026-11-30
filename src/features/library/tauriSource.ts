@@ -10,7 +10,7 @@ import {
 } from "./source";
 
 /**
- * 데스크톱 폴더 소스(라이브러리 계획 §3 · L4) — 파일 일은 셸의 Rust 명령(`Zenyth-desktop/src-tauri/src/library.rs`)이
+ * 데스크톱 폴더 소스(라이브러리 계획 §3 · L4) — 파일 일은 셸의 Rust 명령(`desktop/src-tauri/src/library.rs`)이
  * 한다. 웹은 이 다리(`FolderBridge`)만 알고, 데스크톱 짝(`app/desktop/libraryBridge.ts`)이 `invoke` 로 잇는다.
  *
  * - 네이티브 엔진은 이 폴더의 파일을 `YXSETDATABASE <경로>` 로 **직접** 연다(복사 없음, `dbStore`). 그래서 `open()`

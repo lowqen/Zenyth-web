@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { siteHeaders } from "../web/scripts/headers.ts";
-import { GAME_FILE_FORMATS } from "../web/src/core/model/game-file.ts";
-import { NATIVE_BUILDS } from "../web/src/engine/engine-client.ts";
+import { siteHeaders } from "../../scripts/headers.ts";
+import { GAME_FILE_FORMATS } from "../../src/core/model/game-file.ts";
+import { NATIVE_BUILDS } from "../../src/engine/engine-client.ts";
 
 /**
  * 데스크톱 셸(src-tauri) 설정이 웹의 원본과 어긋나지 않는가 — 데스크톱 Z2.
  *
- * 웹 원본은 CI 가 web/ 에 받아 둔 lowqen/Zenyth-web 이다(로컬에서는 같은 자리에 클론). 2026-11-14 저장소를
- * 나누기 전에는 Zenyth-web 의 scripts/tauri-config.test.ts 였다.
+ * 웹 원본은 같은 저장소의 루트(src/ · scripts/)다. 2026-11-14 ~ 2026-11-30 에는 셸이 lowqen/Zenyth-desktop 에
+ * 따로 있어 CI 가 웹을 web/ 에 받아 대조했고, 그 전과 지금은 한 저장소다.
  *
  * Tauri 는 `public/_headers` 를 읽지 못하므로 tauri.conf.json 에 같은 정책을 손으로 적는다. 손으로 적은
  * 두 벌은 반드시 어긋나므로(headers.ts 머리말의 교훈) 여기서 대조한다. 셸이 다른 것은 하나뿐이다:
@@ -33,8 +33,8 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 const mainRs = read("../src-tauri/src/main.rs");
 const engineRs = read("../src-tauri/src/engine.rs");
 const cargoToml = read("../src-tauri/Cargo.toml");
-const desktopYml = read("../.github/workflows/desktop.yml");
-const aboutPanel = read("../web/src/features/settings/AboutPanel.tsx");
+const desktopYml = read("../../.github/workflows/desktop.yml");
+const aboutPanel = read("../../src/features/settings/AboutPanel.tsx");
 const capability = JSON.parse(read("../src-tauri/capabilities/default.json")) as {
   permissions: string[];
 };
@@ -103,7 +103,7 @@ describe("배포 구성 (데스크톱 Z7)", () => {
     // minisign 공개키(base64) — 개인키는 저장소에 없다(시크릿).
     expect(atob(up?.pubkey ?? "")).toMatch(/^untrusted comment: minisign public key/);
     expect(up?.endpoints).toEqual([
-      "https://github.com/lowqen/Zenyth-desktop/releases/download/desktop-latest/latest.json",
+      "https://github.com/lowqen/Zenyth-web/releases/download/desktop-latest/latest.json",
     ]);
     expect(desktopYml).toContain("gh release upload desktop-latest latest.json --clobber");
     expect(capability.permissions).toContain("updater:default");
@@ -113,7 +113,7 @@ describe("배포 구성 (데스크톱 Z7)", () => {
   });
 
   it("설치 직전 엔진 닫기: 웹이 부르는 명령 = 셸이 등록한 명령", () => {
-    expect(read("../web/src/app/desktop/updater.ts")).toMatch(
+    expect(read("../../src/app/desktop/updater.ts")).toMatch(
       /invoke\("engines_shutdown"\);\s*await update\.install\(\)/,
     );
     expect(mainRs).toContain("engine::engines_shutdown");
@@ -127,7 +127,7 @@ describe("배포 구성 (데스크톱 Z7)", () => {
     expect(capability.permissions.filter((p: string) => p.startsWith("dialog:"))).toEqual([
       "dialog:allow-open",
     ]);
-    expect(read("../web/package.json")).toContain('"@tauri-apps/plugin-dialog"');
+    expect(read("../../package.json")).toContain('"@tauri-apps/plugin-dialog"');
   });
 
   it("동봉 엔진: CI 가 싣는 변형 = 셸이 고르는 변형, 설치 폴더 engine/", () => {

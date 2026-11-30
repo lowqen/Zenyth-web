@@ -5,7 +5,7 @@ import type { FolderBridge } from "../../features/library/tauriSource";
 
 /**
  * 라이브러리 폴더 다리(L4) — `features/library/tauriSource.ts` 의 `FolderBridge` 를 셸 명령으로 잇는다. 셸 쪽 짝은
- * `Zenyth-desktop/src-tauri/src/library.rs`(`lib_*`).
+ * `desktop/src-tauri/src/library.rs`(`lib_*`).
  *
  * 큰 바이트는 JSON 이 아니라 날것으로 오간다 — 읽기는 `tauri::ipc::Response`(ArrayBuffer), 쓰기는 요청 몸통(Uint8Array)
  * 에 조각을 싣고 토큰은 머리글(`x-lib-token`)로.

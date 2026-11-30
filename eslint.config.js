@@ -22,6 +22,8 @@ export default tseslint.config(
       // 쇼케이스의 정적 파일(theme-init.js) — public/ 과 같이 손대지 않고 그대로 나간다.
       "showcase/public",
       "src/styles/tokens.css",
+      // 데스크톱 셸 — 자기 package.json · 대조 시험(desktop/tests)을 따로 돈다.
+      "desktop",
     ],
   },
   js.configs.recommended,

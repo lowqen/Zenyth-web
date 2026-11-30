@@ -1,5 +1,3 @@
-# 화면(웹) — CI 가 lowqen/Zenyth-web 을 여기 받아 빌드한다. 로컬에서도 같은 자리에 클론해 쓴다.
-/web/
 /node_modules/
 # Tauri 빌드 산출물
 /src-tauri/target/
