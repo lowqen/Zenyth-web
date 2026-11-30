@@ -58,7 +58,7 @@ jobs:
     # **언제나 GitHub 호스트 러너다**(보안 강화 계획 Phase 2). 공개 저장소라 호스트 러너가 무료이고,
     # 포크 PR 의 코드가 self-hosted 기계에서 돌면 그 기계가 남의 손에 넘어간다. 예전의 저장소 변수
     # CI_RUNNER(결제 한도로 호스트 러너가 막혔을 때의 우회)는 없앴다.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -120,7 +120,7 @@ jobs:
   # 프로덕션 빌드 한 번 — 스모크 묶음들이 이것을 받아 쓴다(묶음마다 다시 빌드하지 않는다).
   build:
     name: 빌드 · 엔진 조립
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     outputs:
       engine: ${{ steps.engine.outputs.present }}
@@ -199,7 +199,7 @@ jobs:
   smoke:
     name: 스모크 — ${{ matrix.shard }}
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
