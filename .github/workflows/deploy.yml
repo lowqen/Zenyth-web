@@ -62,7 +62,7 @@ jobs:
   build:
     # GitHub 호스트 러너(보안 강화 계획 Phase 2) — 배포 토큰을 쥐는 잡이라 남과 나눠 쓰는 기계에 두지 않는다.
     # 예전의 저장소 변수 CI_RUNNER(self-hosted 우회)는 없앴다.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

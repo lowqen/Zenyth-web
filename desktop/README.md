@@ -38,8 +38,7 @@ src/ · public/      화면(루트) — 셸이 `pnpm build` 의 dist/ 를 싣는
 로컬에서 설정 대조만 돌리려면(저장소 루트에서):
 
 ```bash
-pnpm install
-pnpm --dir desktop install
+pnpm install          # 루트와 desktop/ 을 함께(pnpm 작업 공간)
 pnpm --dir desktop test
 ```
 

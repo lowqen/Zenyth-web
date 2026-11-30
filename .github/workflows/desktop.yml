@@ -77,28 +77,25 @@ env:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2025
     timeout-minutes: 60
     outputs:
       version: ${{ steps.ver.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # 버전은 package.json 의 packageManager 필드에서 온다(루트와 desktop/ 이 같은 값이어야 한다).
+      # 버전은 package.json 의 packageManager 필드에서 온다. desktop/ 은 pnpm 작업 공간의 한 패키지다(잠금 파일 하나).
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "26"
           cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            desktop/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: 의존성(잠금 파일 그대로)
         shell: bash
         run: |
           pnpm install --frozen-lockfile
-          pnpm --dir desktop install --frozen-lockfile
 
       - name: 버전
         id: ver
@@ -164,12 +161,14 @@ jobs:
           EOF
           ls -la "$out"
 
-      # 러너에 rustup 이 깔려 있다 — 바깥 액션 없이 안정판만 맞춘다.
+      # 러너에 rustup 이 깔려 있다 — 바깥 액션 없이 desktop/src-tauri/rust-toolchain.toml 의 판을 깐다.
+      # cargo · tauri 가 그 폴더에서 돌면 rustup 이 같은 파일을 읽어 이 판을 쓴다.
       - name: Rust
         shell: bash
+        working-directory: desktop/src-tauri
         run: |
-          rustup toolchain install stable --profile minimal --no-self-update
-          rustup default stable
+          ch=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$ch" --profile minimal --no-self-update
           rustc --version
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -264,7 +263,7 @@ jobs:
   release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/desktop-v')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: write

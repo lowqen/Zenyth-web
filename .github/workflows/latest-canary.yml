@@ -1,0 +1,98 @@
+name: Latest canary
+
+# Weekly, after Dependabot's Monday PRs: the app built on what is newest rather
+# than what is pinned — the images behind `ubuntu-latest` / `windows-latest`,
+# the newest Node release and Rust stable. A failure here blocks nothing; it
+# opens (or updates) one issue labelled `canary`, so the next bump of a runner,
+# Node or Rust is known to break before it is made (docs/toolchain.md).
+#
+# Left out on purpose: the screenshot goldens (another image is another font
+# rasteriser, so they would fail every time), the WASM engine (emsdk moves with
+# an engine release) and pnpm (it follows package.json's packageManager; the
+# monthly watch reports a newer one).
+on:
+  schedule:
+    - cron: '30 22 * * 0'   # Monday 07:30 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: latest
+      - name: Versions
+        run: echo "Ubuntu $(. /etc/os-release && echo "$VERSION_ID") · Node $(node --version) · pnpm $(pnpm --version)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: latest
+      # The shell embeds dist/ and checks bundle.resources at compile time; the
+      # bundled engine is not needed to compile, so a placeholder stands in.
+      - name: Screens and a placeholder engine folder
+        shell: bash
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+          mkdir -p desktop/engine-bundle && echo canary > desktop/engine-bundle/placeholder.txt
+      # RUSTUP_TOOLCHAIN overrides desktop/src-tauri/rust-toolchain.toml.
+      - name: Rust stable — shell tests
+        shell: bash
+        working-directory: desktop/src-tauri
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          echo "Windows $(cmd //c ver | tr -d '\r' | tail -1) · $(rustc --version)" | tee -a "$GITHUB_STEP_SUMMARY"
+          cargo test --quiet
+
+  report:
+    needs: [web, desktop]
+    if: failure()
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WEB: ${{ needs.web.result }}
+          DESKTOP: ${{ needs.desktop.result }}
+        run: |
+          {
+            echo "The weekly canary failed on the newest toolchain (ubuntu-latest / windows-latest, newest Node, Rust stable)."
+            echo "web: $WEB · desktop: $DESKTOP. The pinned CI is not affected. Read the log before bumping a runner, Node or Rust."
+            echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > body.md
+          gh label create canary --color D93F0B --description "Weekly latest-toolchain canary failed" 2>/dev/null || true
+          n=$(gh issue list --label canary --state open --json number --jq '.[0].number')
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body-file body.md
+          else
+            gh issue create --label canary --title "Canary: build fails on the newest toolchain" --body-file body.md
+          fi

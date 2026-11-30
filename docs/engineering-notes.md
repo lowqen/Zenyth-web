@@ -235,7 +235,7 @@ react-router 7 은 탐색을 `startTransition` 으로 감싸 URL 이 먼저 바�
 
 | ID | 결과 |
 |---|---|
-| Z0 | 스크린샷 골든(`scripts/shots.ts` · `screenshots.yml`, 러너 `ubuntu-24.04` 고정 — 로컬 글꼴 래스터가 달라 **CI 에서만 유효**), 14램프 골든(§7), 판 색 `Maple`(Q2) |
+| Z0 | 스크린샷 골든(`scripts/shots.ts` · `screenshots.yml`, 러너 `ubuntu-26.04` 고정(2026-11-30 24.04 에서 올림) — 로컬 글꼴 래스터가 달라 **CI 에서만 유효**), 14램프 골든(§7), 판 색 `Maple`(Q2) |
 | Z1 | 역할 배정 = `Theme.kt`, 무테 면(모서리 20), 보라 강조, 검은 배경(`rapfi.amoled`) |
 | Z2 | 글자 = `Type.kt`(본문 15, 페이지 제목 34 ExtraBold 접힘), 리듬 = `Tokens.kt`(여백 16 · 카드 사이 12 · 카드 안 20 · 행 64) |
 | Z3 | 채운/외곽선 내비 + 알약, **고급 사용자 모드**(Q3 — 기본 5탭, DB 는 모드에서, 저장값은 옛 `showAdvanced` 그대로), 미끄러지는 세그먼트 |
@@ -449,7 +449,7 @@ dhbloo/rapfi → **dotb1ue/rapfi** 로 이름이 바뀌었다(옛 주소는 넘�
   배포 주소에서는 켜지지 않는다(`public/theme-init.js` 가 localhost 일 때만 읽는다).
 - **셸 빌드**: `desktop.yml` 이 `desktop/` 이나 셸에 구워지는 화면 파일(`src/` · `public/` · 빌드 설정)이 바뀐 푸시 · PR 에서
   돈다. 셸을 굽고 셸 ↔ 웹 대조 시험(`desktop/tests`)을 돌린다. 릴리스는 `desktop-v*` 태그로만.
-- **로컬 대조 시험**: `pnpm --dir desktop install` 뒤 `pnpm --dir desktop test`. 셸 빌드(`tauri dev`)는 Rust · MSVC 가 필요해
+- **로컬 대조 시험**: 루트에서 `pnpm install`(작업 공간 — desktop/ 도 같이) 뒤 `pnpm --dir desktop test`. 셸 빌드(`tauri dev`)는 Rust · MSVC 가 필요해
   개발 기기에서는 하지 않는다(2026-11-08 결정).
 - 정리: 같은 `matchMedia` 구독을 넷이 따로 갖던 `useIsCompact` · `useSheetLayout`/`useDeskLayout` · `useDesktopSplit` 을
   `layout.ts` 하나로 모았다(1024 는 `LAYOUT.boardStack`). 레일의 `Ctrl+n` 풍선 도움말은 단축키가 셸에만 있으므로 `IS_DESKTOP` 으로.
@@ -461,7 +461,7 @@ dhbloo/rapfi → **dotb1ue/rapfi** 로 이름이 바뀌었다(옛 주소는 넘�
 체크아웃이 전부 비용이었다. 한 저장소면 화면 변경과 그 화면을 구운 셸이 한 커밋이다. 안드로이드(lowqen/Zenyth)는 공유하는
 코드가 없어 따로 둔다.
 
-- **배치**: 셸 `desktop/`(자기 `package.json` · 잠금 파일 — Tauri CLI · 대조 시험만), 화면은 루트 그대로. `frontendDist` 는
+- **배치**: 셸 `desktop/`(pnpm 작업 공간의 한 패키지 — Tauri CLI · 대조 시험만, 잠금 파일은 루트 하나), 화면은 루트 그대로. `frontendDist` 는
   `../../dist`. 루트의 eslint · prettier · tsc · vitest 는 `desktop/` 을 보지 않는다.
 - **CI 경로**: `desktop.yml` 은 `desktop/**` · 화면 파일에서만, `web.yml` · `screenshots.yml` · `deploy.yml` 은 `desktop/**`
   만 바뀐 푸시 · PR 에서 돌지 않는다 — 셸만 고친 커밋으로 Cloudflare 배포가 다시 나가지 않는다.
@@ -469,7 +469,7 @@ dhbloo/rapfi → **dotb1ue/rapfi** 로 이름이 바뀌었다(옛 주소는 넘�
   설치된 앱(1.0.3 이하)은 처음부터 여기를 읽는다 — 다리가 필요 없다.
 - **시크릿**: `TAURI_SIGNING_PRIVATE_KEY` · `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` 를 이 저장소에 다시 넣어야 릴리스가 된다(없으면
   서명 없이 빌드만). `DESKTOP_DISPATCH_TOKEN` 은 필요 없다.
-- **Dependabot**: npm `/desktop` · cargo `/desktop/src-tauri` 를 더했다. Zenyth-desktop 은 보관(archive)한다.
+- **Dependabot**: cargo `/desktop/src-tauri` 를 더했다(npm 은 작업 공간이라 루트 하나가 desktop/ 까지 본다). Zenyth-desktop 은 보관(archive)한다.
 
 ## §15. 엔진 패치 짝 — 안드로이드와 대조 (2026-11-30)
 

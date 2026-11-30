@@ -1,0 +1,5 @@
+# Zenyth Desktop 셸의 Rust — 판으로 고정한다(stable 이 움직이면 셸 빌드가 예고 없이 바뀐다).
+# 새 안정판은 월간 점검(toolchain-watch.yml)이 이슈로 알린다. 올리면 desktop.yml 이 이 판을 깐다.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"

@@ -1,0 +1,12 @@
+# pnpm 작업 공간 — 루트(화면)와 desktop/(Tauri 셸: CLI · 대조 시험). 잠금 파일은 루트의 pnpm-lock.yaml 하나다.
+# pnpm 10 부터 설정은 package.json 의 "pnpm" 칸이 아니라 여기서 읽는다.
+packages:
+  - desktop
+
+# 보안 알림 대응(minimatch ReDoS) — 7.x ~ 11.0.0 을 쓰는 간접 의존성을 11.0.1 이상으로 올린다.
+overrides:
+  "minimatch@>=7 <11.0.1": ^11.0.1
+
+# 설치 스크립트를 돌려도 되는 패키지(pnpm 10 부터 기본은 막힘 — 목록에 없으면 설치가 실패한다).
+allowBuilds:
+  esbuild: true
