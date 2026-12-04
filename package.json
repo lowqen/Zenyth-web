@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Zenyth 웹 이식 — 오목/렌주 분석반",
   "license": "GPL-3.0-or-later",
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": ">=20.11"
   },
