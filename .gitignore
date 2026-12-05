@@ -74,3 +74,9 @@ pnpm-debug.log*
 # 스크린샷 골든(scripts/shots.ts) — 골든(shots/golden/)만 커밋한다. 찍은 그림 · 차이 그림은 매번 다시 생긴다.
 /shots/actual/
 /shots/diff/
+
+# 정석 요청 · 초안 · 엔진 사실(정석 확장 P3) — 이 PC 에만. 저장소가 공개라 승인 전 글이 올라가지 않게.
+# 승인한 것은 스튜디오 → public/joseki/curriculum.json → pnpm curriculum:publish 로만 나간다.
+/content/joseki/requests/
+/content/joseki/drafts/
+/content/joseki/facts/

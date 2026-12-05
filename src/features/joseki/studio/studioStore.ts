@@ -20,6 +20,7 @@ import {
   updateLesson,
   type CoursePatch,
 } from "../../../core/curriculum/edit";
+import { applyDraft, type JosekiDraft } from "../../../core/curriculum/draft";
 import { formatCurriculum } from "../../../core/curriculum/format";
 import { createOpening, type OpeningDraft } from "../../../core/curriculum/templates";
 import {
@@ -71,7 +72,11 @@ const TYPE_COALESCE_MS = 1500;
 export const STUDIO_ENDPOINT = `${import.meta.env.BASE_URL}__studio/curriculum`;
 
 export type Sel =
-  { kind: "home" } | { kind: "course"; id: string } | { kind: "lesson"; id: string };
+  | { kind: "home" }
+  | { kind: "course"; id: string }
+  | { kind: "lesson"; id: string }
+  /** 초안 검토(정석 확장 P3) — 개발 서버에서만(`reviewStore.ts`). */
+  | { kind: "review" };
 
 interface StudioState {
   status: "idle" | "loading" | "ready";
@@ -109,6 +114,8 @@ interface StudioState {
   moveLessonToCourse: (id: string, courseId: string) => void;
   copyLesson: (id: string) => void;
   importTree: (tree: JosekiTree, courseId: string) => void;
+  /** 검토에서 승인한 초안을 작업본에 얹는다(되돌리기 한 칸). 열 레슨 id — 새로 든 첫 레슨, 없으면 초안의 첫 레슨. */
+  mergeDraft: (d: JosekiDraft) => string | null;
   /** «새 오프닝» 마법사의 결과 — 만든 레슨을 고르고 뿌리(첫 해설)에 커서. */
   createFromWizard: (d: OpeningDraft) => void;
   /** 마법사가 열려 있나. */
@@ -355,6 +362,14 @@ export const useStudio = create<StudioState>((set, get) => {
           title: tree.title,
         }),
       );
+    },
+
+    mergeDraft: (d) => {
+      const before = lessonIds(get().file);
+      apply(applyDraft(get().file, d), { sel: { kind: "home" }, path: [] });
+      // 새로 들어온 레슨을 먼저 연다(없으면 초안의 첫 레슨).
+      const all = d.courses.flatMap((c) => c.lessons.map((l) => l.id));
+      return all.find((id) => !before.has(id)) ?? all[0] ?? null;
     },
 
     createFromWizard: (d) => {

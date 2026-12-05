@@ -1,0 +1,79 @@
+{
+  "depth": 14,
+  "positions": [
+    {
+      "name": "화월(D4) 3수",
+      "moves": "h8 h9 g9",
+      "expect": { "ply": 3, "toMove": "white", "opening": "D4", "forbidden": [] }
+    },
+    {
+      "name": "화월(D4) 5수 g7 — 평가표 흑승",
+      "moves": "h8 h9 g9 g8 g7",
+      "expect": { "ply": 5, "toMove": "white", "opening": "D4", "grade": 5, "forbidden": [] }
+    },
+    {
+      "name": "포월(I7) 5수 i10 — 평가표 흑승, 엔진도 흑 우세",
+      "moves": "h8 i9 g9 h10 i10",
+      "expect": {
+        "ply": 5,
+        "toMove": "white",
+        "opening": "I7",
+        "grade": 5,
+        "forbidden": [],
+        "winrate": [0.6, 1]
+      }
+    },
+    {
+      "name": "한성(D1) 5수 d9 — 평가표 백승",
+      "moves": "h8 h9 h10 e9 d9",
+      "expect": { "ply": 5, "toMove": "white", "opening": "D1", "grade": -5, "forbidden": [] }
+    },
+    {
+      "name": "쌍삼 금수 j8(흑 차례)",
+      "moves": "h8 h9 i8 l13 j10 b2 j9 o15",
+      "expect": {
+        "ply": 8,
+        "toMove": "black",
+        "opening": "D6",
+        "forbidden": ["j8"],
+        "winrate": [0.6, 1]
+      }
+    },
+    {
+      "name": "흑 4-3 승 k8(흑 차례)",
+      "moves": "h8 g8 i8 a1 j8 a3 k9 o1 k10 o3",
+      "expect": {
+        "ply": 10,
+        "toMove": "black",
+        "opening": "D8",
+        "forbidden": [],
+        "best": ["k8"],
+        "mate": "black",
+        "winrate": [1, 1]
+      }
+    },
+    {
+      "name": "백 열린 삼 → 열린 사(백 차례)",
+      "moves": "h8 h9 a15 i9 a13 j9 o1",
+      "expect": {
+        "ply": 7,
+        "toMove": "white",
+        "forbidden": [],
+        "best": ["g9", "k9"],
+        "mate": "white",
+        "winrate": [0, 0]
+      }
+    },
+    {
+      "name": "백 열린 사, 흑은 못 막는다(흑 차례)",
+      "moves": "h8 h9 a15 i9 a13 j9 o1 k9",
+      "expect": {
+        "ply": 8,
+        "toMove": "black",
+        "forbidden": [],
+        "mate": "white",
+        "winrate": [0, 0]
+      }
+    }
+  ]
+}

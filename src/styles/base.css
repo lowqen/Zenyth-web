@@ -7150,6 +7150,215 @@ button.theory__row:hover {
   background: var(--c-card);
   border-radius: var(--radius-card);
 }
+/* 초안 검토(정석 확장 P3) — 목록 · 바뀐 것 · 엔진 사실. 판 · 툴바 · 트리는 레슨 작업대의 것을 쓴다. */
+.stwork__head--wrap {
+  flex-wrap: wrap;
+  row-gap: var(--space-m);
+}
+.stactions--nowrap {
+  flex-wrap: nowrap;
+}
+.strev__list,
+.strev__changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.strev__list {
+  padding: var(--space-s);
+  background: var(--c-card);
+  border-radius: var(--radius-card);
+}
+.strev__row,
+.strev__change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-xs) var(--space-l);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-m) var(--space-l);
+  font: var(--type-body-medium);
+  text-align: left;
+  color: var(--c-on-surface);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+.strev__change {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.strev__row:hover:not(:disabled),
+.strev__change:hover:not(:disabled) {
+  background: var(--c-surface-container-high);
+}
+.strev__change[aria-current="true"] {
+  color: var(--c-on-secondary-container);
+  background: var(--c-secondary-container);
+}
+.strev__row:disabled,
+.strev__change:disabled {
+  cursor: default;
+}
+.strev__row:disabled {
+  opacity: 0.6;
+}
+.strev__name {
+  min-width: 0;
+  font: var(--type-label-large);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strev__meta {
+  grid-column: 1 / -1;
+  font: var(--type-label-medium);
+  color: var(--c-on-surface-variant);
+}
+.strev__change .strev__meta {
+  grid-column: 2;
+}
+.strev__change[aria-current="true"] .strev__meta {
+  color: inherit;
+}
+.strev__status,
+.strev__kind,
+.strev__badge,
+.strev__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--space-m);
+  font: var(--type-label-medium);
+  letter-spacing: normal;
+  white-space: nowrap;
+  color: var(--c-on-surface-variant);
+  background: var(--c-surface-container-high);
+  border-radius: var(--radius-xl);
+  vertical-align: middle;
+}
+.strev__status[data-status="draft"] {
+  color: var(--c-on-tertiary-container);
+  background: var(--c-tertiary-container);
+}
+.strev__status[data-status="approved"] {
+  color: var(--c-on-secondary-container);
+  background: var(--c-secondary-container);
+}
+.strev__status[data-status="rejected"],
+.strev__status[data-status="broken"] {
+  color: var(--c-on-error-container);
+  background: var(--c-error-container);
+}
+.strev__kind {
+  min-width: 6em;
+  justify-content: center;
+}
+.strev__change[data-kind="lesson-added"] .strev__kind,
+.strev__change[data-kind="course-added"] .strev__kind {
+  color: var(--c-on-primary-container);
+  background: var(--c-primary-container);
+}
+.strev__change[data-kind="lesson-removed"] .strev__kind {
+  color: var(--c-on-error-container);
+  background: var(--c-error-container);
+}
+.strev__note {
+  margin: 0;
+  font: var(--type-body-medium);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.stwhere__lesson {
+  font: var(--type-label-medium);
+  color: var(--c-on-surface-variant);
+}
+.strev__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+}
+.strev__text {
+  font: var(--type-body-medium);
+}
+.strev__text + .strev__text {
+  padding-top: var(--space-m);
+  border-top: 1px solid var(--c-outline-variant);
+}
+.strev__missing {
+  margin: 0;
+  font: var(--type-label-medium);
+  color: var(--c-error);
+}
+.strev__old {
+  font: var(--type-body-small);
+  color: var(--c-on-surface-variant);
+}
+.strev__old summary {
+  font: var(--type-label-medium);
+  cursor: pointer;
+}
+.strev__facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-s) var(--space-l);
+  align-items: center;
+  margin: 0;
+  font: var(--type-body-medium);
+}
+.strev__facts dt {
+  font: var(--type-label-medium);
+  color: var(--c-on-surface-variant);
+}
+.strev__facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-m);
+  min-width: 0;
+  margin: 0;
+}
+.strev__facts dd[data-bad] {
+  color: var(--c-error);
+}
+.strev__meter {
+  position: relative;
+  flex: 0 0 96px;
+  height: 8px;
+  overflow: hidden;
+  /* 흑 승률 막대 — 흑이 채운 몫, 나머지는 백. */
+  background: var(--c-board-white-high);
+  border: 1px solid var(--c-outline-variant);
+  border-radius: var(--radius-xl);
+}
+.strev__meter > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--c-board-black-low);
+}
+.strev__coord {
+  padding: 0 var(--space-m);
+  font: var(--type-label-large);
+  font-family: var(--font-mono);
+  color: var(--c-on-secondary-container);
+  background: var(--c-secondary-container);
+  border: 0;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+.strev__pv {
+  font: var(--type-label-medium);
+  font-family: var(--font-mono);
+  color: var(--c-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+.stcount[data-bad] {
+  color: var(--c-on-error-container);
+  background: var(--c-error-container);
+}
 .sttabs {
   display: flex;
   gap: var(--space-xs);

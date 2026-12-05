@@ -1828,4 +1828,81 @@ export const EN: Readonly<Record<string, string>> = {
   "가장 큰 뿌리": "Largest root",
   "DB 열 때 시작 국면": "Start position when opening a DB",
   "«이 DB 열기»가 판에 놓는 곳": "Where «Open this DB» puts the board",
+  // 정석 확장 P3 — 해설의 평가 주장 ↔ 엔진 사실, 스튜디오 «초안 검토»
+  "{m} 은(는) 흑의 금수입니다(흑이 두면 집니다). 갈래로 보이려면 ?? 를 다세요":
+    "{m} is a forbidden point for Black (Black loses by playing it). Mark it ?? to show it as a branch",
+  "엔진은 {m} 이(가) 승률을 {p}%p 잃는다고 봅니다(엔진 최선 {best})":
+    "The engine thinks {m} loses {p}pp of win rate (engine best: {best})",
+  "나쁜 수로 적었지만 엔진은 {m} 을(를) 최선과 거의 같게 봅니다(손실 {p}%p)":
+    "Marked as a bad move, but the engine rates {m} about as good as the best (loss {p}pp)",
+  "한국어 해설은 «{a}», 영어 해설은 «{b}» 라고 합니다":
+    "The Korean note says «{a}» but the English note says «{b}»",
+  "해설은 «{c}» 이지만 엔진은 흑 승률 {p}% 로 봅니다":
+    "The note says «{c}» but the engine gives Black a {p}% win rate",
+  "해설은 «{c}» 이지만 평가표는 «{g}» 입니다":
+    "The note says «{c}» but the evaluation table says «{g}»",
+  "초안 검토": "Draft review",
+  "대기 {n}": "{n} waiting",
+  "대기 없음": "None waiting",
+  "초안 형식(zenyth-joseki-draft)이 아닙니다: {id}": "Not a draft file (zenyth-joseki-draft): {id}",
+  "초안을 읽지 못했습니다: {id}": "Could not read the draft: {id}",
+  "«{title}» 을(를) 작업본에 넣었습니다. 살펴본 뒤 저장소에 저장하고 pnpm curriculum:publish 로 싣습니다":
+    "Added «{title}» to the working copy. Look it over, save to the repository and publish with pnpm curriculum:publish",
+  "작업본에 넣었지만 초안 파일의 상태를 바꾸지 못했습니다":
+    "Added to the working copy, but the draft file's status could not be updated",
+  "«{title}» 을(를) 반려했습니다. 파일은 그대로 남습니다":
+    "Rejected «{title}». The file stays where it is",
+  "초안 파일의 상태를 바꾸지 못했습니다": "Could not update the draft file's status",
+  "검토 대기": "Awaiting review",
+  승인됨: "Approved",
+  반려됨: "Rejected",
+  "content/joseki/drafts/ · 이 PC 에만 있습니다": "content/joseki/drafts/ · on this PC only",
+  "다시 읽기": "Reload",
+  "검토할 초안이 없습니다": "No drafts to review",
+  "초안 파일(zenyth-joseki-draft)을 content/joseki/drafts/<id>.json 에 둡니다":
+    "Put a draft file (zenyth-joseki-draft) at content/joseki/drafts/<id>.json",
+  "터미널에서 pnpm joseki:facts content/joseki/drafts/<id>.json 으로 엔진 사실을 모읍니다":
+    "In a terminal, collect engine facts with pnpm joseki:facts content/joseki/drafts/<id>.json",
+  "여기서 차이 · 사실 · 검사를 보고 승인하면 작업본에 들어갑니다":
+    "Review the changes, facts and checks here; approving adds the draft to the working copy",
+  "읽지 못함": "Unreadable",
+  "엔진 사실 있음": "Engine facts ready",
+  "엔진 사실 없음": "No engine facts",
+  "새 레슨": "New lesson",
+  "레슨 바뀜": "Lesson changed",
+  "레슨 빠짐": "Lesson removed",
+  "새 마디 {n}": "{n} new {n|node|nodes}",
+  "지운 마디 {n}": "{n} removed {n|node|nodes}",
+  "해설 {n}": "{n} {n|note|notes}",
+  "기호 {n}": "{n} {n|mark|marks}",
+  반려: "Reject",
+  "오류를 먼저 고쳐야 승인합니다": "Fix the errors before approving",
+  "작업본에 넣습니다(되돌리기로 무를 수 있습니다)": "Adds it to the working copy (Undo reverts it)",
+  "승인하고 작업본에 넣기": "Approve and add to working copy",
+  "배포본 {v} 에 얹어 본 모습": "As applied on top of release {v}",
+  "배포본 없이 본 모습": "Shown without a release",
+  "요청 {id}": "Request {id}",
+  "초안의 메모": "Draft notes",
+  "배포본과 다른 것": "Changes from the release",
+  "배포본과 같습니다": "Same as the release",
+  "다음 바뀐 곳 ({n})": "Next change ({n})",
+  "배포본에서 지워지는 마디 {n}": "{n} {n|node|nodes} removed from the release",
+  "엔진 사실": "Engine facts",
+  "엔진 사실이 없습니다. 터미널에서 pnpm joseki:facts content/joseki/drafts/{id}.json":
+    "No engine facts yet. In a terminal: pnpm joseki:facts content/joseki/drafts/{id}.json",
+  "이 국면의 사실이 없습니다. 사실을 다시 모으세요":
+    "No facts for this position. Collect the facts again",
+  "{engine} · 깊이 {depth} · 맞댄 마디 {n} · 사실 없음 {m}":
+    "{engine} · depth {depth} · {n} {n|node|nodes} checked · {m} without facts",
+  "해설 없음": "No note",
+  "배포본의 해설": "Note in the release",
+  "오류도 경고도 없습니다. 승인해도 됩니다": "No errors or warnings. Ready to approve",
+  "새 마디": "New node",
+  "해설 바뀜": "Note changed",
+  "기호 바뀜": "Mark changed",
+  "해설 · 기호 바뀜": "Note · mark changed",
+  "엔진 최선": "Engine best",
+  "이 수의 손실": "Loss of this move",
+  평가표: "Evaluation table",
+  "흑의 금수": "Black's forbidden points",
 };

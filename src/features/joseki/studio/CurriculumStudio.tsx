@@ -12,6 +12,8 @@ import { KIND_LABEL, LEVEL_LABEL } from "../curriculum/catalogText";
 import { CourseInspector, CourseWorkspace } from "./StudioCourse";
 import { LessonInspector, LessonPreview, LessonWorkspace } from "./StudioLesson";
 import { IssueList } from "./StudioParts";
+import { ReviewHome, ReviewInspector, ReviewWorkspace } from "./StudioReview";
+import { useReview } from "./reviewStore";
 import { StudioWizard } from "./StudioWizard";
 import { contentOf, useStudio } from "./studioStore";
 
@@ -21,7 +23,9 @@ import { contentOf, useStudio } from "./studioStore";
  *   머리: 되돌리기 · 검사 배지 · 파일 메뉴 · 저장(내려받기) · «새 오프닝»(마법사, `StudioWizard`).
  *   세 칸: 왼쪽 목록(찾기 · 수준 점 · 오류 점) | 가운데 작업대(레슨은 판 · 툴바 · 트리, 코스는 정보 · 분류 ·
  *   레슨 카드) | 오른쪽 검사기(레슨은 [해설 | 레슨 | 검사] · 학습자 화면 실시간 미리보기, 코스는 정석 홈 카드
- *   미리보기). 아무것도 고르지 않으면 개요(수치 · 새 오프닝 · 검사 · 배포).
+ *   미리보기). 아무것도 고르지 않으면 개요(수치 · 새 오프닝 · 검사 · 배포). `pnpm studio` 로 띄우면 목록 위에
+ *   «검토»가 생겨 이 PC 의 초안(`content/joseki/drafts/`)을 배포본과의 차이 · 엔진 사실 · 검사와 함께 보고 승인한다
+ *   (`StudioReview`, 정석 확장 P3).
  *
  * 검사는 배포 시험과 같은 함수(`auditCurriculum`)라 여기서 오류가 0 이면 `pnpm test` 도 통과한다. 고친 것은 이
  * 브라우저에 초안으로 저절로 남고, 내보내기는 파일 내려받기 또는 (개발 서버면) 저장소에 바로 쓰기다. 배포 절차는
@@ -60,11 +64,13 @@ export function CurriculumStudio() {
 
 function Studio() {
   const s = useStudio();
+  const review = useReview((r) => r.open);
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     void useStudio.getState().load();
+    void useReview.getState().probe();
   }, []);
 
   // 되돌리기 · 다시 하기 단축키(입력칸 밖에서).
@@ -238,9 +244,29 @@ function Studio() {
       )}
       <ImportPrompt />
 
-      <div className="studio__body" data-sel={s.preview && lessonSel ? "preview" : sel.kind}>
+      <div
+        className="studio__body"
+        data-sel={
+          s.preview && lessonSel
+            ? "preview"
+            : sel.kind === "review"
+              ? review
+                ? "review"
+                : "home"
+              : sel.kind
+        }
+      >
         <Outline issues={issues} />
-        {lessonSel && s.preview ? (
+        {sel.kind === "review" ? (
+          review ? (
+            <>
+              <ReviewWorkspace key={review.draft.id} open={review} />
+              <ReviewInspector key={`i:${review.draft.id}`} open={review} />
+            </>
+          ) : (
+            <ReviewHome />
+          )
+        ) : lessonSel && s.preview ? (
           <LessonPreview key={lessonSel.lesson.id} lesson={lessonSel.lesson} />
         ) : lessonSel ? (
           <>
@@ -392,6 +418,8 @@ function FileMenu({
 /** 코스 › 레슨 목록 — 찾기, 수준 점, 오류 점, 레슨 더하기. */
 function Outline({ issues }: { issues: Issue[] }) {
   const s = useStudio();
+  const reviewReady = useReview((r) => r.status === "ready");
+  const pending = useReview((r) => r.list.filter((d) => d.status === "draft" && !d.broken).length);
   const [q, setQ] = useState("");
   const bad = useMemo(() => {
     const m = new Set<string>();
@@ -419,6 +447,20 @@ function Outline({ issues }: { issues: Issue[] }) {
           {t("코스 {c} · 레슨 {l}", { c: s.file.courses.length, l: lessonCount })}
         </span>
       </button>
+      {reviewReady && (
+        <button
+          type="button"
+          className={`sout__home${sel.kind === "review" ? " is-sel" : ""}`}
+          data-k="studio-review-open"
+          onClick={() => {
+            useReview.getState().close();
+            s.select({ kind: "review" });
+          }}
+        >
+          <span className="sout__name">{t("초안 검토")}</span>
+          <span className="tnum">{pending ? t("대기 {n}", { n: pending }) : t("대기 없음")}</span>
+        </button>
+      )}
       <input
         className="stinput stoutline__find"
         type="search"

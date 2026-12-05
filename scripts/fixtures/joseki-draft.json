@@ -1,0 +1,228 @@
+{
+  "format": "zenyth-joseki-draft",
+  "schema": 1,
+  "id": "kagetsu-draft",
+  "title": "화월 백 g8 대응 (예시 초안)",
+  "created": "2026-12-05",
+  "author": "claude",
+  "request": "d4-winning",
+  "status": "draft",
+  "note": "엔진 사실(깊이 14)과 평가표를 근거로 썼습니다. g10 마디의 «백 매우 유리»는 일부러 틀리게 둔 예시입니다(검사가 짚는지 보기).",
+  "courses": [
+    {
+      "id": "sample-kagetsu-win",
+      "title": {
+        "ko": "화월 흑 필승 수순 (예시)",
+        "en": "Kagetsu, Black's winning line (sample)"
+      },
+      "level": "intermediate",
+      "kind": "winning",
+      "updated": "2026-12-03",
+      "summary": {
+        "ko": "화면 시험용 **예시** 코스입니다. 초안이 레슨 하나를 더합니다.",
+        "en": "A **sample** course for screen tests. The draft adds one lesson."
+      },
+      "side": "black",
+      "lessons": [
+        {
+          "id": "kagetsu-review",
+          "title": {
+            "ko": "정리",
+            "en": "Review"
+          },
+          "summary": {
+            "ko": "예시 레슨",
+            "en": "Sample lesson"
+          },
+          "quiz": {
+            "side": "black"
+          },
+          "root": {
+            "move": null,
+            "comment": {
+              "ko": "화면 시험용 예시 레슨입니다. 수순과 해설은 실제 정석이 아닙니다.",
+              "en": "A sample lesson for screen tests. The moves and notes are not real joseki."
+            },
+            "children": [
+              {
+                "move": {
+                  "x": 7,
+                  "y": 7
+                },
+                "comment": "",
+                "children": [
+                  {
+                    "move": {
+                      "x": 7,
+                      "y": 6
+                    },
+                    "comment": "",
+                    "children": [
+                      {
+                        "move": {
+                          "x": 6,
+                          "y": 6
+                        },
+                        "comment": {
+                          "ko": "**화월(D4)** 입니다. 흑이 조금 유리합니다.",
+                          "en": "This is **Kagetsu (D4)**. Black is slightly better."
+                        },
+                        "children": [
+                          {
+                            "move": {
+                              "x": 6,
+                              "y": 8
+                            },
+                            "comment": "",
+                            "children": [
+                              {
+                                "move": {
+                                  "x": 8,
+                                  "y": 8
+                                },
+                                "comment": "",
+                                "children": [
+                                  {
+                                    "move": {
+                                      "x": 9,
+                                      "y": 7
+                                    },
+                                    "comment": "",
+                                    "children": []
+                                  }
+                                ]
+                              },
+                              {
+                                "move": {
+                                  "x": 8,
+                                  "y": 6
+                                },
+                                "comment": {
+                                  "ko": "i9 는 모양이 무겁습니다.",
+                                  "en": "i9 makes a heavy shape."
+                                },
+                                "children": [],
+                                "mark": "?"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "kagetsu-draft-1",
+          "title": {
+            "ko": "백 g8 대응 (초안)",
+            "en": "Answering White g8 (draft)"
+          },
+          "summary": {
+            "ko": "화월에서 백 g8 의 응수.",
+            "en": "Kagetsu: answering White g8."
+          },
+          "quiz": {
+            "side": "black"
+          },
+          "root": {
+            "move": null,
+            "comment": {
+              "ko": "흑이 되어 백 g8 에 대한 응수를 익힙니다. **초안** — Claude 가 쓴 예시입니다.",
+              "en": "Play Black and learn the answer to White g8. **Draft**, a sample written by Claude."
+            },
+            "children": [
+              {
+                "move": {
+                  "x": 7,
+                  "y": 7
+                },
+                "comment": "",
+                "children": [
+                  {
+                    "move": {
+                      "x": 7,
+                      "y": 6
+                    },
+                    "comment": "",
+                    "children": [
+                      {
+                        "move": {
+                          "x": 6,
+                          "y": 6
+                        },
+                        "comment": {
+                          "ko": "**화월(D4)**.",
+                          "en": "**Kagetsu (D4)**."
+                        },
+                        "children": [
+                          {
+                            "move": {
+                              "x": 6,
+                              "y": 7
+                            },
+                            "comment": "",
+                            "children": [
+                              {
+                                "move": {
+                                  "x": 6,
+                                  "y": 8
+                                },
+                                "comment": {
+                                  "ko": "**흑승** — 평가표도 흑승입니다.",
+                                  "en": "**Black wins**, as the evaluation table says."
+                                },
+                                "children": [
+                                  {
+                                    "move": {
+                                      "x": 6,
+                                      "y": 5
+                                    },
+                                    "comment": {
+                                      "ko": "백이 매우 유리합니다.",
+                                      "en": "White is clearly better."
+                                    },
+                                    "children": [
+                                      {
+                                        "move": {
+                                          "x": 8,
+                                          "y": 7
+                                        },
+                                        "comment": "",
+                                        "children": []
+                                      }
+                                    ]
+                                  }
+                                ],
+                                "mark": "!"
+                              },
+                              {
+                                "move": {
+                                  "x": 4,
+                                  "y": 9
+                                },
+                                "comment": {
+                                  "ko": "멀리 두면 백 조금 유리.",
+                                  "en": "Playing far away: White is slightly better."
+                                },
+                                "children": [],
+                                "mark": "?"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

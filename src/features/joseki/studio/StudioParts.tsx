@@ -142,7 +142,16 @@ export function TextPair({
 }
 
 /** 검사 목록 — 누르면 그 코스 · 레슨 · 마디로 간다. */
-export function IssueList({ issues, empty }: { issues: readonly Issue[]; empty?: string }) {
+export function IssueList({
+  issues,
+  empty,
+  onOpen,
+}: {
+  issues: readonly Issue[];
+  empty?: string;
+  /** 누르면 갈 곳을 따로 정한다(검토 화면 — 스튜디오 작업본이 아니라 초안 안으로). */
+  onOpen?: (i: Issue) => void;
+}) {
   const select = useStudio((s) => s.select);
   const go = useStudio((s) => s.go);
   if (issues.length === 0)
@@ -152,6 +161,7 @@ export function IssueList({ issues, empty }: { issues: readonly Issue[]; empty?:
       </p>
     );
   const open = (i: Issue) => {
+    if (onOpen) return onOpen(i);
     const sel: Sel | null = i.lesson
       ? { kind: "lesson", id: i.lesson }
       : i.course

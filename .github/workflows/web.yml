@@ -213,6 +213,7 @@ jobs:
               pnpm exec tsx scripts/game-smoke.ts
           # 엔진은 두 번 돈다: 격리(배포와 같은 COOP/COEP) → 멀티스레드 엔진이 떠야 하고,
           # 비격리(헤더를 못 붙이는 호스팅) → 단일 스레드로 물러서야 한다.
+          # 정석 확장 P3: 정석 사실 골든 — 호스트(Node)에서 WASM 엔진으로 금수 · 필승 · 차례 뒤집기 · 주형 · 등급.
           # W8: 진짜 엔진에 yixindb 를 붙이고 쓰고 저장한 뒤 새로고침해 다시 읽는다 — 메모리 FS
           # 왕복(w8 엔진의 FS 내보내기)과 한글 주석의 UTF-8 전선은 엔진이 실제로 답해야 드러난다.
           - shard: 엔진 · DB
@@ -222,6 +223,7 @@ jobs:
               SMOKE_ISOLATE=0 pnpm exec tsx scripts/engine-smoke.ts
               SMOKE_ISOLATE=0 pnpm exec tsx scripts/smoke.ts
               pnpm exec tsx scripts/db-smoke.ts
+              pnpm exec tsx scripts/joseki-facts.ts --golden --engine-dir dist/engine
           # 데스크톱 Z6 — 계획 §6 성능 예산(기동 · 조작 처리 p95 · 분석 중 메인 점유 · 범위 밖 리렌더 0 ·
           # 메모리)의 회귀 경보. 혼자 다른 러너에서 돌아야 점유율이 다른 스모크와 섞이지 않는다.
           - shard: 성능

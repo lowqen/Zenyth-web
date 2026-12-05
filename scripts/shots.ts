@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
 import { CURRICULUM_FIXTURE, serveDist } from "./serve-dist.ts";
 import { SEEN_INTRO } from "./csp-watch.ts";
+import { routeDrafts } from "./review-fixture.ts";
 
 const PORT = Number(process.env.SMOKE_PORT ?? 4183);
 const MODE = process.argv[2] === "record" ? "record" : "verify";
@@ -93,6 +94,21 @@ const SCENES: ReadonlyArray<Scene> = [
       await page.locator('.wop[data-opening="D4"]').click();
       await page.locator('[data-k="wizard-moves"]').waitFor({ timeout: 5_000 });
     }),
+  },
+  // 초안 검토(정석 확장 P3) — 개발 서버 끝점은 고정 초안으로 흉내(scripts/review-fixture.ts). 새 레슨의 끝 마디.
+  {
+    name: "studio-review",
+    path: "/joseki/studio",
+    prepare: async (page) => {
+      await routeDrafts(page);
+      await studio('[data-k="studio-home"]', async (p) => {
+        await p.locator('[data-k="studio-review-open"]').click();
+        await p.locator(".strev__row[data-draft]").click();
+        await p.locator('[data-k="studio-review"]').waitFor({ timeout: 5_000 });
+        await p.locator('.strev__change[data-kind="lesson-added"]').click();
+        await p.keyboard.press("End");
+      })(page);
+    },
   },
   { name: "library", path: "/library" },
   { name: "library-edit", path: "/library/edit" },

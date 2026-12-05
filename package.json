@@ -13,6 +13,7 @@
     "dev": "tsx scripts/gen-tokens.ts && vite",
     "studio": "tsx scripts/gen-tokens.ts && vite --open /joseki/studio",
     "curriculum:publish": "tsx scripts/curriculum-publish.ts",
+    "joseki:facts": "tsx scripts/joseki-facts.ts",
     "build": "tsx scripts/gen-tokens.ts && tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsx scripts/gen-tokens.ts && tsc --noEmit",

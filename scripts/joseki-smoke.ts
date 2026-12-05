@@ -8,6 +8,7 @@
 import { chromium, type Page } from "playwright";
 import { CURRICULUM_FIXTURE, serveDist } from "./serve-dist.ts";
 import { watchBrowser } from "./csp-watch.ts";
+import { routeDrafts } from "./review-fixture.ts";
 import { readFileSync } from "node:fs";
 
 const PORT = Number(process.env.SMOKE_PORT ?? 4184);
@@ -278,6 +279,73 @@ try {
     "배포본에는 «저장소에 저장»이 없다(개발 서버에만)",
     "배포 빌드에 저장소 쓰기 단추가 보인다",
   );
+
+  console.log("6b. 초안 검토 — 차이 · 엔진 사실 · 검사 · 승인(개발 서버 끝점은 흉내)");
+  check(
+    (await page.locator('[data-k="studio-review-open"]').count()) === 0,
+    "배포본에는 «초안 검토»가 없다(개발 서버에만)",
+    "배포 빌드에 초안 검토가 보인다",
+  );
+  const review = await routeDrafts(page);
+  await page.reload();
+  await page.locator('[data-k="studio"]').waitFor();
+  await page.locator('[data-k="studio-review-open"]').click();
+  await page.locator('[data-k="studio-review-list"]').waitFor();
+  check(
+    (await page.locator('[data-k="studio-review-open"]').innerText()).includes("대기 1") &&
+      (await page.locator(".strev__row[data-draft]").innerText()).includes("엔진 사실 있음"),
+    "검토 목록: 초안 하나 · 대기 1 · 엔진 사실 있음",
+    `목록: ${await page.locator('[data-k="studio-review-home"]').innerText()}`,
+  );
+  await page.locator(".strev__row[data-draft]").click();
+  await page.locator('[data-k="studio-review"]').waitFor();
+  const changes = await page.locator('[data-k="review-changes"]').innerText();
+  check(
+    changes.includes("새 레슨") && changes.includes("레슨 바뀜") && changes.includes("해설 1"),
+    "배포본과 다른 것: 새 레슨 · 바뀐 레슨(해설 · 새 마디)",
+    `차이: ${changes.replace(/\s+/g, " ")}`,
+  );
+  const checksText = await page.locator('[data-k="review-checks"]').innerText();
+  check(
+    checksText.includes("오류 없음") && checksText.includes("백 매우 유리"),
+    "검사: 오류 없음, 해설의 «백 매우 유리» ↔ 엔진 흑 승률을 경고",
+    `검사: ${checksText.replace(/\s+/g, " ").slice(0, 200)}`,
+  );
+  // 경고를 누르면 그 마디로 — 판 · 사실 · 해설이 따라온다.
+  await page
+    .locator('[data-k="review-checks"] .sissues li', { hasText: "백 매우 유리" })
+    .locator("button")
+    .click();
+  await page.waitForTimeout(150);
+  const facts = await page.locator('[data-k="review-facts"]').innerText();
+  check(
+    (await page.locator('[data-k="review-where"]').innerText()).includes("6수 G10") &&
+      facts.includes("흑 승률") &&
+      facts.includes("엔진 최선") &&
+      (await page.locator('[data-k="review-comment"]').innerText()).includes("백이 매우 유리"),
+    "경고를 누르면 그 마디(6수 G10) — 엔진 사실 · 해설",
+    `자리 ${await page.locator('[data-k="review-where"]').innerText()}, 사실 ${facts.replace(/\s+/g, " ")}`,
+  );
+  await page.locator('[data-k="review-next-change"]').click();
+  check(
+    (await page.locator('[data-k="review-comment"] .strev__badge').count()) === 1,
+    "다음 바뀐 곳: 바뀐 마디로 건너뛰고 표를 단다",
+    "바뀐 마디 표가 없다",
+  );
+  await page.locator('[data-k="review-approve"]').click();
+  await page.locator('[data-k="studio-lesson"]').waitFor();
+  check(
+    JSON.stringify(review.posts) === JSON.stringify([{ status: "approved" }]) &&
+      (await page.locator(".sout__row--lesson.is-sel").getAttribute("data-lesson")) ===
+        "kagetsu-draft-1" &&
+      (await page.locator('[data-k="studio-state"]').innerText()).includes("배포본과 다름"),
+    "승인: 초안 파일 상태 approved · 작업본에 새 레슨 · 그 레슨이 열린다",
+    `POST ${JSON.stringify(review.posts)}, 고른 레슨 ${await page.locator(".sout__row--lesson.is-sel").getAttribute("data-lesson")}`,
+  );
+  await page.locator('[data-k="studio-menu"]').click();
+  await page.getByRole("menuitem", { name: "배포본으로 되돌리기" }).click();
+  await page.getByRole("button", { name: "초안 버리기" }).click();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 
   console.log("7. 공식 커리큘럼 — 살펴보기 · 학습");
   await page.goto(`${BASE}/joseki`);
