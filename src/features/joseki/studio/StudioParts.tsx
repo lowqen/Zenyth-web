@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Issue } from "../../../core/curriculum/audit";
 import { t } from "../../../i18n/i18n";
+import { Icon } from "../../../components/icons";
+import { ICON } from "../../../components/icon-paths";
 import { useStudio, type Sel } from "./studioStore";
 
 /**
@@ -180,5 +182,50 @@ export function IssueList({ issues, empty }: { issues: readonly Issue[]; empty?:
         );
       })}
     </ul>
+  );
+}
+
+/** 지우기 단추 — 한 번 더 눌러야 지운다. `icon` 이면 처음에는 휴지통 아이콘 하나. */
+export function DangerButton({
+  label,
+  confirm,
+  onConfirm,
+  icon = false,
+}: {
+  label: string;
+  confirm: string;
+  onConfirm: () => void;
+  icon?: boolean;
+}) {
+  const [asking, setAsking] = useState(false);
+  return asking ? (
+    <span className="stconfirm">
+      <button type="button" className="stbtn stbtn--danger" onClick={onConfirm}>
+        {confirm}
+      </button>
+      <button
+        type="button"
+        className="stbtn stbtn--ghost"
+        autoFocus
+        onClick={() => setAsking(false)}
+      >
+        {t("취소")}
+      </button>
+    </span>
+  ) : icon ? (
+    <button
+      type="button"
+      className="sticon sticon--danger"
+      aria-label={label}
+      title={label}
+      onClick={() => setAsking(true)}
+    >
+      <Icon d={ICON.remove} className="icon" />
+    </button>
+  ) : (
+    <button type="button" className="stbtn stbtn--dangerline" onClick={() => setAsking(true)}>
+      <Icon d={ICON.remove} className="icon" />
+      {label}
+    </button>
   );
 }

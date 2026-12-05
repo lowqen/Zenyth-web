@@ -19,7 +19,11 @@ import {
 
 /** 코스가 다루는 26주형 — 적힌 것이 먼저, 없으면 레슨 주 변화에서 가린 것(주형 차례). */
 export function courseOpenings(c: Course): string[] {
-  if (c.openings) return c.openings;
+  return c.openings ?? lessonOpenings(c);
+}
+
+/** 레슨 주 변화의 첫 세 수로 가린 주형(적힌 `openings` 는 보지 않는다) — 스튜디오의 «자동» 표시. */
+export function lessonOpenings(c: Course): string[] {
   const seen = new Set<number>();
   for (const l of c.lessons) {
     const i = classify(mainLine(l.root));

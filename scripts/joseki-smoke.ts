@@ -173,12 +173,14 @@ try {
     "스튜디오: 내 정석을 레슨으로(한글 제목이면 id «lesson»)",
     `레슨 id: ${lessonId}`,
   );
+  await page.locator('.sttabs__tab[data-tab="check"]').click();
   check(
     (await page.locator('[data-k="studio-check"]').getAttribute("class"))!.includes("is-bad") &&
       (await page.locator('[data-k="studio-issues"] li[data-level="error"]').count()) > 0,
     "스튜디오 검사: 영어가 빠진 새 레슨을 오류로 짚는다",
     "검사가 오류를 보이지 않는다",
   );
+  await page.locator('.sttabs__tab[data-tab="lesson"]').click();
   await page.getByLabel("제목 (English)").first().fill("Smoke lesson");
   await page.getByLabel("제목 (English)").first().press("Enter");
   await page.locator('[data-k="studio-preview-open"]').click();
@@ -216,7 +218,8 @@ try {
     "스튜디오 초안: 새로고침 뒤에도 남는다",
     "초안이 남지 않았다",
   );
-  await page.getByRole("button", { name: "배포본으로 되돌리기" }).click();
+  await page.locator('[data-k="studio-menu"]').click();
+  await page.getByRole("menuitem", { name: "배포본으로 되돌리기" }).click();
   await page.getByRole("button", { name: "초안 버리기" }).click();
   check(
     (await page.locator('.sout__row--lesson[data-lesson="lesson"]').count()) === 0 &&
@@ -224,6 +227,52 @@ try {
     "배포본으로 되돌리기",
     "되돌린 뒤에도 새 레슨이 남았다",
   );
+  // «새 오프닝» 마법사 — 유형 → 주형(첫 세 수) → 수순 → 메모 → 만들기.
+  await page.locator('[data-k="studio-new-opening"]').click();
+  await page.locator('[data-k="wizard-kind"]').waitFor();
+  await page.locator('.wkind[data-kind="winning"]').click();
+  await page.locator('[data-k="wizard-next"]').click();
+  await page.locator('.wop[data-opening="D4"]').click();
+  await page.locator('[data-k="wizard-moves"]').waitFor();
+  check(
+    (await page.locator(".wmoves__move").count()) === 3,
+    "마법사: 주형을 누르면 첫 세 수가 놓이고 수순 단계로",
+    `수 ${await page.locator(".wmoves__move").count()}개`,
+  );
+  await page.locator('[data-k="wizard-moves"] .stmoves input').fill("c3 d3");
+  await page.locator('[data-k="wizard-moves"] .stmoves input').press("Enter");
+  await page.locator('[data-k="wizard-next"]').click();
+  await page.locator('[data-k="wizard-memo"]').waitFor();
+  await page.locator(".wmemo__text").fill("흑은 c3 으로 판을 넓힌다");
+  await page.locator('[data-k="wizard-create"]').click();
+  await page.locator('[data-k="studio-lesson"]').waitFor();
+  const wizLesson = await page.locator(".sout__row--lesson.is-sel").getAttribute("data-lesson");
+  const rootText = await page.locator(".ceditor__text").inputValue();
+  check(
+    wizLesson === "d4-winning-1" &&
+      rootText.startsWith("**결론**\n흑은 c3 으로 판을 넓힌다") &&
+      (await page.locator('[data-k="studio-live-preview"]').innerText()).includes("결론"),
+    "마법사: 코스 · 레슨이 서고 첫 해설에 템플릿 · 메모, 학습자 화면 미리보기",
+    `레슨 ${wizLesson}, 해설 ${JSON.stringify(rootText.slice(0, 40))}`,
+  );
+  // 글칸에 초점이 있을 때 판을 누르면 수 대신 좌표가 들어간다.
+  await page.locator(".ceditor__text").click();
+  await page.locator(".ceditor__text").press("Control+End");
+  await page.locator('[data-k="studio-coord-hint"]').waitFor();
+  const studioWhere = await page.locator(".stwhere__pos").innerText();
+  const box = (await page.locator(".stboard .board__view").boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(200);
+  const after = await page.locator(".ceditor__text").inputValue();
+  check(
+    /\bh8\b/.test(after.slice(rootText.length)) &&
+      (await page.locator(".stwhere__pos").innerText()) === studioWhere,
+    "좌표 칩: 쓰는 중에 판을 누르면 h8 이 들어가고 수는 두지 않는다",
+    `글 끝 ${JSON.stringify(after.slice(-20))}, 자리 ${studioWhere}`,
+  );
+  await page.locator('[data-k="studio-menu"]').click();
+  await page.getByRole("menuitem", { name: "배포본으로 되돌리기" }).click();
+  await page.getByRole("button", { name: "초안 버리기" }).click();
   check(
     (await page.locator('[data-k="studio-save"]').count()) === 0,
     "배포본에는 «저장소에 저장»이 없다(개발 서버에만)",

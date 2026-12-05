@@ -1,6 +1,7 @@
 import { msg } from "../../i18n/i18n";
 import type { JosekiTree } from "../joseki/tree";
 import { emptyNode } from "../joseki/tree";
+import { formatCurriculum } from "./format";
 import {
   CURRICULUM_FORMAT,
   fromJoseki,
@@ -50,6 +51,29 @@ export function today(d = new Date()): string {
   return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`;
 }
 
+/** 코스의 갱신일 꼴 — 지역 날짜 «2026-10-11». */
+export const isoDay = (d = new Date()): string => today(d).replace(/\./g, "-");
+
+/**
+ * 내보낼 때 — 배포본과 내용이 달라진(또는 새) 코스에 `updated` 를 찍는다. 갱신일 자체는 견주지 않는다
+ * (같은 내용을 다시 내도 날짜가 바뀌지 않게). 정석 홈의 코스 정보 «갱신» 줄이 이것이다.
+ */
+export function stampUpdated(
+  f: CurriculumFile,
+  published: CurriculumFile | null,
+  day: string,
+): CurriculumFile {
+  const key = (c: Course) => formatCurriculum({ ...c, updated: undefined });
+  const before = new Map((published?.courses ?? []).map((c) => [c.id, key(c)]));
+  let changed = false;
+  const courses = f.courses.map((c) => {
+    if (before.get(c.id) === key(c) || c.updated === day) return c;
+    changed = true;
+    return { ...c, updated: day };
+  });
+  return changed ? { ...f, courses } : f;
+}
+
 /** 다음 버전 — 오늘 처음이면 «2026.10.11», 같은 날 또 내면 «2026.10.11.2», «.3» … */
 export function nextVersion(prev: string, day = today()): string {
   if (prev === day) return `${day}.2`;
@@ -77,12 +101,19 @@ export function addCourse(
   return { file: { ...f, courses: [...f.courses, course] }, id };
 }
 
-export function updateCourse(
-  f: CurriculumFile,
-  id: string,
-  patch: Partial<Omit<Course, "lessons">>,
-): CurriculumFile {
-  return { ...f, courses: f.courses.map((c) => (c.id === id ? { ...c, ...patch } : c)) };
+/** 코스 고치기 — 값이 `undefined` 인 열쇠는 **지운다**(선택 필드를 «자동»으로 되돌리기). */
+export type CoursePatch = { [K in keyof Omit<Course, "lessons">]?: Course[K] | undefined };
+
+export function updateCourse(f: CurriculumFile, id: string, patch: CoursePatch): CurriculumFile {
+  return {
+    ...f,
+    courses: f.courses.map((c) => {
+      if (c.id !== id) return c;
+      const next = { ...c, ...patch } as Record<string, unknown>;
+      for (const [k, v] of Object.entries(patch)) if (v === undefined) delete next[k];
+      return next as unknown as Course;
+    }),
+  };
 }
 
 export function removeCourse(f: CurriculumFile, id: string): CurriculumFile {

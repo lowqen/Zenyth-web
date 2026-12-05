@@ -5,6 +5,7 @@ import {
   addLesson,
   duplicateLesson,
   emptyFile,
+  isoDay,
   lessonFromTree,
   lessonIds,
   lessonOf,
@@ -14,14 +15,16 @@ import {
   nextVersion,
   removeCourse,
   removeLesson,
+  stampUpdated,
   updateCourse,
   updateLesson,
+  type CoursePatch,
 } from "../../../core/curriculum/edit";
 import { formatCurriculum } from "../../../core/curriculum/format";
+import { createOpening, type OpeningDraft } from "../../../core/curriculum/templates";
 import {
   cleanCurriculum,
   withLang,
-  type Course,
   type CurriculumFile,
   type CurriculumNode,
   type Lesson,
@@ -94,7 +97,7 @@ interface StudioState {
 
   // 코스
   newCourse: () => void;
-  patchCourse: (id: string, patch: Partial<Omit<Course, "lessons">>) => void;
+  patchCourse: (id: string, patch: CoursePatch) => void;
   deleteCourse: (id: string) => void;
   shiftCourse: (id: string, dir: -1 | 1) => void;
 
@@ -106,6 +109,14 @@ interface StudioState {
   moveLessonToCourse: (id: string, courseId: string) => void;
   copyLesson: (id: string) => void;
   importTree: (tree: JosekiTree, courseId: string) => void;
+  /** «새 오프닝» 마법사의 결과 — 만든 레슨을 고르고 뿌리(첫 해설)에 커서. */
+  createFromWizard: (d: OpeningDraft) => void;
+  /** 마법사가 열려 있나. */
+  wizard: boolean;
+  setWizard: (open: boolean) => void;
+  /** 고른 레슨을 배포 화면 그대로 미리 보는 중. */
+  preview: boolean;
+  setPreview: (on: boolean) => void;
 
   // 레슨 트리(고른 레슨)
   go: (path: number[]) => void;
@@ -223,6 +234,10 @@ export const useStudio = create<StudioState>((set, get) => {
     draftAt: null,
     repo: "unknown",
     notice: null,
+    wizard: false,
+    setWizard: (wizard) => set({ wizard }),
+    preview: false,
+    setPreview: (preview) => set({ preview }),
 
     load: async () => {
       if (get().status !== "idle") return;
@@ -253,7 +268,7 @@ export const useStudio = create<StudioState>((set, get) => {
 
     select: (sel) => {
       lastType = null;
-      set({ sel, path: [] });
+      set({ sel, path: [], preview: false });
     },
     tell,
 
@@ -340,6 +355,13 @@ export const useStudio = create<StudioState>((set, get) => {
           title: tree.title,
         }),
       );
+    },
+
+    createFromWizard: (d) => {
+      const r = createOpening(get().file, d);
+      apply(r.file, { sel: { kind: "lesson", id: r.lessonId }, path: [] });
+      set({ wizard: false });
+      tell(t("새 레슨을 만들었습니다. 템플릿 단락을 채우고 영어 해설을 더하세요"));
     },
 
     // ── 트리 ──
@@ -458,7 +480,9 @@ export const useStudio = create<StudioState>((set, get) => {
     },
     outgoing: () => {
       const { file, published } = get();
-      return { ...file, version: nextVersion(published?.version ?? file.version) };
+      // 바뀐 코스에 갱신일 — 정석 홈 코스 정보의 «갱신».
+      const stamped = stampUpdated(file, published, isoDay());
+      return { ...stamped, version: nextVersion(published?.version ?? file.version) };
     },
     download: () => {
       const out = get().outgoing();

@@ -43,6 +43,16 @@ interface Scene {
   prepare?: (page: Page) => Promise<void>;
 }
 
+/** 스튜디오 장면 — 관리자 표시를 심고 다시 열어 `ready` 를 기다린 뒤 `then`. */
+function studio(ready: string, then?: (page: Page) => Promise<void>) {
+  return async (page: Page) => {
+    await page.evaluate(() => localStorage.setItem("rapfi.adminTools", "1"));
+    await page.reload({ waitUntil: "networkidle" });
+    await page.locator(ready).waitFor({ timeout: 5_000 });
+    if (then) await then(page);
+  };
+}
+
 const SCENES: ReadonlyArray<Scene> = [
   { name: "board", path: "/board" },
   { name: "review", path: "/research/review" },
@@ -54,6 +64,36 @@ const SCENES: ReadonlyArray<Scene> = [
   { name: "joseki-atlas", path: "/joseki?view=openings&opening=D4" },
   { name: "joseki-all", path: "/joseki?view=all" },
   { name: "joseki-course", path: "/joseki?course=sample-kagetsu-win" },
+  // 커리큘럼 스튜디오(정석 확장 P2) — 개요 · 레슨 작업대 · 코스 · «새 오프닝» 마법사(수순 단계). 관리자 도구라
+  // 켜는 표시를 심고 다시 연다.
+  { name: "studio", path: "/joseki/studio", prepare: studio('[data-k="studio-home"]') },
+  {
+    name: "studio-lesson",
+    path: "/joseki/studio",
+    prepare: studio('[data-k="studio-home"]', async (page) => {
+      await page.locator(".sout__row--lesson").first().click();
+      await page.locator('[data-k="studio-lesson"]').waitFor({ timeout: 5_000 });
+      await page.keyboard.press("End");
+    }),
+  },
+  {
+    name: "studio-course",
+    path: "/joseki/studio",
+    prepare: studio('[data-k="studio-home"]', async (page) => {
+      await page.locator('.sout__row[data-course="sample-kagetsu-win"]').click();
+      await page.locator('[data-k="studio-course"]').waitFor({ timeout: 5_000 });
+    }),
+  },
+  {
+    name: "studio-wizard",
+    path: "/joseki/studio",
+    prepare: studio('[data-k="studio-home"]', async (page) => {
+      await page.locator('[data-k="studio-new-opening"]').click();
+      await page.locator('[data-k="wizard-next"]').click();
+      await page.locator('.wop[data-opening="D4"]').click();
+      await page.locator('[data-k="wizard-moves"]').waitFor({ timeout: 5_000 });
+    }),
+  },
   { name: "library", path: "/library" },
   { name: "library-edit", path: "/library/edit" },
   // 커버 시트 — 26주형 커버 × 테마(라이브러리 L2 의 대비 표를 그림으로). 새 DB 를 만들어 그 상세에서 연다.

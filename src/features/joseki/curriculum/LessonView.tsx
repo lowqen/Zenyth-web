@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BoardCanvas } from "../../../core/board/BoardCanvas";
 import { emptyRender, type BoardRender } from "../../../core/board/board-renderer";
 import type { TagKind } from "../../../core/board/ladder";
@@ -17,6 +17,8 @@ import { label, moveKey, sameMove, type Move } from "../../../core/model/move";
 import { useCurriculum } from "../../../data/curriculum";
 import { t, useLang } from "../../../i18n/i18n";
 import { useBoardStore } from "../../board/boardStore";
+import { Coach } from "./Coach";
+import { whereText } from "./coachText";
 import { JosekiComment } from "../JosekiComment";
 import { Icon } from "../../../components/icons";
 import { ICON } from "../../../components/icon-paths";
@@ -386,45 +388,6 @@ export function LessonView({
           </div>
         </footer>
       </aside>
-    </div>
-  );
-}
-
-/** 말풍선 머리의 «어디» — 빈 판이면 시작 국면, 아니면 수 번호와 마지막 수. */
-function whereText(moves: readonly Move[], size: number): string {
-  return moves.length === 0
-    ? t("시작 국면")
-    : `${t("{n}수", { n: moves.length })} ${label(moves.at(-1)!, size)}`;
-}
-
-/**
- * 코치 말풍선 — 체스닷컴 레슨의 «선생님 + 말풍선» 자리. 머리에 둘 차례 돌과 짧은 상황, 몸에 해설 · 판정.
- * 선생님 그림은 돌 두 알을 겹친 원이다(사람 얼굴을 지어내지 않는다).
- */
-function Coach({
-  side,
-  where,
-  children,
-}: {
-  side: "black" | "white";
-  where: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="coach">
-      <svg className="coach__avatar" viewBox="0 0 40 40" aria-hidden="true">
-        <circle className="coach__bg" cx="20" cy="20" r="20" />
-        <circle className="books__black" cx="16" cy="18" r="8" />
-        <circle className="books__white" cx="25" cy="23" r="8" />
-      </svg>
-      <div className="coach__bubble">
-        <p className="coach__head">
-          <span className="coach__stone" data-side={side} aria-hidden="true" />
-          {side === "black" ? t("흑 차례") : t("백 차례")}
-          <span className="coach__where tnum">{where}</span>
-        </p>
-        {children}
-      </div>
     </div>
   );
 }
