@@ -60,6 +60,21 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
       await p.locator('[data-k="course"]').waitFor({ timeout: 5000 });
     },
   },
+  // 정석 홈의 다른 두 보기 — 주형 도감(한 주형을 고른 채) · 전체 코스.
+  {
+    path: "/joseki?view=openings&opening=D4",
+    prepare: async (p) => {
+      await p.locator('[data-tab="official"]').click();
+      await p.locator('[data-k="atlas"] .card[data-course]').first().waitFor({ timeout: 5000 });
+    },
+  },
+  {
+    path: "/joseki?view=all",
+    prepare: async (p) => {
+      await p.locator('[data-tab="official"]').click();
+      await p.locator('[data-k="all-courses"]').waitFor({ timeout: 5000 });
+    },
+  },
   {
     path: "/joseki",
     prepare: async (p) => {

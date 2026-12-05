@@ -7,6 +7,8 @@
       "id": "renju-opening-basics",
       "title": { "ko": "렌주 개시 첫걸음 (예시)", "en": "Renju opening basics (sample)" },
       "level": "beginner",
+      "kind": "guide",
+      "updated": "2026-10-11",
       "summary": {
         "ko": "첫 세 수의 개시 규칙과 직접 · 간접 개시, 대표 주형을 따라 두며 익힙니다. 이 코스는 커리큘럼 기능을 보여 주는 **예시**입니다. 깊은 정석 해설은 관리자가 채웁니다.",
         "en": "Learn the opening rules for the first three moves, direct and indirect openings, and two well known shapes by playing them. This course is a **sample** that shows the curriculum feature; in depth commentary is added by the maintainer."
@@ -194,6 +196,575 @@
                           "en": "Move 3 must be inside the 5×5 square around the center. m13 is outside it."
                         },
                         "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sample-opening-tour",
+      "title": { "ko": "26주형 둘러보기 (예시)", "en": "Tour of the 26 openings (sample)" },
+      "level": "beginner",
+      "kind": "guide",
+      "openings": ["D1", "D4", "I2", "I7"],
+      "updated": "2026-12-01",
+      "summary": {
+        "ko": "화면 시험용 **예시** 코스입니다. 실제 정석 해설은 관리자가 채웁니다.",
+        "en": "A **sample** course for screen tests. Real commentary is added by the maintainer."
+      },
+      "lessons": [
+        {
+          "id": "tour-direct",
+          "title": { "ko": "직접 주형 맛보기", "en": "A taste of direct openings" },
+          "summary": { "ko": "예시 레슨", "en": "Sample lesson" },
+          "quiz": { "side": "black" },
+          "root": {
+            "move": null,
+            "comment": {
+              "ko": "화면 시험용 예시 레슨입니다. 수순과 해설은 실제 정석이 아닙니다.",
+              "en": "A sample lesson for screen tests. The moves and notes are not real joseki."
+            },
+            "children": [
+              {
+                "move": { "x": 7, "y": 7 },
+                "comment": "",
+                "children": [
+                  {
+                    "move": { "x": 7, "y": 6 },
+                    "comment": "",
+                    "children": [
+                      {
+                        "move": { "x": 7, "y": 5 },
+                        "comment": "",
+                        "children": [
+                          {
+                            "move": { "x": 6, "y": 8 },
+                            "comment": "",
+                            "children": [
+                              {
+                                "move": { "x": 8, "y": 8 },
+                                "comment": "",
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "tour-indirect",
+          "title": { "ko": "간접 주형 맛보기", "en": "A taste of indirect openings" },
+          "summary": { "ko": "예시 레슨", "en": "Sample lesson" },
+          "quiz": { "side": "black" },
+          "root": {
+            "move": null,
+            "comment": {
+              "ko": "화면 시험용 예시 레슨입니다. 수순과 해설은 실제 정석이 아닙니다.",
+              "en": "A sample lesson for screen tests. The moves and notes are not real joseki."
+            },
+            "children": [
+              {
+                "move": { "x": 7, "y": 7 },
+                "comment": "",
+                "children": [
+                  {
+                    "move": { "x": 8, "y": 6 },
+                    "comment": "",
+                    "children": [
+                      {
+                        "move": { "x": 8, "y": 5 },
+                        "comment": "",
+                        "children": [
+                          {
+                            "move": { "x": 6, "y": 8 },
+                            "comment": "",
+                            "children": [
+                              {
+                                "move": { "x": 8, "y": 8 },
+                                "comment": "",
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sample-kagetsu-win",
+      "title": { "ko": "화월 흑 필승 수순 (예시)", "en": "Kagetsu, Black's winning line (sample)" },
+      "level": "intermediate",
+      "kind": "winning",
+      "updated": "2026-12-03",
+      "summary": {
+        "ko": "화면 시험용 **예시** 코스입니다. 실제 정석 해설은 관리자가 채웁니다.",
+        "en": "A **sample** course for screen tests. Real commentary is added by the maintainer."
+      },
+      "side": "black",
+      "lessons": [
+        {
+          "id": "kagetsu-main",
+          "title": { "ko": "주 변화", "en": "Main line" },
+          "summary": { "ko": "예시 레슨", "en": "Sample lesson" },
+          "quiz": { "side": "black" },
+          "root": {
+            "move": null,
+            "comment": {
+              "ko": "화면 시험용 예시 레슨입니다. 수순과 해설은 실제 정석이 아닙니다.",
+              "en": "A sample lesson for screen tests. The moves and notes are not real joseki."
+            },
+            "children": [
+              {
+                "move": { "x": 7, "y": 7 },
+                "comment": "",
+                "children": [
+                  {
+                    "move": { "x": 7, "y": 6 },
+                    "comment": "",
+                    "children": [
+                      {
+                        "move": { "x": 6, "y": 6 },
+                        "comment": "",
+                        "children": [
+                          {
+                            "move": { "x": 6, "y": 8 },
+                            "comment": "",
+                            "children": [
+                              {
+                                "move": { "x": 8, "y": 8 },
+                                "comment": "",
+                                "children": [
+                                  {
+                                    "move": { "x": 9, "y": 7 },
+                                    "comment": "",
+                                    "children": [
+                                      {
+                                        "move": { "x": 5, "y": 9 },
+                                        "comment": "",
+                                        "children": []
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "kagetsu-side",
+          "title": { "ko": "백의 저항", "en": "White's resistance" },
+          "summary": { "ko": "예시 레슨", "en": "Sample lesson" },
+          "quiz": { "side": "black" },
+          "root": {
+            "move": null,
+            "comment": {
+              "ko": "화면 시험용 예시 레슨입니다. 수순과 해설은 실제 정석이 아닙니다.",
+              "en": "A sample lesson for screen tests. The moves and notes are not real joseki."
+            },
+            "children": [
+              {
+                "move": { "x": 7, "y": 7 },
+                "comment": "",
+                "children": [
+                  {
+                    "move": { "x": 7, "y": 6 },
+                    "comment": "",
+                    "children": [
+                      {
+                        "move": { "x": 6, "y": 6 },
+                        "comment": "",
+                        "children": [
+                          {
+                            "move": { "x": 6, "y": 8 },
+                            "comment": "",
+                            "children": [
+                              {
+                                "move": { "x": 8, "y": 8 },
+                                "comment": "",
+                                "children": [
+                                  {
+                                    "move": { "x": 9, "y": 7 },
+                                    "comment": "",
+                                    "children": [
+                                      {
+                                        "move": { "x": 5, "y": 9 },
+                                        "comment": "",
+                                        "children": [
+                                          {
+                                            "move": { "x": 9, "y": 5 },
+                                            "comment": "",
+                                            "children": [
+                                              {
+                                                "move": { "x": 10, "y": 6 },
+                                                "comment": "",
+                                                "children": []
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "kagetsu-review",
+          "title": { "ko": "정리", "en": "Review" },
+          "summary": { "ko": "예시 레슨", "en": "Sample lesson" },
+          "quiz": { "side": "black" },
+          "root": {
+            "move": null,
+            "comment": {
+              "ko": "화면 시험용 예시 레슨입니다. 수순과 해설은 실제 정석이 아닙니다.",
+              "en": "A sample lesson for screen tests. The moves and notes are not real joseki."
+            },
+            "children": [
+              {
+                "move": { "x": 7, "y": 7 },
+                "comment": "",
+                "children": [
+                  {
+                    "move": { "x": 7, "y": 6 },
+                    "comment": "",
+                    "children": [
+                      {
+                        "move": { "x": 6, "y": 6 },
+                        "comment": "",
+                        "children": [
+                          {
+                            "move": { "x": 6, "y": 8 },
+                            "comment": "",
+                            "children": [
+                              {
+                                "move": { "x": 8, "y": 8 },
+                                "comment": "",
+                                "children": [
+                                  {
+                                    "move": { "x": 9, "y": 7 },
+                                    "comment": "",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sample-hogetsu-balance",
+      "title": { "ko": "포월 균형 잡기 (예시)", "en": "Hogetsu in balance (sample)" },
+      "level": "intermediate",
+      "kind": "balanced",
+      "summary": {
+        "ko": "화면 시험용 **예시** 코스입니다. 실제 정석 해설은 관리자가 채웁니다.",
+        "en": "A **sample** course for screen tests. Real commentary is added by the maintainer."
+      },
+      "lessons": [
+        {
+          "id": "hogetsu-balance-1",
+          "title": { "ko": "양쪽의 계획", "en": "Plans for both sides" },
+          "summary": { "ko": "예시 레슨", "en": "Sample lesson" },
+          "quiz": { "side": "black" },
+          "root": {
+            "move": null,
+            "comment": {
+              "ko": "화면 시험용 예시 레슨입니다. 수순과 해설은 실제 정석이 아닙니다.",
+              "en": "A sample lesson for screen tests. The moves and notes are not real joseki."
+            },
+            "children": [
+              {
+                "move": { "x": 7, "y": 7 },
+                "comment": "",
+                "children": [
+                  {
+                    "move": { "x": 8, "y": 6 },
+                    "comment": "",
+                    "children": [
+                      {
+                        "move": { "x": 6, "y": 6 },
+                        "comment": "",
+                        "children": [
+                          {
+                            "move": { "x": 6, "y": 8 },
+                            "comment": "",
+                            "children": [
+                              {
+                                "move": { "x": 8, "y": 8 },
+                                "comment": "",
+                                "children": [
+                                  {
+                                    "move": { "x": 9, "y": 7 },
+                                    "comment": "",
+                                    "children": [
+                                      {
+                                        "move": { "x": 5, "y": 9 },
+                                        "comment": "",
+                                        "children": []
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sample-white-defense",
+      "title": { "ko": "백의 수비 연습 (예시)", "en": "White defense drills (sample)" },
+      "level": "advanced",
+      "kind": "defense",
+      "summary": {
+        "ko": "화면 시험용 **예시** 코스입니다. 실제 정석 해설은 관리자가 채웁니다.",
+        "en": "A **sample** course for screen tests. Real commentary is added by the maintainer."
+      },
+      "side": "white",
+      "lessons": [
+        {
+          "id": "defense-1",
+          "title": { "ko": "첫 수비", "en": "First defense" },
+          "summary": { "ko": "예시 레슨", "en": "Sample lesson" },
+          "quiz": { "side": "white" },
+          "root": {
+            "move": null,
+            "comment": {
+              "ko": "화면 시험용 예시 레슨입니다. 수순과 해설은 실제 정석이 아닙니다.",
+              "en": "A sample lesson for screen tests. The moves and notes are not real joseki."
+            },
+            "children": [
+              {
+                "move": { "x": 7, "y": 7 },
+                "comment": "",
+                "children": [
+                  {
+                    "move": { "x": 8, "y": 6 },
+                    "comment": "",
+                    "children": [
+                      {
+                        "move": { "x": 8, "y": 5 },
+                        "comment": "",
+                        "children": [
+                          {
+                            "move": { "x": 6, "y": 8 },
+                            "comment": "",
+                            "children": [
+                              {
+                                "move": { "x": 8, "y": 8 },
+                                "comment": "",
+                                "children": [
+                                  {
+                                    "move": { "x": 6, "y": 6 },
+                                    "comment": "",
+                                    "children": [
+                                      {
+                                        "move": { "x": 9, "y": 7 },
+                                        "comment": "",
+                                        "children": [
+                                          {
+                                            "move": { "x": 5, "y": 9 },
+                                            "comment": "",
+                                            "children": []
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "defense-2",
+          "title": { "ko": "두 번째 수비", "en": "Second defense" },
+          "summary": { "ko": "예시 레슨", "en": "Sample lesson" },
+          "quiz": { "side": "white" },
+          "root": {
+            "move": null,
+            "comment": {
+              "ko": "화면 시험용 예시 레슨입니다. 수순과 해설은 실제 정석이 아닙니다.",
+              "en": "A sample lesson for screen tests. The moves and notes are not real joseki."
+            },
+            "children": [
+              {
+                "move": { "x": 7, "y": 7 },
+                "comment": "",
+                "children": [
+                  {
+                    "move": { "x": 8, "y": 6 },
+                    "comment": "",
+                    "children": [
+                      {
+                        "move": { "x": 5, "y": 6 },
+                        "comment": "",
+                        "children": [
+                          {
+                            "move": { "x": 6, "y": 8 },
+                            "comment": "",
+                            "children": [
+                              {
+                                "move": { "x": 8, "y": 8 },
+                                "comment": "",
+                                "children": [
+                                  {
+                                    "move": { "x": 6, "y": 6 },
+                                    "comment": "",
+                                    "children": [
+                                      {
+                                        "move": { "x": 9, "y": 7 },
+                                        "comment": "",
+                                        "children": [
+                                          {
+                                            "move": { "x": 5, "y": 9 },
+                                            "comment": "",
+                                            "children": []
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sample-kagetsu-traps",
+      "title": { "ko": "화월의 함정 (예시)", "en": "Kagetsu traps (sample)" },
+      "level": "advanced",
+      "kind": "trap",
+      "summary": {
+        "ko": "화면 시험용 **예시** 코스입니다. 실제 정석 해설은 관리자가 채웁니다.",
+        "en": "A **sample** course for screen tests. Real commentary is added by the maintainer."
+      },
+      "lessons": [
+        {
+          "id": "kagetsu-trap-1",
+          "title": { "ko": "걸려드는 수", "en": "The tempting move" },
+          "summary": { "ko": "예시 레슨", "en": "Sample lesson" },
+          "quiz": { "side": "black" },
+          "root": {
+            "move": null,
+            "comment": {
+              "ko": "화면 시험용 예시 레슨입니다. 수순과 해설은 실제 정석이 아닙니다.",
+              "en": "A sample lesson for screen tests. The moves and notes are not real joseki."
+            },
+            "children": [
+              {
+                "move": { "x": 7, "y": 7 },
+                "comment": "",
+                "children": [
+                  {
+                    "move": { "x": 7, "y": 6 },
+                    "comment": "",
+                    "children": [
+                      {
+                        "move": { "x": 6, "y": 6 },
+                        "comment": "",
+                        "children": [
+                          {
+                            "move": { "x": 6, "y": 8 },
+                            "comment": "",
+                            "children": [
+                              {
+                                "move": { "x": 8, "y": 8 },
+                                "comment": "",
+                                "children": [
+                                  {
+                                    "move": { "x": 9, "y": 7 },
+                                    "comment": "",
+                                    "children": [
+                                      {
+                                        "move": { "x": 5, "y": 9 },
+                                        "comment": "",
+                                        "children": [
+                                          {
+                                            "move": { "x": 9, "y": 5 },
+                                            "comment": "",
+                                            "children": []
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
                       }
                     ]
                   }

@@ -475,18 +475,7 @@ a:focus-visible {
   max-width: min(100%, 100cqh - 160px);
   margin-inline: auto;
 }
-/* 정석(④) — 코스 목록은 카드 그리드(Mornye 의 콘텐츠 = 카드 그리드). 레슨 목록 · 내 정석은 차례가 있는 목록이라
-   읽기 폭 한 줄 그대로, 레슨은 이미 판 | 칸 2열이다. */
-@media (min-width: 1280px) {
-  :root[data-desktop] .cur:not(.cur--course) {
-    max-width: 1120px;
-  }
-  :root[data-desktop] .cur:not(.cur--course) .cards:not(.lessonlist) {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
-    gap: var(--space-m);
-  }
-}
+/* 정석(④) — 정석 홈 · 코스 페이지의 넓은 배치는 아래 «정석 홈» 절이 웹 · 데스크톱 공통으로 정한다. */
 /* 설정(⑤) — 목록 | 하위 화면. 목록의 검색 칸은 제 칸 맨 위에 붙고, 하위 화면의 «뒤로»는 쓰지 않는다. */
 .settings[data-split] {
   display: grid;
@@ -5107,7 +5096,7 @@ button.theory__row:hover {
 /* 코스 머리 — 체스닷컴 코스 페이지의 큰 그림 + 제목 + 「시작」. 그림 자리는 첫 레슨의 수순. */
 .coursehero {
   display: grid;
-  grid-template-columns: 184px minmax(0, 1fr);
+  grid-template-columns: 200px minmax(0, 1fr);
   gap: var(--space-xl);
   align-items: start;
   padding: var(--space-xl);
@@ -5124,12 +5113,6 @@ button.theory__row:hover {
   flex-direction: column;
   gap: var(--space-m);
   min-width: 0;
-}
-.coursehero__top {
-  display: flex;
-  gap: var(--space-l);
-  align-items: flex-start;
-  justify-content: space-between;
 }
 .coursehero__title {
   font: var(--type-headline-medium);
@@ -5152,9 +5135,759 @@ button.theory__row:hover {
     width: 152px;
     margin: 0 auto;
   }
-  .coursehero__top {
+}
+
+/* ── 정석 홈 — 학습 경로 · 주형 도감 · 전체 코스 (체스닷컴 레슨의 정보 위계) ─────────
+   머리(그림 · 한 줄 · 수치) → 이어서 학습 → 보기 세그먼트 → 보기. 카드 안은 꼬리표 → 제목 → 요약 →
+   수치(가장 작고 흐리게). 넓은 화면(900px~)은 카드를 두 줄로, 코스 페이지는 본문 | 옆 칸(1000px~). */
+.cur.cat {
+  gap: var(--space-l);
+}
+/* 넓은 화면에서는 페이지 제목 · 탭과 같은 왼쪽 줄에 붙인다(라이브러리처럼). */
+.cur.cat,
+.cur.cur--course {
+  max-width: 1200px;
+  margin: 0;
+}
+@media (min-width: 900px) {
+  .catcards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+    gap: var(--space-m);
+  }
+}
+.cat__head {
+  display: flex;
+  gap: var(--space-l);
+  align-items: center;
+  padding: var(--space-l) var(--space-xl);
+  background: var(--c-card);
+  border-radius: var(--radius-card);
+}
+.cat__head .cur__art {
+  flex: none;
+  width: 64px;
+  margin: 0;
+}
+.cat__headtext {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.cat__head .cur__lead {
+  font: var(--type-title-medium);
+  color: var(--c-on-surface);
+}
+.cat__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-s);
+  font: var(--type-label-medium);
+  color: var(--c-on-surface-variant);
+}
+.cat__stats > span + span::before {
+  margin-right: var(--space-s);
+  content: "·";
+}
+.cat__admin {
+  flex: none;
+}
+.cat__views .seg {
+  width: 100%;
+}
+.cat__views .seg__opt {
+  flex: 1;
+}
+@media (min-width: 600px) {
+  .cat__views .seg {
+    width: auto;
+  }
+  .cat__views .seg__opt {
+    flex: none;
+    min-width: 112px;
+  }
+}
+
+/* 이어서 학습 — 시작했지만 끝내지 않은 첫 코스. 홈에서 가장 먼저 눈에 들어오는 한 줄. */
+.resume {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: var(--space-l);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-m) var(--space-l);
+  color: var(--c-on-primary-container);
+  text-align: left;
+  background: var(--c-primary-container);
+  border-radius: var(--radius-card);
+  transition: filter var(--motion-quick) ease-out;
+}
+.resume:hover {
+  filter: brightness(1.04);
+}
+.resume__thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-s);
+}
+.resume__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.resume__label {
+  font: var(--type-label-medium);
+}
+.resume__title {
+  overflow: hidden;
+  font: var(--type-title-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.resume .lprogress__value {
+  color: var(--c-on-primary-container);
+}
+.resume__go {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--c-on-primary);
+  background: var(--c-primary);
+  border-radius: 50%;
+}
+.resume__go .icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* 학습 경로 — 번호 원과 세로선으로 단계를 잇는다. 단계를 다 끝내면 원이 강조색으로. */
+.path {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.path__step {
+  position: relative;
+  padding-left: 48px;
+}
+.path__step::before {
+  position: absolute;
+  top: 40px;
+  bottom: calc(-1 * var(--space-xl) + 4px);
+  left: 15px;
+  width: 2px;
+  content: "";
+  background: var(--c-outline-variant);
+  border-radius: 1px;
+}
+.path__step:last-child::before {
+  bottom: 4px;
+}
+.path__head {
+  display: flex;
+  gap: var(--space-l);
+  align-items: center;
+  min-height: 32px;
+  margin-bottom: var(--space-m);
+}
+.path__num {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font: var(--type-title-small);
+  color: var(--c-on-secondary-container);
+  background: var(--c-secondary-container);
+  border-radius: 50%;
+}
+.path__step[data-level="advanced"] .path__num {
+  color: var(--c-on-tertiary-container);
+  background: var(--c-tertiary-container);
+}
+.path__step[data-done] .path__num {
+  color: var(--c-on-primary);
+  background: var(--c-primary);
+}
+.path__title {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--space-m);
+  align-items: baseline;
+  min-width: 0;
+}
+.path__name {
+  font: var(--type-title-large);
+}
+.path__meta {
+  font: var(--type-label-medium);
+  color: var(--c-on-surface-variant);
+}
+.path__meter {
+  flex: none;
+  width: 160px;
+}
+.path__meter .lprogress {
+  margin: 0;
+}
+@media (max-width: 520px) {
+  .path__step {
+    padding-left: 0;
+  }
+  .path__step::before {
+    display: none;
+  }
+  .path__num {
+    position: static;
+  }
+  .path__meter {
+    width: 96px;
+  }
+}
+
+/* 코스 카드 — `.card` 위에. 썸네일을 키우고, 줄 사이를 좁혀 한 덩이로 읽히게. */
+.ccard {
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: start;
+}
+.ccard__art {
+  position: relative;
+  display: block;
+}
+.ccard .card__thumb {
+  display: block;
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-m);
+}
+.ccard .card__body {
+  gap: var(--space-xs);
+}
+.ccard .card__chev {
+  align-self: center;
+}
+.ccard__badge {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--c-surface);
+  background: var(--c-positive);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--c-card);
+}
+.ccard__badge .icon {
+  width: 16px;
+  height: 16px;
+}
+.ccard__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-l);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-xs);
+}
+.ccard__foot .lprogress {
+  flex: 1 1 96px;
+  max-width: 180px;
+  margin: 0;
+}
+@media (min-width: 600px) {
+  .ccard {
+    grid-template-columns: 112px minmax(0, 1fr) auto;
+  }
+  .ccard .card__thumb {
+    width: 112px;
+    height: 112px;
+  }
+}
+.ctags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-s);
+  align-items: center;
+  font: var(--type-label-medium);
+  color: var(--c-on-surface-variant);
+}
+.ctags__kind {
+  font-weight: 600;
+  color: var(--c-on-surface);
+}
+.ctags__kind + .ctags__ops::before,
+.ctags > :not(.course__level) + .ctags__side::before {
+  margin-right: var(--space-s);
+  font-weight: 400;
+  content: "·";
+}
+.statline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-l);
+  font: var(--type-label-medium);
+  color: var(--c-on-surface-variant);
+}
+.statline__item {
+  display: inline-flex;
+  gap: var(--space-xs);
+  align-items: center;
+}
+.statline__icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* 주형 도감 — 직접 · 간접 13칸씩. 넓으면 오른쪽에 고른 주형의 코스 칸이 붙어 따라온다. */
+.atlas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+.atlas__maps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+@media (min-width: 1000px) {
+  .atlas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+    align-items: start;
+  }
+  .atlas__pick {
+    position: sticky;
+    top: var(--space-l);
+  }
+}
+.atlas__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--space-m);
+  font: var(--type-title-medium);
+}
+.atlas__sub {
+  font: var(--type-body-small);
+  color: var(--c-on-surface-variant);
+}
+.atlas__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: var(--space-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 520px) {
+  .atlas__grid {
+    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+    gap: var(--space-xs);
+  }
+}
+.atlas__pick {
+  scroll-margin-top: var(--space-l);
+}
+.atlas__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  width: 100%;
+  padding: var(--space-s) var(--space-xs) var(--space-m);
+  background: var(--c-card);
+  border: 2px solid transparent;
+  border-radius: var(--radius-l);
+  transition:
+    background var(--motion-quick) ease-out,
+    border-color var(--motion-quick) ease-out;
+}
+.atlas__tile:hover {
+  background: var(--c-card-hover);
+}
+.atlas__tile[aria-pressed="true"] {
+  background: var(--c-surface-container-high);
+  border-color: var(--c-primary);
+}
+.atlas__board {
+  width: 100%;
+  max-width: 72px;
+  height: auto;
+  margin-bottom: var(--space-xs);
+  border-radius: var(--radius-s);
+}
+.atlas__tile[data-empty] .atlas__board {
+  opacity: 0.5;
+}
+.atlas__name {
+  font: var(--type-label-large);
+  color: var(--c-on-surface);
+}
+.atlas__abbr {
+  display: inline-flex;
+  gap: var(--space-xs);
+  align-items: center;
+  font: var(--type-label-small);
+  color: var(--c-on-surface-variant);
+}
+.atlas__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font: var(--type-label-small);
+  color: var(--c-on-primary);
+  background: var(--c-primary);
+  border-radius: 9px;
+}
+.atlas__pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+  padding: var(--space-l);
+  background: var(--c-surface-container-low);
+  border: 1px solid var(--c-outline-variant);
+  border-radius: var(--radius-card);
+}
+.atlas__hint {
+  padding: var(--space-xl) var(--space-m);
+  font: var(--type-body-medium);
+  color: var(--c-on-surface-variant);
+  text-align: center;
+}
+.atlas__pickhead {
+  display: flex;
+  gap: var(--space-l);
+  align-items: center;
+}
+.atlas__pickhead > span {
+  display: flex;
+  flex-direction: column;
+}
+.atlas__pickboard {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-m);
+}
+.atlas__pickabbr {
+  font: var(--type-label-medium);
+  color: var(--c-on-surface-variant);
+}
+.atlas__pickname {
+  font: var(--type-headline-small);
+}
+.atlas__level {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}
+.atlas__levelname {
+  font: var(--type-label-large);
+  color: var(--c-on-surface-variant);
+}
+.atlas__pick .catcards {
+  display: flex;
+}
+.atlas__pick .ccard {
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  padding: var(--space-m);
+}
+.atlas__pick .ccard .card__thumb {
+  width: 72px;
+  height: 72px;
+}
+
+/* 전체 코스 — 찾기 칸과 걸러 보기 줄을 한 카드에. 줄마다 이름 | 가로로 미는 칩. */
+.catalog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+}
+.catalog__tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  padding: var(--space-l);
+  background: var(--c-card);
+  border-radius: var(--radius-card);
+}
+.catalog__search {
+  min-height: 48px;
+  background: var(--c-surface-container-highest);
+}
+.frow {
+  display: grid;
+  grid-template-columns: minmax(3.5em, max-content) minmax(0, 1fr);
+  gap: var(--space-m);
+  align-items: center;
+}
+.frow__label {
+  font: var(--type-label-medium);
+  color: var(--c-on-surface-variant);
+}
+.catalog__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+}
+.catalog__count {
+  font: var(--type-label-large);
+  color: var(--c-on-surface-variant);
+}
+
+/* 코스 페이지 — 머리 | 옆 칸 / 레슨 | 옆 칸. 좁으면 머리 → 코스 정보 → 레슨 → 관련 코스. */
+.coursepage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-l);
+}
+.coursehero {
+  order: 1;
+}
+.courseside {
+  display: contents;
+}
+.courseside > :first-child {
+  order: 2;
+}
+.courselessons {
+  order: 3;
+}
+.courseside > :nth-child(2) {
+  order: 4;
+}
+@media (min-width: 1000px) {
+  .coursepage {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: auto 1fr;
+    gap: var(--space-xl);
+    align-items: start;
+  }
+  .coursehero {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .courselessons {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .courseside {
+    position: sticky;
+    top: var(--space-l);
+    display: flex;
     flex-direction: column;
-    align-items: stretch;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    gap: var(--space-l);
+  }
+}
+.coursehero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-m) var(--space-l);
+  align-items: center;
+  margin-top: var(--space-s);
+}
+.coursehero__actions .lprogress {
+  flex: 1 1 120px;
+  max-width: 220px;
+  margin: 0;
+}
+.coursehero .coursehero__summary {
+  grid-column: 1 / -1;
+  padding-top: var(--space-l);
+  border-top: 1px solid var(--c-outline-variant);
+}
+.cta .icon {
+  width: 20px;
+  height: 20px;
+  margin-right: var(--space-s);
+  margin-left: calc(-1 * var(--space-xs));
+}
+.courseside__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  padding: var(--space-l) var(--space-xl);
+  background: var(--c-card);
+  border-radius: var(--radius-card);
+}
+.courseside__title {
+  font: var(--type-title-small);
+}
+.facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.facts__row {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  gap: var(--space-m);
+  padding: var(--space-s) 0;
+  font: var(--type-body-medium);
+  border-bottom: 1px solid var(--c-outline-variant);
+}
+.facts__row:last-child {
+  border-bottom: 0;
+}
+.facts__row dt {
+  color: var(--c-on-surface-variant);
+}
+.facts__row dd {
+  margin: 0;
+  color: var(--c-on-surface);
+}
+/* 좁으면 코스 정보 표를 걷는다 — 수준 · 유형 · 주형 · 관점 · 시간 · 도전은 머리가 이미 말하고, 레슨이 위로 온다. */
+@media (max-width: 999px) {
+  .courseside > :first-child {
+    display: none;
+  }
+}
+.facts__ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.facts__op {
+  min-height: 24px;
+  padding: 0 var(--space-s);
+  font: var(--type-label-medium);
+  color: var(--c-on-secondary-container);
+  background: var(--c-secondary-container);
+  border-radius: var(--radius-s);
+}
+.facts__op:hover {
+  filter: brightness(1.06);
+}
+.courseside__progress {
+  display: flex;
+  gap: var(--space-m);
+  align-items: center;
+}
+.courseside__plabel {
+  font: var(--type-label-medium);
+  color: var(--c-on-surface-variant);
+}
+.courseside__progress .lprogress {
+  flex: 1;
+  margin: 0;
+}
+.related {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0 calc(-1 * var(--space-s));
+  padding: 0;
+  list-style: none;
+}
+.related__item {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: var(--space-m);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-s);
+  text-align: left;
+  border-radius: var(--radius-m);
+}
+.related__item:hover {
+  background: var(--c-card-hover);
+}
+.related__thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-s);
+}
+.related__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.related__title {
+  overflow: hidden;
+  font: var(--type-label-large);
+  color: var(--c-on-surface);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.related__meta {
+  font: var(--type-label-small);
+  color: var(--c-on-surface-variant);
+}
+.courselessons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+.courselessons__title {
+  display: flex;
+  gap: var(--space-s);
+  align-items: center;
+  font: var(--type-title-medium);
+}
+.courselessons__count {
+  padding: 0 var(--space-s);
+  font: var(--type-label-medium);
+  color: var(--c-on-surface-variant);
+  background: var(--c-surface-container-high);
+  border-radius: var(--radius-s);
+}
+.lessonlist__item {
+  grid-template-columns: 32px 72px minmax(0, 1fr) auto;
+}
+.lessonlist__step {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font: var(--type-label-large);
+  color: var(--c-on-surface-variant);
+  border: 2px solid var(--c-outline-variant);
+  border-radius: 50%;
+}
+.lessonlist__step .icon {
+  width: 18px;
+  height: 18px;
+}
+.lessonlist__item[data-done] .lessonlist__step {
+  color: var(--c-surface);
+  background: var(--c-positive);
+  border-color: transparent;
+}
+.lessonlist__item[data-next] {
+  box-shadow: inset 0 0 0 2px var(--c-primary);
+}
+.lessonlist__item[data-next] .lessonlist__step {
+  color: var(--c-primary);
+  border-color: var(--c-primary);
+}
+@media (max-width: 480px) {
+  .lessonlist__item {
+    grid-template-columns: 28px 56px minmax(0, 1fr) auto;
+    gap: var(--space-m);
+  }
+  .lessonlist__item .card__thumb {
+    width: 56px;
+    height: 56px;
+  }
+  .lessonlist__step {
+    width: 28px;
+    height: 28px;
   }
 }
 

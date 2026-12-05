@@ -17,6 +17,9 @@ const ORDER = [
   "id",
   "title",
   "level",
+  "kind",
+  "openings",
+  "updated",
   "summary",
   "quiz",
   "side",
@@ -70,6 +73,11 @@ function print(v: unknown, indent: string, lead: number): string {
   const inner = indent + "  ";
   if (Array.isArray(v)) {
     if (v.length === 0) return "[]";
+    // 원시값만 든 짧은 배열(코스의 `openings`)은 한 줄.
+    if (v.every(primitive)) {
+      const flat = `[${v.map((x) => JSON.stringify(x)).join(", ")}]`;
+      if (lead + width(flat) + 1 <= WIDTH) return flat;
+    }
     return `[\n${v.map((x) => inner + print(x, inner, inner.length)).join(",\n")}\n${indent}]`;
   }
   const es = entries(v as Record<string, unknown>);

@@ -50,6 +50,10 @@ const SCENES: ReadonlyArray<Scene> = [
   { name: "sequence", path: "/research/sequence" },
   { name: "ranking", path: "/research/ranking" },
   { name: "joseki", path: "/joseki" },
+  // 정석 홈의 다른 두 보기와 코스 페이지(본문 | 옆 칸) — 고정 커리큘럼(scripts/fixtures)의 예시 코스.
+  { name: "joseki-atlas", path: "/joseki?view=openings&opening=D4" },
+  { name: "joseki-all", path: "/joseki?view=all" },
+  { name: "joseki-course", path: "/joseki?course=sample-kagetsu-win" },
   { name: "library", path: "/library" },
   { name: "library-edit", path: "/library/edit" },
   // 커버 시트 — 26주형 커버 × 테마(라이브러리 L2 의 대비 표를 그림으로). 새 DB 를 만들어 그 상세에서 연다.

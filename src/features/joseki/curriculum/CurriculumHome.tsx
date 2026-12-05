@@ -1,21 +1,19 @@
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import {
-  findLesson,
-  mainLine,
-  textOf,
-  type Course,
-  type Level,
-} from "../../../core/curriculum/schema";
+import { continueCourse, doneCount } from "../../../core/curriculum/catalog";
+import { findLesson, textOf } from "../../../core/curriculum/schema";
 import { useCurriculum } from "../../../data/curriculum";
 import { msg, t, useLang } from "../../../i18n/i18n";
 import { MiniBoard } from "../../../components/MiniBoard";
 import { Icon } from "../../../components/icons";
 import { ICON } from "../../../components/icon-paths";
-import { JosekiComment } from "../JosekiComment";
+import { Segmented } from "../../../components/controls";
 import { LessonView } from "./LessonView";
 import { useAdminTools } from "../admin";
-import { useStagger } from "../../../components/useStagger";
+import { AllCourses, OpeningAtlas, PathView } from "./CatalogViews";
+import { CoursePage } from "./CoursePage";
+import { Meter } from "./catalogUi";
+import { thumbOf } from "./catalogText";
 
 /**
  * 공식 정석 커리큘럼 — 코스 목록 · 코스 · 레슨 세 층(docs/engineering-notes.md §6 화면). 모든 사용자에게 읽기
@@ -31,18 +29,15 @@ import { useStagger } from "../../../components/useStagger";
  * 위로 간다. 레슨의 ← 는 그 레슨의 코스로, 코스의 ← 는 목록으로.
  */
 
-const LEVEL_LABEL: Record<Level, string> = {
-  beginner: msg("입문"),
-  intermediate: msg("중급"),
-  advanced: msg("고급"),
+type View = "path" | "openings" | "all";
+const VIEWS: readonly View[] = ["path", "openings", "all"];
+const VIEW_LABEL: Record<View, string> = {
+  path: msg("학습 경로"),
+  openings: msg("주형 도감"),
+  all: msg("전체 코스"),
 };
-
-/** 카드에 쓸 한 줄 — 마크다운 기호를 걷고 줄을 잇는다(두 줄 넘으면 CSS 가 자른다). */
-const plain = (md: string) =>
-  md
-    .replace(/[*_`#>]/g, "")
-    .replace(/\s*\n+\s*/g, " ")
-    .trim();
+const asView = (v: string | null): View =>
+  (VIEWS as readonly string[]).includes(v ?? "") ? (v as View) : "path";
 
 export function CurriculumHome() {
   const lang = useLang((s) => s.lang);
@@ -53,13 +48,23 @@ export function CurriculumHome() {
   const [params, setParams] = useSearchParams();
   const admin = useAdminTools((a) => a.on);
   const navigate = useNavigate();
-  const stagger = useStagger("curriculum-courses");
   const open = params.get("lesson");
   const courseId = params.get("course");
   const mode = params.get("mode") === "learn" ? "learn" : "browse";
-  /** 층을 옮기는 것은 기록에 남긴다(뒤로 = 한 층 위). 모드 바꾸기는 기록을 늘리지 않는다. */
+  const view = asView(params.get("view"));
+  /** 홈의 보기(`view` · `opening`)는 코스에 들어가도 주소에 남긴다 — 코스의 ← 가 온 보기로 돌아가게. */
+  const keep = (p: Record<string, string>): Record<string, string> => {
+    const out = { ...p };
+    const v = params.get("view");
+    const o = params.get("opening");
+    if (v) out.view = v;
+    if (o) out.opening = o;
+    return out;
+  };
+  /** 층을 옮기는 것은 기록에 남긴다(뒤로 = 한 층 위). 모드 · 보기 바꾸기는 기록을 늘리지 않는다. */
   const openLesson = (id: string) => setParams({ lesson: id });
-  const openCourse = (id: string | null) => setParams(id ? { course: id } : {});
+  const openCourse = (id: string) => setParams(keep({ course: id }));
+  const setView = (v: View) => setParams(v === "path" ? {} : { view: v }, { replace: true });
   const setMode = (m: "browse" | "learn") =>
     open &&
     setParams(m === "learn" ? { lesson: open, mode: m } : { lesson: open }, { replace: true });
@@ -118,25 +123,41 @@ export function CurriculumHome() {
   if (course) {
     return (
       <CoursePage
+        key={course.id}
         course={course}
+        courses={file.courses}
         lang={lang}
         progress={progress}
-        onBack={() => openCourse(null)}
+        onBack={() => setParams(keep({}))}
         onLesson={openLesson}
+        onCourse={openCourse}
+        onOpening={(o) => setParams({ view: "openings", opening: o })}
       />
     );
   }
 
+  const lessonCount = file.courses.reduce((n, c) => n + c.lessons.length, 0);
+  const doneLessons = file.courses.reduce((n, c) => n + doneCount(c, progress), 0);
+  const resume = continueCourse(file.courses, progress);
+  const viewProps = { courses: file.courses, lang, progress, onOpen: openCourse };
+
   return (
-    <div className="cur" data-k="curriculum">
-      <header className="cur__hero">
+    <div className="cur cat" data-k="curriculum" data-view={view}>
+      <header className="cat__head">
         <BooksArt />
-        {/* «공식 커리큘럼» 제목은 걷었다 — 페이지 제목(정석)과 바로 위 세그먼트가 이미 말한다(앱 M2). */}
-        <p className="cur__lead">{t("정해진 차례대로 오프닝 정석을 배웁니다")}</p>
+        <div className="cat__headtext">
+          {/* «공식 커리큘럼» 제목은 걷었다 — 페이지 제목(정석)과 바로 위 세그먼트가 이미 말한다(앱 M2). */}
+          <p className="cur__lead">{t("정해진 차례대로 오프닝 정석을 배웁니다")}</p>
+          <p className="cat__stats tnum">
+            <span>{t("코스 {n}개", { n: file.courses.length })}</span>
+            <span>{t("레슨 {n}개", { n: lessonCount })}</span>
+            {doneLessons > 0 && <span>{t("{n}개 완료", { n: doneLessons })}</span>}
+          </p>
+        </div>
         {admin && (
           <button
             type="button"
-            className="textbtn"
+            className="textbtn cat__admin"
             data-k="open-studio"
             onClick={() => navigate("/joseki/studio")}
           >
@@ -151,160 +172,52 @@ export function CurriculumHome() {
           })}
         </p>
       )}
+      {resume && (
+        <button
+          type="button"
+          className="resume"
+          data-k="resume"
+          onClick={() => openCourse(resume.id)}
+        >
+          <MiniBoard className="resume__thumb" moves={thumbOf(resume, progress)} />
+          <span className="resume__body">
+            <span className="resume__label">{t("이어서 학습")}</span>
+            <span className="resume__title">{textOf(resume.title, lang)}</span>
+            <Meter done={doneCount(resume, progress)} total={resume.lessons.length} />
+          </span>
+          <span className="resume__go">
+            <Icon d={ICON.play} className="icon" />
+          </span>
+        </button>
+      )}
       {file.courses.length === 0 ? (
         <p className="cur__empty">{t("아직 실린 코스가 없습니다.")}</p>
       ) : (
-        <ul className={"cards" + stagger} aria-label={t("코스")}>
-          {file.courses.map((c) => {
-            const done = c.lessons.filter((l) => progress[l.id]).length;
-            const first = c.lessons[0];
-            return (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  className="card"
-                  data-course={c.id}
-                  onClick={() => openCourse(c.id)}
-                >
-                  <MiniBoard className="card__thumb" moves={first ? mainLine(first.root) : []} />
-                  <span className="card__body">
-                    <span className="card__title">{textOf(c.title, lang)}</span>
-                    <span className="card__meta">
-                      <span className="course__level" data-level={c.level}>
-                        {t(LEVEL_LABEL[c.level])}
-                      </span>
-                      <span className="tnum">
-                        {t("{a}/{b} 레슨", { a: done, b: c.lessons.length })}
-                      </span>
-                    </span>
-                    <span className="card__text">{plain(textOf(c.summary, lang))}</span>
-                    <Meter done={done} total={c.lessons.length} />
-                  </span>
-                  <Icon d={ICON.next} className="icon card__chev" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <div className="cat__views">
+            <Segmented
+              label={t("커리큘럼 보기")}
+              value={view}
+              options={VIEWS.map((v) => ({ value: v, label: t(VIEW_LABEL[v]) }))}
+              onChange={setView}
+            />
+          </div>
+          {view === "path" && <PathView {...viewProps} />}
+          {view === "openings" && (
+            <OpeningAtlas
+              {...viewProps}
+              selected={params.get("opening")}
+              onSelect={(o) =>
+                setParams(o ? { view: "openings", opening: o } : { view: "openings" }, {
+                  replace: true,
+                })
+              }
+            />
+          )}
+          {view === "all" && <AllCourses {...viewProps} />}
+        </>
       )}
     </div>
-  );
-}
-
-/** 코스 한 장 — 체스닷컴의 코스 머리(큰 그림 · 제목 · 설명 · 「시작」)와 레슨 카드 목록. */
-function CoursePage({
-  course,
-  lang,
-  progress,
-  onBack,
-  onLesson,
-}: {
-  course: Course;
-  lang: "ko" | "en";
-  progress: Readonly<Record<string, { best: number } | undefined>>;
-  onBack: () => void;
-  onLesson: (id: string) => void;
-}) {
-  const lessons = course.lessons;
-  const stagger = useStagger(`course-${course.id}`);
-  const done = lessons.filter((l) => progress[l.id]).length;
-  // 「시작」은 아직 안 한 첫 레슨으로 — 다 했으면 첫 레슨부터 다시.
-  const target = lessons.find((l) => !progress[l.id]) ?? lessons[0];
-  const cta =
-    done === 0 ? t("시작") : done < lessons.length ? t("이어서 배우기") : t("처음부터 다시");
-  return (
-    <div className="cur cur--course" data-k="course" data-course={course.id}>
-      <nav className="cur__bar">
-        <button
-          type="button"
-          className="iconbtn iconbtn--back"
-          aria-label={t("커리큘럼으로 돌아가기")}
-          onClick={onBack}
-        >
-          <Icon d={ICON.back} />
-        </button>
-        <span className="cur__crumb">{t("공식 커리큘럼")}</span>
-      </nav>
-
-      <header className="coursehero">
-        <div className="coursehero__art">
-          <MiniBoard moves={target ? mainLine(target.root) : []} />
-        </div>
-        <div className="coursehero__text">
-          <div className="coursehero__top">
-            <h2 className="coursehero__title">{textOf(course.title, lang)}</h2>
-            {target && (
-              <button
-                type="button"
-                className="cta"
-                data-k="course-start"
-                onClick={() => onLesson(target.id)}
-              >
-                {cta}
-              </button>
-            )}
-          </div>
-          <p className="card__meta">
-            <span className="course__level" data-level={course.level}>
-              {t(LEVEL_LABEL[course.level])}
-            </span>
-            <span className="tnum">{t("{a}/{b} 레슨", { a: done, b: lessons.length })}</span>
-          </p>
-          <div className="coursehero__summary">
-            <JosekiComment text={textOf(course.summary, lang)} />
-          </div>
-        </div>
-      </header>
-
-      <ol className={"cards lessonlist" + stagger} aria-label={t("레슨")}>
-        {lessons.map((l, i) => {
-          const p = progress[l.id];
-          return (
-            <li key={l.id}>
-              <button
-                type="button"
-                className="card lessonlist__item"
-                data-lesson={l.id}
-                data-done={p ? "" : undefined}
-                onClick={() => onLesson(l.id)}
-              >
-                <MiniBoard className="card__thumb" moves={mainLine(l.root)} />
-                <span className="card__body">
-                  <span className="card__title">
-                    <span className="card__num tnum">{i + 1}.</span> {textOf(l.title, lang)}
-                  </span>
-                  <span className="card__text">{plain(textOf(l.summary, lang))}</span>
-                  {p && (
-                    <span className="card__done tnum">
-                      <Icon d={ICON.check} className="icon card__check" />
-                      {t("최고 {n}점", { n: p.best })}
-                    </span>
-                  )}
-                </span>
-                <Icon d={ICON.next} className="icon card__chev" />
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
-}
-
-/**
- * 코스 진도 — 앱 M4 `LabeledProgress`: 둥근 끝 막대 + 오른쪽에 강조색 양(«3/8»). 시작 전에는 그리지 않는다.
- */
-function Meter({ done, total }: { done: number; total: number }) {
-  if (done === 0 || total === 0) return null;
-  return (
-    <span className="lprogress" aria-hidden="true">
-      <span className="lprogress__bar">
-        <span style={{ width: `${(100 * done) / total}%` }} />
-      </span>
-      <span className="lprogress__value tnum">
-        {done}/{total}
-      </span>
-    </span>
   );
 }
 

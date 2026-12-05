@@ -346,6 +346,62 @@ try {
   await page.getByRole("button", { name: "커리큘럼으로 돌아가기" }).click();
   await page.locator('[data-k="curriculum"]').waitFor();
   check(new URL(page.url()).search === "", "코스의 ← 는 목록으로(주소가 빈다)", page.url());
+
+  console.log("9. 정석 홈 — 학습 경로 · 주형 도감 · 전체 코스 · 코스 정보");
+  await page.goto(`${BASE}/joseki`);
+  await page.locator('[data-k="path"]').waitFor();
+  check(
+    (await page.locator(".path__step").count()) === 3 &&
+      (await page.locator('.path__step[data-level="beginner"] .card[data-course]').count()) === 2,
+    "학습 경로: 수준 셋, 입문 코스 둘(파일 차례)",
+    `학습 경로: 단계 ${await page.locator(".path__step").count()}`,
+  );
+  await page.locator('[data-k="curriculum"] [role="radio"]').nth(1).click();
+  await page.locator('[data-k="atlas"]').waitFor();
+  check(
+    new URL(page.url()).searchParams.get("view") === "openings",
+    "보기는 주소에(view=openings)",
+    page.url(),
+  );
+  await page.locator('.atlas__tile[data-opening="D4"]').click();
+  await page.locator('.atlas__pick .card[data-course="sample-kagetsu-win"]').waitFor();
+  // 화월: 첫걸음(레슨에서 가림) · 둘러보기(적힘) · 필승 · 함정 — 넷.
+  check(
+    (await page.locator('[data-k="atlas"] .atlas__pick .card[data-course]').count()) === 4 &&
+      new URL(page.url()).searchParams.get("opening") === "D4",
+    "주형 도감: 화월을 고르면 그 코스 넷(적힌 주형 + 레슨에서 가린 주형)",
+    `주형 도감: ${await page.locator(".atlas__pick .card[data-course]").count()}`,
+  );
+  await page.locator('.atlas__pick .card[data-course="sample-kagetsu-win"]').click();
+  await page.locator('[data-k="course"][data-course="sample-kagetsu-win"]').waitFor();
+  await page.getByRole("button", { name: "커리큘럼으로 돌아가기" }).click();
+  await page.locator('.atlas__tile[data-opening="D4"][aria-pressed="true"]').waitFor();
+  ok("코스의 ← 는 온 보기(주형 도감 · 고른 주형)로");
+  await page.goto(`${BASE}/joseki?view=all`);
+  await page.locator('[data-k="all-courses"]').waitFor();
+  const cards = () => page.locator('[data-k="all-courses"] .card[data-course]').count();
+  check((await cards()) === 6, "전체 코스: 여섯", `전체 코스: ${await cards()}`);
+  await page.locator('[data-k="all-courses"] .frow').nth(0).locator(".chip").nth(2).click(); // 고급
+  check((await cards()) === 2, "걸러 보기: 고급 둘", `고급: ${await cards()}`);
+  await page.locator('[data-k="all-courses"] input[type="search"]').fill("defense");
+  check(
+    (await cards()) === 1,
+    "찾기: 영어 제목으로도(고급 + defense = 하나)",
+    `찾기: ${await cards()}`,
+  );
+  await page.locator('[data-k="all-courses"] .catalog__bar .textbtn').click();
+  check((await cards()) === 6, "걸러 보기 지우기", `지운 뒤: ${await cards()}`);
+  await page.goto(`${BASE}/joseki?course=sample-white-defense`);
+  await page.locator('[data-k="course"]').waitFor();
+  check(
+    (await page.locator(".facts__row").count()) >= 7 &&
+      (await page.locator('.facts__op[data-opening="I2"]').count()) === 1,
+    "코스 정보: 수준 · 유형 · 주형 · 관점 · 레슨 · 시간 · 도전",
+    `코스 정보: 줄 ${await page.locator(".facts__row").count()}`,
+  );
+  await page.locator('.facts__op[data-opening="I2"]').click();
+  await page.locator('.atlas__tile[data-opening="I2"][aria-pressed="true"]').waitFor();
+  ok("코스 정보의 주형 → 주형 도감의 그 칸");
   await page.goto(`${BASE}/joseki?lesson=no-such-lesson`);
   await page.locator('[data-k="lesson-missing"]').waitFor();
   ok("없는 레슨 id 는 알리고 목록을 보인다");

@@ -1,4 +1,5 @@
 import { DEFAULT_SIZE, inBoard, moveKey, type Move } from "../model/move";
+import { ABBR } from "../opening/opening26";
 import {
   MARKS,
   ROLES,
@@ -27,6 +28,20 @@ export type Text = string | { ko: string; en?: string };
 export type Level = "beginner" | "intermediate" | "advanced";
 export const LEVELS: readonly Level[] = ["beginner", "intermediate", "advanced"];
 
+/**
+ * 코스의 유형 — 정석 홈의 걸러 보기와 스튜디오 템플릿(P2)의 열쇠. 모르는 값은 버린다(유형 없음).
+ * 초보 가이드 · 필승 주형 · 동등 주형 · 함정·응징 · 백 방어 · 자유.
+ */
+export type CourseKind = "guide" | "winning" | "balanced" | "trap" | "defense" | "free";
+export const KINDS: readonly CourseKind[] = [
+  "guide",
+  "winning",
+  "balanced",
+  "trap",
+  "defense",
+  "free",
+];
+
 /** 마디 — 읽기 · 고치기는 «내 정석»과 같은 함수를 쓴다(`TreeNode`). */
 export interface CurriculumNode extends TreeNode<CurriculumNode> {
   comment: Text;
@@ -45,6 +60,18 @@ export interface Course {
   id: string;
   title: Text;
   level: Level;
+  /**
+   * 아래 넷은 **선택** 필드다(schema 1 그대로 — 앱 파서는 모르는 열쇠를 읽지 않는다, Zenyth
+   * `JosekiTest` 의 «fields the app does not know are ignored»). 없으면 화면이 레슨에서 미룬다
+   * (`core/curriculum/catalog.ts`).
+   */
+  kind?: CourseKind;
+  /** 다루는 26주형(`"D4"` · `"I2"` …). 없으면 레슨 주 변화의 첫 세 수로 가린다. */
+  openings?: string[];
+  /** 누구의 관점인가. 없으면 레슨의 학습자 색에서. */
+  side?: "black" | "white";
+  /** 마지막으로 내용을 고친 날(`YYYY-MM-DD`). */
+  updated?: string;
   summary: Text;
   lessons: Lesson[];
 }
@@ -62,6 +89,7 @@ const MAX_SUMMARY = 4_000;
 const MAX_COURSES = 100;
 const MAX_LESSONS = 200;
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * 한 언어의 글만 바꾼 새 글. 영어가 비면 한국어 글 하나(`string`)로 접는다 — 파일이 «영어 없음»을 그대로
@@ -233,13 +261,25 @@ export function cleanCurriculum(raw: unknown): CleanResult | null {
         root,
       });
     }
-    courses.push({
+    const course: Course = {
       id,
       title: cleanText(c.title, MAX_TITLE),
       level,
       summary: cleanText(c.summary, MAX_SUMMARY),
       lessons,
-    });
+    };
+    if (c.kind !== undefined) {
+      if ((KINDS as readonly unknown[]).includes(c.kind)) course.kind = c.kind as CourseKind;
+      else problems.push(`코스 «${id}»: 모르는 유형 «${String(c.kind)}» — 버림`);
+    }
+    if (Array.isArray(c.openings)) {
+      const ops = [...new Set(c.openings.filter((o): o is string => ABBR.includes(o as string)))];
+      if (ops.length < c.openings.length) problems.push(`코스 «${id}»: 모르거나 겹친 주형을 버림`);
+      course.openings = ops.sort((a, b) => ABBR.indexOf(a) - ABBR.indexOf(b));
+    }
+    if (c.side === "black" || c.side === "white") course.side = c.side;
+    if (typeof c.updated === "string" && DATE.test(c.updated)) course.updated = c.updated;
+    courses.push(course);
   }
   return {
     file: {
