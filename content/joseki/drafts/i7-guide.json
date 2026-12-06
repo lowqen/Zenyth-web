@@ -25,8 +25,8 @@
             "en": "Play along: Hogetsu"
           },
           "summary": {
-            "ko": "흑 5수 f10으로 대각선 셋, 9수 j8로 띈 삼을 만들어요. 엔진은 백 4수 뒤로 흑이 이기는 수순을 읽어요.",
-            "en": "Black's fifth move f10 makes a diagonal three, and move 9 (j8) makes a split three. After White's fourth move the engine reads a winning line for Black."
+            "ko": "흑 5수 f10으로 대각선 셋, 9수 j8로 띈 삼을 만들어요. 엔진은 포월 3수부터 흑이 이기는 수순을 읽어요.",
+            "en": "Black's fifth move f10 makes a diagonal three, and move 9 (j8) makes a split three. The engine reads a winning line for Black from the third move of Hogetsu."
           },
           "quiz": {
             "side": "black"
@@ -61,8 +61,8 @@
                           "y": 6
                         },
                         "comment": {
-                          "ko": "**포월(I7)**이에요. 엔진은 흑이 매우 유리하다고 봐요.",
-                          "en": "This is **Hogetsu (I7)**. The engine sees Black as clearly better."
+                          "ko": "**포월(I7)**이에요. 엔진은 여기서부터 흑이 이기는 수순을 읽어요.",
+                          "en": "This is **Hogetsu (I7)**. The engine reads a winning line for Black from here."
                         },
                         "children": [
                           {
@@ -180,5 +180,5 @@
   ],
   "author": "claude",
   "request": "i7-guide",
-  "note": "근거는 CI의 네이티브 Rapfi(Linux AVX2 공식 빌드, 깊이 30) 사실과 흑 5수 평가표예요. 포월 3수는 흑 매우 유리(+1605)이고, 백 4수 h10 뒤로는 흑 필승 읽기(+M25)가 나와요. 요청 메모의 5수 i10은 평가표 +5지만 엔진 흑 승률이 85%로 f10(+M24)보다 15%p 낮아서, 주 변화는 f10으로 두고 i10은 «!?» 갈래로 남겼어요. 손실 기준으로는 «?!» 띠라서, 이 부분은 판단해 주세요. h10 뒤 엔진 최선은 i7이지만 f10도 흑 필승이라, 셋을 바로 보여 주는 f10을 골랐어요. 이 수순에는 흑의 금수 자리가 없어서 금수는 규칙 설명으로만 썼어요."
+  "note": "근거는 CI의 네이티브 Rapfi(Linux AVX2 공식 빌드, 깊이 35) 사실과 흑 5수 평가표예요. 포월 3수부터 흑 필승 읽기(+M56)가 나와요. 요청 메모의 5수 i10은 평가표 +5지만 엔진 흑 승률이 88%로 f10(+M24)보다 12%p 낮아서, 주 변화는 f10으로 두고 i10은 «!?» 갈래로 남겼어요. 손실 기준으로는 «?!» 띠라서, 이 부분은 판단해 주세요. h10 뒤 엔진 최선은 i7이지만 f10도 흑 필승이라, 셋을 바로 보여 주는 f10을 골랐어요. 이 수순에는 흑의 금수 자리가 없어서 금수는 규칙 설명으로만 썼어요."
 }
