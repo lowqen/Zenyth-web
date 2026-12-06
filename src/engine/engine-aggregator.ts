@@ -32,6 +32,10 @@ export class SearchAggregator {
 
   private numPv = 1;
   private round = 0;
+  /** 도는 반복이 지금까지 찍은 PV(번호 → PV). 반복 머리(PV 0)에서 비운다. */
+  private roundPvs = new Map<number, PvSnapshot>();
+  /** 모든 PV 를 다 찍은 마지막 반복(`AnalysisSnapshot.completedPvs`). */
+  private completed: PvSnapshot[] | null = null;
 
   /**
    * 진짜 `INFO PV` 블록을 한 번이라도 봤는가. 상세 모드에서는 두 출력 형식이 함께
@@ -88,6 +92,8 @@ export class SearchAggregator {
     this.realtimeLine = [];
     this.stats = EMPTY_STATS;
     this.round = 0;
+    this.roundPvs.clear();
+    this.completed = null;
     this.sawInfoPv = false;
     this.instant = false;
     this.floor = 0;
@@ -148,6 +154,7 @@ export class SearchAggregator {
         // 앞 조각의 깊은 PV 가 「낡았다」며 지워진다(깊이는 이 뒤 DEPTH 줄에 온다).
         if (r.index === 0 && !this.shallow) {
           this.round++;
+          this.roundPvs.clear();
           // 지지난 라운드가 남긴 것은 방금 끝난 라운드가 갱신하지 않았다는 뜻이다.
           for (const [k, pv] of this.pvs) if (pv.round < this.round - 1) this.pvs.delete(k);
           for (const [k, t] of this.tags) if (t.round < this.round - 1) this.tags.delete(k);
@@ -199,7 +206,7 @@ export class SearchAggregator {
       case "infoPvDone": {
         if (this.shallow) return false;
         this.floor = Math.max(this.floor, this.curDepth);
-        this.pvs.set(this.curIndex, {
+        const pv: PvSnapshot = {
           index: this.curIndex,
           depth: this.curDepth,
           winRate: this.curWinRate,
@@ -207,7 +214,12 @@ export class SearchAggregator {
           evalCp: this.curEval,
           line: this.curLine,
           round: this.round,
-        });
+        };
+        this.pvs.set(this.curIndex, pv);
+        this.roundPvs.set(this.curIndex, pv);
+        if (this.curIndex + 1 >= this.numPv && this.roundPvs.size >= this.numPv) {
+          this.completed = [...this.roundPvs.values()].sort((a, b) => a.index - b.index);
+        }
         const head = this.curLine[0];
         if (head) this.tags.set(moveKey(head, this.size), this.tagFor());
         // 이 라운드의 마지막 PV — 이번에 안 쓰인 것은 낡았다.
@@ -355,6 +367,7 @@ export class SearchAggregator {
       bestMove: this.realtimeBest ?? bestLine[0] ?? null,
       bestLine,
       instant: this.instant,
+      ...(this.completed ? { completedPvs: this.completed } : {}),
     };
   }
 

@@ -12,6 +12,8 @@ export interface ThreatInfo {
   diagonal: boolean;
   /** 위협이 생긴 줄 수. 2 이상이면 «한 수로 두 줄». */
   lines: number;
+  /** 봇의 직전 수 근처에서 생겼나(눈에 더 잘 띈다). */
+  near?: boolean;
 }
 
 /**
@@ -45,5 +47,6 @@ export function lapseProbability(info: ThreatInfo, p: LapseParams): number {
   let q = p.rates[info.cls] * p.scale;
   if (info.diagonal) q *= p.diagonalFactor;
   if (info.lines >= 2) q *= p.multiFactor;
+  if (info.near) q *= p.nearFactor;
   return Math.min(0.95, Math.max(0, q));
 }

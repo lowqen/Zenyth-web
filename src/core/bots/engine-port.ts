@@ -9,6 +9,31 @@ import type { Candidate } from "./values";
  * 구현이 지킬 것: 스레드 1 · 수마다 해시 비우기 · 노드 상한(`INFO MAX_NODE`) · 시간은 넉넉히.
  * 스레드 수는 대국 시작에 1 로 바꾸고 끝나면 되돌린다(바꿀 때마다 엔진이 스레드를 다시 세운다).
  */
+/**
+ * 봇 질의의 엔진 설정 — 앱(엔진 스토어 `botEngineInfo`)과 아레나(`scripts/bot-native-port.ts`)가 같은 값을 쓴다.
+ * 사용자 설정(스타일 · 깊이 · VCT 스레드 · 해시 크기)을 따라가면 봇 세기가 기기마다 달라져 잰 레이팅이 거짓말이 된다.
+ * **해시 크기도 묶는다**: 수마다 비우고 노드를 고정해도 TT 크기가 다르면 교체가 달라져 탐색이 갈린다.
+ * 바꾸면 봇 레이팅을 다시 재야 한다(정의의 `version` 을 올린다).
+ */
+export const BOT_ENGINE = {
+  threads: 1,
+  /** `INFO hash_size`(KB). 16MB — A16 에서도 부담 없는 크기. */
+  hashKb: 16 * 1024,
+  cautionFactor: 3,
+  vcThread: 0,
+} as const;
+
+/** 봇 질의의 `INFO` 키 · 값(노드만 봇마다). 깊이 상한은 칸 수 — 노드 상한이 끝을 정한다. */
+export function botInfoPairs(nodes: number, size: number): [string, number][] {
+  return [
+    ["max_node", Math.max(1, Math.round(nodes))],
+    ["max_depth", size * size],
+    ["caution_factor", BOT_ENGINE.cautionFactor],
+    ["vcthread", BOT_ENGINE.vcThread],
+    ["hash_size", BOT_ENGINE.hashKb],
+  ];
+}
+
 export interface BotPlacement {
   /** `PASS` 일 수 있다. */
   move: Move;

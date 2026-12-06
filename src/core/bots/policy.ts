@@ -1,5 +1,6 @@
 import { center, isPass, sameMove, type Move } from "../model/move";
 import type { BotDefinition } from "./definition";
+import { filterBlind, hiddenBlockedBot, nearBotLast } from "./blind";
 import { blindPlacements, candidatesOf, placementsFor, type EnginePort } from "./engine-port";
 import { BLACK, EMPTY, Grid, colorToMove, opponentOf, type Color } from "./grid";
 import { heuristicCandidates } from "./heuristic";
@@ -9,7 +10,6 @@ import { applyStyle, pick, reganWeights, type StyleFeatures } from "./select";
 import {
   RENJU,
   fivePoints,
-  makesFive,
   threatsAt,
   threatsIfPlaced,
   type FiveRule,
@@ -36,6 +36,13 @@ export interface BotGameState {
   lastValue: number | null;
 }
 export const newBotGameState = (): BotGameState => ({ lapsesUsed: 0, lastValue: null });
+
+/**
+ * 간접 위협(평가 급변)을 잴 때 값의 한도. 메이트 값(±20000)이 그대로 들어가면 «이기던 판에서 조금 덜 이김»이
+ * 급변으로 읽힌다. 1000 ev ≈ 로짓 5(승률 99.3%).
+ */
+const SWING_CLAMP = 1000;
+const clampEv = (v: number) => Math.max(-SWING_CLAMP, Math.min(SWING_CLAMP, v));
 
 export type DecisionReason = "win" | "block" | "lost" | "select" | "lapse";
 
@@ -123,17 +130,19 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
     return done({ move: myFive[0]!, reason: "win", lapse: null, value: null, considered: [] }, 0);
   }
 
-  // 지각 실수를 따질 수 있는가: 마지막 수가 있고, 판당 한도가 남았고, 그 수가 봇의 4 를 막은 수가 아니다.
+  // 지각 실수를 따질 수 있는가: 마지막 수가 있고, 판당 한도가 남았고, 그 수가 봇의 3 · 4 를 막은 돌이 아니다
+  // (지우면 봇이 이미 막힌 공격을 이어 간다 — blind.ts 의 1).
   const threats = last ? threatsAt(grid, last, rule) : [];
-  let mayLapse =
-    last !== null && bot.tier !== "H" && state.lapsesUsed < lapse.perGame && lapse.scale > 0;
-  if (mayLapse && last) {
-    grid.set(last.x, last.y, EMPTY);
-    if (makesFive(grid, last.x, last.y, me, rule)) mayLapse = false;
-    grid.set(last.x, last.y, opp);
-  }
+  const botLast = moves.length >= 2 ? moves[moves.length - 2]! : null;
+  const near = last ? nearBotLast(threats, last, botLast) : false;
+  const mayLapse =
+    last !== null &&
+    bot.tier !== "H" &&
+    state.lapsesUsed < lapse.perGame &&
+    lapse.scale > 0 &&
+    !hiddenBlockedBot(grid, last, me, rule);
   const roll = (info: ThreatInfo | null): boolean =>
-    mayLapse && info !== null && rng.next() < lapseProbability(info, lapse);
+    mayLapse && info !== null && rng.next() < lapseProbability({ ...info, near }, lapse);
 
   // 2. 상대의 4.
   const oppFive = fivePoints(grid, opp, rule);
@@ -166,16 +175,24 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
     }
   }
 
-  // 3. 후보.
+  // 3. 후보. 엔진 후보는 진짜 판에 대고 검증한다 — 버려진 YXBOARD 같은 사고로 엔진이 다른 판을 읽었으면
+  // 돌이 있는 칸이 올 수 있다(한 번 다시 묻고, 그래도 없으면 모양 점수로).
+  const playable = (c: Candidate, ban: readonly Move[]) =>
+    !isPass(c.move) && grid.isEmpty(c.move.x, c.move.y) && !isForbidden(c.move, ban);
   const realCandidates = async (): Promise<Candidate[]> => {
-    if (bot.tier === "L") {
-      return heuristicCandidates(grid, me, { forbidden: await forbidden() });
+    const ban = await forbidden();
+    if (bot.tier === "L") return heuristicCandidates(grid, me, { forbidden: ban });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const r = await engine.search(placementsFor(moves), {
+        nodes: skill.nodes,
+        nbest: skill.nbest,
+      });
+      const c = candidatesOf(r).filter((x) => playable(x, ban));
+      if (c.length > 0) return c;
     }
-    const r = await engine.search(placementsFor(moves), { nodes: skill.nodes, nbest: skill.nbest });
-    const c = candidatesOf(r);
-    return c.length > 0 ? c : heuristicCandidates(grid, me, { forbidden: await forbidden() });
+    return heuristicCandidates(grid, me, { forbidden: ban });
   };
-  const blindCandidates = async (): Promise<Candidate[]> => {
+  const blindCandidates = async (real: readonly Candidate[] | null): Promise<Candidate[]> => {
     if (!last) return [];
     const ban = await forbidden();
     let c: Candidate[];
@@ -190,10 +207,7 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
       });
       c = candidatesOf(r);
     }
-    // 진짜 판에서 둘 수 있는 수만(빈칸 · 흑이면 진짜 판의 금수 아님).
-    return c.filter(
-      (x) => !isPass(x.move) && grid.isEmpty(x.move.x, x.move.y) && !isForbidden(x.move, ban),
-    );
+    return filterBlind(c, { grid, me, hidden: last, rule, forbidden: ban, real });
   };
 
   let cands: Candidate[];
@@ -204,11 +218,11 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
       const bestRaw = cands.length > 0 ? Math.max(...cands.map(rawValue)) : null;
       const swing =
         bot.tier === "M" && state.lastValue !== null && bestRaw !== null
-          ? state.lastValue - bestRaw
+          ? state.lastValue - clampEv(bestRaw)
           : null;
       const info = classifyThreat(threats, swing, lapse.swingThreshold);
       if (info && roll(info)) {
-        const blind = await blindCandidates();
+        const blind = await blindCandidates(cands);
         if (blind.length > 0) {
           lapseClass = info.cls;
           cands = blind;
@@ -216,7 +230,7 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
       }
     }
   } else {
-    const blind = await blindCandidates();
+    const blind = await blindCandidates(null);
     if (blind.length > 0) cands = blind;
     else {
       lapseClass = null;
@@ -241,7 +255,7 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
   weights = applyStyle(weights, values, styleFeatures(grid, cands, me, rule), bot.style);
   const i = pick(weights, rng);
   const chosen = cands[i]!;
-  state.lastValue = lapseClass === null && bot.tier !== "L" ? rawValue(chosen) : null;
+  state.lastValue = lapseClass === null && bot.tier !== "L" ? clampEv(rawValue(chosen)) : null;
   return done(
     {
       move: chosen.move,

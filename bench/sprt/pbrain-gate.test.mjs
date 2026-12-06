@@ -56,33 +56,68 @@ test("여러 줄 블록(BOARD … DONE)은 모아서 한 번에 넘긴다", () =
   assert.deepEqual(sent, ["INFO TIMEOUT_TURN 500", "BOARD\n7,7,1\n8,8,2\nDONE"]);
 });
 
-test("탐색 중에는 줄 세우고, 좌표 뒤 정착 시간이 지나야 순서대로 넘긴다", () => {
-  const { c, sent, gate, feed } = setup({ settleMs: 50 });
+test("탐색 중에는 줄 세우고, 좌표 뒤 동기화 답이 와야 순서대로 넘긴다", () => {
+  const { c, sent, gate, feed } = setup();
   feed("BOARD", "7,7,1", "DONE");
   assert.equal(gate.state, "searching");
   feed("RESTART", "INFO TIMEOUT_TURN 500");
   assert.equal(sent.length, 1, "탐색 중 명령이 새면 안 된다");
   gate.output("MESSAGE Depth 10");
-  gate.output("6,8");
-  assert.equal(gate.state, "settling");
-  c.advance(49);
-  assert.equal(sent.length, 1, "정착 시간 전에 넘기면 탐색 스레드가 입력을 가로챌 수 있다");
-  c.advance(1);
-  assert.deepEqual(sent.slice(1), ["RESTART", "INFO TIMEOUT_TURN 500"]);
+  assert.equal(gate.output("6,8"), true, "좌표는 러너에게 넘긴다");
+  assert.equal(gate.state, "syncing");
+  assert.deepEqual(sent.slice(1), ["INFO ZSYNC1"]);
+  c.advance(1000);
+  assert.equal(
+    sent.filter((x) => !x.startsWith("INFO ZSYNC")).length,
+    1,
+    "답 없이 넘기면 엔진이 버릴 수 있다",
+  );
+  const last = sent.at(-1);
+  assert.equal(
+    gate.output(`MESSAGE Unknown Info Parameter: ${last.slice(5)}`),
+    false,
+    "동기화 답은 숨긴다",
+  );
+  assert.deepEqual(sent.slice(-2), ["RESTART", "INFO TIMEOUT_TURN 500"]);
   assert.equal(gate.state, "idle");
 });
 
+test("다시 보낸 뒤에는 가장 최근 번호의 답만 인정한다 — 앞 번호의 늦은 답은 무시", () => {
+  const { c, sent, gate, feed } = setup({ resendMs: 30 });
+  feed("BOARD", "7,7,1", "DONE", "RESTART");
+  gate.output("6,8");
+  c.advance(30); // 첫 동기화가 버려졌다고 보고 다시 보냄
+  assert.deepEqual(sent.slice(1), ["INFO ZSYNC1", "INFO ZSYNC2"]);
+  gate.output("MESSAGE Unknown Info Parameter: ZSYNC1");
+  assert.equal(gate.state, "syncing", "앞 번호의 답으로 끝내면 안 된다");
+  gate.output("MESSAGE Unknown Info Parameter: ZSYNC2");
+  assert.equal(gate.state, "idle");
+  assert.equal(sent.at(-1), "RESTART");
+});
+
+test("동기화 답이 끝내 없으면 onFatal — 매달리지 않는다", () => {
+  const { c, fatal, gate, feed } = setup({ resendMs: 30, syncTimeoutMs: 300 });
+  feed("BOARD", "7,7,1", "DONE");
+  gate.output("6,8");
+  c.advance(299);
+  assert.equal(fatal.length, 0);
+  c.advance(1);
+  assert.equal(fatal.length, 1);
+  assert.match(fatal[0], /ZSYNC/);
+});
+
 test("줄 선 명령 중 탐색이 있으면 거기서 다시 탐색 중 — 뒤의 명령은 다음 좌표까지 기다린다", () => {
-  const { c, sent, gate, feed } = setup();
+  const { sent, gate, feed } = setup();
+  const ack = () => gate.output(`MESSAGE Unknown Info Parameter: ZSYNC${gate.syncId}`);
   feed("BOARD", "7,7,1", "DONE");
   feed("INFO TIME_LEFT 1000", "BOARD", "7,7,1", "8,8,2", "DONE", "INFO TIMEOUT_TURN 300");
   gate.output("6,8");
-  c.advance(50);
-  assert.deepEqual(sent.slice(1), ["INFO TIME_LEFT 1000", "BOARD\n7,7,1\n8,8,2\nDONE"]);
+  ack();
+  assert.deepEqual(sent.slice(2), ["INFO TIME_LEFT 1000", "BOARD\n7,7,1\n8,8,2\nDONE"]);
   assert.equal(gate.state, "searching");
   assert.deepEqual(gate.queue, ["INFO TIMEOUT_TURN 300"]);
   gate.output("9,9");
-  c.advance(50);
+  ack();
   assert.equal(sent.at(-1), "INFO TIMEOUT_TURN 300");
 });
 
@@ -132,28 +167,34 @@ test("close 는 타이머를 모두 치우고 그 뒤 입력 · 출력을 무시
   assert.equal(c.pending(), 0);
   c.advance(10_000);
   feed("ABOUT");
-  assert.deepEqual(sent, ["BOARD\n7,7,1\nDONE"]);
+  assert.deepEqual(sent, ["BOARD\n7,7,1\nDONE", "INFO ZSYNC1"]);
   assert.equal(fatal.length, 0);
 });
 
 /**
- * 관문이 막으려는 사고의 모형 — 앱이 실측한 「좌표 뒤 탐색 스레드가 잠깐 입력을 더 읽는다」(engine-worker.ts SETTLE_MS):
- * 좌표 줄 뒤 `stealMs` 안에 들어온 명령은 탐색 스레드가 먹어 버려 엔진에 닿지 않는다.
+ * 관문이 막으려는 사고의 모형 — Rapfi 는 좌표를 찍은 뒤 `thinking` 이 꺼질 때까지 들어온 명령을 버린다(zsync.mjs).
+ * 좌표 줄 뒤 `dropMs` 안에 들어온 명령은 사라지고, 그 밖의 동기화 명령에는 답한다.
  */
-function stealingEngine(c, stealMs) {
+function droppingEngine(c, dropMs) {
   let movedAt = -Infinity;
   let now = 0;
   const got = [];
+  let gate = null;
   return {
+    attach: (g) => (gate = g),
     tick: (ms) => {
-      now += ms;
-      c.advance(ms);
+      for (let t = 0; t < ms; t++) {
+        now += 1;
+        c.advance(1);
+      }
     },
     receive: (cmd) => {
-      if (now - movedAt < stealMs) return; // 사라짐
+      if (now - movedAt < dropMs) return; // 버려짐
+      const m = /^INFO (ZSYNC\d+)$/.exec(cmd);
+      if (m) return void gate.output(`MESSAGE Unknown Info Parameter: ${m[1]}`);
       got.push(cmd);
     },
-    move(gate) {
+    move() {
       movedAt = now;
       gate.output("6,8");
     },
@@ -161,35 +202,27 @@ function stealingEngine(c, stealMs) {
   };
 }
 
-test("모형: 관문 없이(정착 0ms) 좌표 직후 보낸 명령은 사라지고, 정착 50ms 면 모두 닿는다", () => {
-  for (const [settleMs, expectLost] of [
-    [0, true],
-    [50, false],
-  ]) {
+test("모형: 버려지는 틈이 길어도(200ms — 예전 고정 50ms 의 네 배) 줄 선 명령이 모두 닿는다", () => {
+  for (const dropMs of [0, 5, 200]) {
     const c = clock();
-    const eng = stealingEngine(c, 5);
+    const eng = droppingEngine(c, dropMs);
     const gate = new PbrainGate({
       send: (cmd) => eng.receive(cmd),
-      onFatal: () => {},
-      settleMs,
+      onFatal: () => assert.fail("onFatal"),
       setTimer: c.setTimer,
       clearTimer: c.clearTimer,
     });
+    eng.attach(gate);
     for (let game = 0; game < 20; game++) {
       gate.input("BOARD");
       gate.input("7,7,1");
       gate.input("DONE");
       eng.tick(300);
       gate.input("RESTART"); // 러너는 좌표를 받자마자 다음 판을 준비한다 — 탐색 중이라 줄 선다
-      eng.move(gate);
-      eng.tick(settleMs);
+      eng.move();
+      eng.tick(dropMs + 100);
     }
     const restarts = eng.got.filter((x) => x === "RESTART").length;
-    if (expectLost)
-      assert.ok(
-        restarts < 20,
-        `정착 0ms 인데 RESTART ${restarts}/20 — 모형이 사고를 재현하지 못함`,
-      );
-    else assert.equal(restarts, 20, `정착 50ms 에서 RESTART ${restarts}/20`);
+    assert.equal(restarts, 20, `버려지는 틈 ${dropMs}ms 에서 RESTART ${restarts}/20`);
   }
 });

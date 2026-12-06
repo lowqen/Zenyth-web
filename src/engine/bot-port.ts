@@ -16,12 +16,15 @@ export interface BotEngineHandles {
 }
 
 /**
- * `YXNBEST` 의 마지막 스냅샷 → 후보. PV 마다 첫 수 · 평가 · 메이트를 꺼낸다. 집계기는 지난 라운드의 PV 도
- * 한 라운드 남겨 두므로(`engine-aggregator` 의 round) 같은 첫 수는 **최근 라운드 것**만 쓴다.
- * 값은 둘 차례(봇) 쪽 — Rapfi 의 PV 평가가 그렇다.
+ * `YXNBEST` 의 마지막 스냅샷 → 후보. PV 마다 첫 수 · 평가 · 메이트를 꺼낸다. 값은 둘 차례(봇) 쪽이다.
+ *
+ * **마지막으로 끝난 반복**(`completedPvs`, 모든 PV 가 같은 깊이)만 쓴다. 노드 상한으로 멈춘 반복은 앞쪽 PV 만
+ * 새 깊이라, 섞어 견주면 깊이 차이(홀짝 진동 포함)만큼 손실 δ 가 기운다. 끝난 반복이 없을 때만(노드가 아주
+ * 작음) 최근 라운드 우선으로 섞어 쓴다.
  */
 export function snapshotCandidates(s: AnalysisSnapshot): EngineSearchResult {
-  const pvs = [...s.pvs].sort((a, b) => b.round - a.round || a.index - b.index);
+  const source = s.completedPvs && s.completedPvs.length > 0 ? s.completedPvs : s.pvs;
+  const pvs = [...source].sort((a, b) => b.round - a.round || a.index - b.index);
   const out: Candidate[] = [];
   for (const pv of pvs) {
     const move = pv.line[0];

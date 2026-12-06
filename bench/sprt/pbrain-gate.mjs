@@ -11,13 +11,17 @@
  *   1. 여러 줄 명령(BOARD · YXBOARD · YXBLOCK · YXBLOCKUNDO … DONE)은 모아서 **한 번에** 넘긴다(단일 변형 어댑터와 같은 규칙).
  *   2. 탐색 명령(BOARD · TURN · BEGIN)을 넘기면 「탐색 중」이 된다. 탐색 중에는 정지(YXSTOP · STOP)와 END 만 곧바로 넘기고
  *      나머지는 줄 세운다.
- *   3. 좌표 줄이 오면 탐색이 끝난 것이다. `settleMs`(기본 50 — 앱과 같은 값) 뒤에 줄 선 명령을 순서대로 넘긴다. 그중 탐색 명령이
- *      있으면 거기서 다시 「탐색 중」이 되고 나머지는 계속 기다린다.
+ *   3. 좌표 줄이 오면 **ZSYNC 핸드셰이크**(zsync.mjs)를 연다 — `INFO ZSYNC<n>` 을 보내고, 가장 최근 번호의 답이 와야 줄 선
+ *      명령을 순서대로 넘긴다. `resendMs`(기본 30) 안에 답이 없으면 새 번호로 다시 보낸다. 고정 정착 대기(예전 50ms)는 CPU 를
+ *      다툴 때 모자랐다. 줄 선 명령 중 탐색 명령이 있으면 거기서 다시 「탐색 중」이 되고 나머지는 계속 기다린다.
+ *      동기화 답은 러너에게 보이지 않는다(`output` 이 false).
  *   4. 탐색 명령을 넘긴 뒤 `firstLineMs`(기본 5초) 동안 엔진이 **한 줄도** 내지 않으면 명령이 사라진 것으로 보고 `onFatal` —
  *      어댑터는 오류를 찍고 비정상 종료한다. 러너는 그것을 크래시로 세고 엔진을 새로 띄운다. 매달려 있는 것보다 낫다.
  *
  * 시계 · 타이머는 주입한다(시험이 가짜 시계로 돈다).
  */
+
+import { syncCommand, syncEchoId } from "./zsync.mjs";
 
 export const MULTI_LINE = /^(BOARD|YXBOARD|YXBLOCK|YXBLOCKUNDO)$/i;
 /** 넘기면 엔진이 좌표 줄로 답하는 명령 — 그동안 엔진 스레드가 입력을 본다 */
@@ -31,7 +35,8 @@ export class PbrainGate {
    * @param {{
    *   send: (cmd: string) => void,
    *   onFatal: (reason: string) => void,
-   *   settleMs?: number,
+   *   resendMs?: number,
+   *   syncTimeoutMs?: number,
    *   firstLineMs?: number,
    *   setTimer?: (fn: () => void, ms: number) => unknown,
    *   clearTimer?: (id: unknown) => void,
@@ -40,24 +45,29 @@ export class PbrainGate {
   constructor({
     send,
     onFatal,
-    settleMs = 50,
+    resendMs = 30,
+    syncTimeoutMs = 10_000,
     firstLineMs = 5000,
     setTimer = (fn, ms) => setTimeout(fn, ms),
     clearTimer = (id) => clearTimeout(/** @type {any} */ (id)),
   }) {
     this.send = send;
     this.onFatal = onFatal;
-    this.settleMs = settleMs;
+    this.resendMs = resendMs;
+    this.syncTimeoutMs = syncTimeoutMs;
+    /** 마지막으로 보낸 동기화 번호 — 이 번호의 답만 인정한다 */
+    this.syncId = 0;
+    this.elapsed = 0;
     this.firstLineMs = firstLineMs;
     this.setTimer = setTimer;
     this.clearTimer = clearTimer;
-    /** @type {"idle" | "searching" | "settling"} */
+    /** @type {"idle" | "searching" | "syncing"} */
     this.state = "idle";
     /** @type {string[]} */
     this.queue = [];
     /** @type {string[] | null} */
     this.block = null;
-    this.settleTimer = null;
+    this.syncTimer = null;
     this.watchTimer = null;
     this.dead = false;
   }
@@ -80,29 +90,56 @@ export class PbrainGate {
     else this.#submit(line);
   }
 
-  /** 엔진이 낸 한 줄(onReceiveStdout) */
+  /** 엔진이 낸 한 줄(onReceiveStdout). 러너에게 넘길 줄이면 true(동기화 답은 false). */
   output(raw) {
-    if (this.dead) return;
+    if (this.dead) return true;
     const line = raw.trim();
+    const echo = syncEchoId(line);
+    if (echo !== null) {
+      if (this.state === "syncing" && echo === this.syncId) {
+        if (this.syncTimer !== null) this.clearTimer(this.syncTimer);
+        this.syncTimer = null;
+        this.state = "idle";
+        this.#flush();
+      }
+      return false;
+    }
     if (this.watchTimer !== null) {
       this.clearTimer(this.watchTimer);
       this.watchTimer = null;
     }
     if (this.state === "searching" && MOVE_LINE.test(line)) {
-      this.state = "settling";
-      this.settleTimer = this.setTimer(() => {
-        this.settleTimer = null;
-        this.state = "idle";
-        this.#flush();
-      }, this.settleMs);
+      this.state = "syncing";
+      this.elapsed = 0;
+      this.#sync();
     }
+    return true;
+  }
+
+  /** 새 번호로 동기화를 보내고 다시 보낼 타이머를 건다 */
+  #sync() {
+    const id = ++this.syncId;
+    this.send(syncCommand(id));
+    this.syncTimer = this.setTimer(() => {
+      this.syncTimer = null;
+      if (this.dead || this.state !== "syncing") return;
+      this.elapsed += this.resendMs;
+      if (this.elapsed >= this.syncTimeoutMs) {
+        this.dead = true;
+        this.onFatal(
+          `좌표 뒤 ${this.syncTimeoutMs}ms 동안 동기화(ZSYNC) 답이 없음 — 엔진이 멈춘 것으로 본다`,
+        );
+        return;
+      }
+      this.#sync();
+    }, this.resendMs);
   }
 
   /** 끝낼 때 — 타이머를 치운다(남은 타이머가 프로세스를 붙들지 않게) */
   close() {
     this.dead = true;
-    for (const t of [this.settleTimer, this.watchTimer]) if (t !== null) this.clearTimer(t);
-    this.settleTimer = this.watchTimer = null;
+    for (const t of [this.syncTimer, this.watchTimer]) if (t !== null) this.clearTimer(t);
+    this.syncTimer = this.watchTimer = null;
     this.queue.length = 0;
   }
 

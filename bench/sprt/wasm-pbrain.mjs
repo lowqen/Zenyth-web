@@ -7,7 +7,7 @@
  *
  * - 단일 스레드 변형(single-*): sendCommand 가 탐색이 끝날 때까지 돌아오지 않는다(그동안 stdin 은 쌓인다).
  * - 멀티스레드 변형(multi-*, PROXY_TO_PTHREAD): sendCommand 는 곧바로 돌아오고 탐색은 엔진 pthread 에서 돌며 답은 비동기로 온다.
- *   명령은 **관문**(pbrain-gate.mjs)을 거친다 — 탐색 중에는 정지 · END 만 넘기고 나머지는 줄 세우며, 좌표 뒤 50ms 정착을 지나야
+ *   명령은 **관문**(pbrain-gate.mjs)을 거친다 — 탐색 중에는 정지 · END 만 넘기고 나머지는 줄 세우며, 좌표 뒤 ZSYNC 핸드셰이크(zsync.mjs)를 지나야
  *   다음 명령을 넘긴다(탐색 스레드가 좌표 뒤 잠깐 입력을 더 읽어 명령을 가로채는 사고 — 앱 engine-worker.ts SETTLE_MS).
  *   탐색 명령 뒤 5초 동안 엔진이 한 줄도 내지 않으면 오류를 찍고 코드 1 로 끝낸다 — 러너가 크래시로 세고 새로 띄운다.
  *   스레드 수는 러너가 START 앞에 보내는 `INFO THREAD_NUM` 그대로(예열 전에 정해져 재구성 비용이 판 안에 들지 않는다).
@@ -64,8 +64,8 @@ const Module = await factory({
   arguments: [],
   locateFile: (p) => (p.endsWith(".data") ? data : resolve(dir, p)),
   onReceiveStdout: (line) => {
-    out(line);
-    gate?.output(line);
+    // 멀티: 관문이 좌표 뒤 동기화(ZSYNC) 답을 삼킨다 — 러너는 그 줄을 모른다.
+    if (!gate || gate.output(line)) out(line);
   },
   onReceiveStderr: (l) => process.stderr.write(l + "\n"),
   onExit: () => quit(0),

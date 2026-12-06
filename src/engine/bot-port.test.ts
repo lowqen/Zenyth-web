@@ -2,8 +2,13 @@ import { describe, expect, it } from "vitest";
 import { PASS } from "../core/model/move";
 import { blindPlacements } from "../core/bots/engine-port";
 import { snapshotCandidates, storeEnginePort, type BotEngineHandles } from "./bot-port";
+import { SearchAggregator } from "./engine-aggregator";
+import { CoordMapper, parse } from "./engine-protocol";
+import { botEngineInfo } from "./engine-state";
 import {
   EMPTY_SNAPSHOT,
+  fromSerializable,
+  toSerializable,
   type AnalysisSnapshot,
   type Placement,
   type PvSnapshot,
@@ -84,5 +89,46 @@ describe("스토어 위의 엔진 틀", () => {
       botForbidden: () => Promise.resolve([]),
     });
     await expect(port.search([], { nodes: 1, nbest: 1 })).rejects.toThrow("unavailable");
+  });
+});
+
+describe("끝난 반복만 후보로 (B1.5)", () => {
+  const coord = new CoordMapper(15);
+  const block = (i: number, depth: number, ev: string, mv: string) => [
+    `INFO PV ${i}`,
+    "INFO NUMPV 2",
+    `INFO DEPTH ${depth}`,
+    `INFO EVAL ${ev}`,
+    `INFO BESTLINE ${mv}`,
+    "INFO PV DONE",
+  ];
+
+  it("노드 상한으로 멈춘 반복의 앞쪽 PV 와 그 전 반복의 PV 를 섞지 않는다", () => {
+    const agg = new SearchAggregator(15);
+    agg.reset();
+    const lines = [
+      ...block(0, 5, "-338", "9,9"),
+      ...block(1, 5, "-143", "6,7"),
+      ...block(0, 6, "-150", "6,7"), // 깊이 6 은 PV 하나만 찍고 멈춤
+    ];
+    for (const l of lines) agg.consume(parse(l, coord));
+    const s = agg.snapshot();
+    expect(s.completedPvs?.map((p) => p.depth)).toEqual([5, 5]);
+    const r = snapshotCandidates(fromSerializable(toSerializable(s)));
+    expect(r.candidates.map((c) => c.ev)).toEqual([-338, -143]);
+  });
+
+  it("끝난 반복이 없으면 있는 PV 를 쓴다", () => {
+    const agg = new SearchAggregator(15);
+    agg.reset();
+    for (const l of block(0, 2, "10", "7,7")) agg.consume(parse(l, coord));
+    expect(agg.snapshot().completedPvs).toBeUndefined();
+    expect(snapshotCandidates(agg.snapshot()).candidates).toHaveLength(1);
+  });
+
+  it("봇 엔진 설정은 사용자 해시 크기를 따르지 않는다", () => {
+    const keys = botEngineInfo(5000).map((c) => (c.kind === "info" ? `${c.key}=${c.value}` : ""));
+    expect(keys).toContain("hash_size=16384");
+    expect(keys).toContain("max_node=5000");
   });
 });

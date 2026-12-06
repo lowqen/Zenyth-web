@@ -21,6 +21,8 @@ export interface LapseParams {
   diagonalFactor: number;
   /** 한 수로 두 줄 이상에 위협이 생겼으면 곱한다. */
   multiFactor: number;
+  /** 위협이 봇의 직전 수 근처(거리 2 안)에서 생겼으면 곱한다. 보통 1 보다 작다(잘 보여서 덜 놓친다). */
+  nearFactor: number;
   /** 전체 크기. 세기 손잡이(theta)가 움직인다. */
   scale: number;
   /** 한 판에 허용하는 지각 실수 수. */
@@ -76,6 +78,7 @@ export const NO_LAPSE: LapseParams = {
   rates: { four: 0, openThree: 0, splitThree: 0, indirect: 0 },
   diagonalFactor: 1,
   multiFactor: 1,
+  nearFactor: 1,
   scale: 0,
   perGame: 0,
   swingThreshold: 400,
@@ -154,6 +157,7 @@ export function botIssues(x: unknown): string[] {
           needNum(l.rates, k, "skill.lapse.rates.", out, 0, 1);
       needNum(l, "diagonalFactor", "skill.lapse.", out, 0, 10);
       needNum(l, "multiFactor", "skill.lapse.", out, 0, 10);
+      needNum(l, "nearFactor", "skill.lapse.", out, 0, 10);
       needNum(l, "scale", "skill.lapse.", out, 0, 10);
       needNum(l, "perGame", "skill.lapse.", out, 0, 50);
       needNum(l, "swingThreshold", "skill.lapse.", out, 0);

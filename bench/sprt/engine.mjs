@@ -12,6 +12,7 @@
  */
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { syncCommand, syncEchoId } from "./zsync.mjs";
 
 export class EngineError extends Error {
   /** @param {"timeout"|"crash"|"protocol"|"spawn"} kind */
@@ -39,6 +40,7 @@ export class Engine {
     this.about = null;
     this.child = null;
     this.exited = null;
+    this.syncSeq = 0;
   }
 
   get alive() {
@@ -193,6 +195,40 @@ export class Engine {
   tap(fn) {
     this.taps.add(fn);
     return () => this.taps.delete(fn);
+  }
+
+  /**
+   * ZSYNC 핸드셰이크(zsync.mjs) — 엔진이 생각 중이 아니어서 다음 명령을 버리지 않는 상태임을 답으로 확인한다.
+   * 좌표 줄 바로 뒤에 해시 비우기 · 판 세우기를 보낼 때 앞에 부른다. `resendMs` 안에 답이 없으면 새 번호로 다시
+   * 보내고, **가장 최근 번호의 답만** 인정한다. Rapfi 전용(모르는 INFO 키를 되돌려 주는 엔진).
+   * @returns {Promise<number>} 다시 보낸 횟수(버려진 동기화 수)
+   */
+  async sync({ resendMs = 30, timeoutMs = 10_000 } = {}) {
+    const t0 = performance.now();
+    let latest = 0;
+    let wake = null;
+    const untap = this.tap((l) => {
+      if (syncEchoId(l) === latest) wake?.(true);
+    });
+    try {
+      for (let resent = 0; ; resent++) {
+        latest = ++this.syncSeq;
+        let timer = null;
+        const answered = new Promise((r) => {
+          wake = r;
+          timer = setTimeout(() => r(false), resendMs);
+        });
+        await this.send(syncCommand(latest));
+        const ok = await answered;
+        clearTimeout(timer);
+        if (ok) return resent;
+        if (!this.alive) throw new EngineError("crash", `${this.name}: 동기화 중 종료`);
+        if (performance.now() - t0 > timeoutMs)
+          throw new EngineError("timeout", `${this.name}: ${timeoutMs}ms 동안 ZSYNC 답이 없음`);
+      }
+    } finally {
+      untap();
+    }
   }
 
   /**

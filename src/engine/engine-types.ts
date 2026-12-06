@@ -217,6 +217,12 @@ export interface AnalysisSnapshot {
    * 첫 수(천원)나 오목을 완성하는 수 · 막아야만 하는 수처럼 정해진 자리에서 그렇게 답한다.
    */
   instant: boolean;
+  /**
+   * 마지막으로 **모든 PV 를 다 찍은** 반복의 PV(같은 깊이). `pvs` 는 멈춘 반복의 앞쪽 PV 와 그 전 반복의
+   * 뒤쪽 PV 가 섞일 수 있어(2026-12-06 실측: 깊이 6 은 PV 2개만 찍고 멈춤) 값끼리 견주면 깊이 차이만큼 기운다.
+   * 봇의 수 고르기가 쓴다(`bot-port.ts`). 아직 끝난 반복이 없으면 없다.
+   */
+  completedPvs?: readonly PvSnapshot[];
 }
 
 export const EMPTY_SNAPSHOT: AnalysisSnapshot = {
@@ -485,6 +491,7 @@ export interface SerializableSnapshot {
   bestMove: Move | null;
   bestLine: readonly Move[];
   instant: boolean;
+  completedPvs?: readonly PvSnapshot[];
 }
 
 export const toSerializable = (s: AnalysisSnapshot): SerializableSnapshot => ({
@@ -496,6 +503,7 @@ export const toSerializable = (s: AnalysisSnapshot): SerializableSnapshot => ({
   bestMove: s.bestMove,
   bestLine: s.bestLine,
   instant: s.instant,
+  ...(s.completedPvs ? { completedPvs: s.completedPvs } : {}),
 });
 
 export const fromSerializable = (s: SerializableSnapshot): AnalysisSnapshot => ({
@@ -507,4 +515,5 @@ export const fromSerializable = (s: SerializableSnapshot): AnalysisSnapshot => (
   bestMove: s.bestMove,
   bestLine: s.bestLine,
   instant: s.instant,
+  ...(s.completedPvs ? { completedPvs: s.completedPvs } : {}),
 });

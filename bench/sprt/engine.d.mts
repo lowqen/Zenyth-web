@@ -33,6 +33,8 @@ export class Engine {
   send(text: string, drainTimeoutMs?: number): Promise<void>;
   newGame(timeoutMs?: number): Promise<void>;
   tap(fn: (line: string) => void): () => boolean;
+  /** ZSYNC 핸드셰이크 — 다시 보낸 횟수를 돌려준다. */
+  sync(opts?: { resendMs?: number; timeoutMs?: number }): Promise<number>;
   forbidden(moves: [number, number][], timeoutMs?: number): Promise<[number, number][]>;
   stop(graceMs?: number): Promise<void>;
   lastLines(n?: number): string[];

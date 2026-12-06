@@ -345,3 +345,117 @@ describe("정의", () => {
     expect(issues.some((s) => s.startsWith("skill.s"))).toBe(true);
   });
 });
+
+describe("못 본 판 가드레일 (B1.5)", () => {
+  const lapse = {
+    ...NO_LAPSE,
+    rates: { four: 0, openThree: 1, splitThree: 1, indirect: 0 },
+    scale: 1,
+    perGame: 3,
+  };
+  // 흑 5,7 · 6,7 · 7,7 열린 3, 백(봇) 차례
+  const three = [m(5, 7), m(0, 0), m(6, 7), m(0, 2), m(7, 7)];
+  const engineFor = (blind: Candidate[], real: Candidate[]) =>
+    new FakeEngine((stones) => (stones.some((s) => s.move.x === -1) ? blind : real));
+  const run = (eng: EnginePort, moves: Move[] = three, state = newBotGameState()) =>
+    chooseMove({ moves, bot: bot({}, { lapse }), rng: seededRng(4), engine: eng, state });
+
+  it("우연히 위협을 막는 수는 실수 후보에서 빠진다", async () => {
+    const eng = engineFor(
+      [
+        { move: m(4, 7), ev: 80, mate: null },
+        { move: m(12, 12), ev: 50, mate: null },
+      ],
+      [{ move: m(4, 7), ev: 0, mate: null }],
+    );
+    const d = await run(eng);
+    expect(d.reason).toBe("lapse");
+    expect(d.move).toEqual(m(12, 12));
+    expect(d.considered.map((c) => c.move)).not.toContainEqual(m(4, 7));
+  });
+
+  it("못 본 판 후보가 모두 막는 수면 실수를 취소하고 한도도 쓰지 않는다", async () => {
+    const eng = engineFor(
+      [{ move: m(4, 7), ev: 80, mate: null }],
+      [
+        { move: m(4, 7), ev: 0, mate: null },
+        { move: m(8, 7), ev: -20, mate: null },
+      ],
+    );
+    const d = await run(eng);
+    expect(d.reason).toBe("select");
+    expect(d.state.lapsesUsed).toBe(0);
+  });
+
+  it("지운 돌 바로 옆에는 두지 않는다", async () => {
+    const eng = engineFor(
+      [
+        { move: m(8, 8), ev: 100, mate: null },
+        { move: m(12, 12), ev: 50, mate: null },
+      ],
+      [{ move: m(4, 7), ev: 0, mate: null }],
+    );
+    const d = await run(eng);
+    expect(d.move).toEqual(m(12, 12));
+  });
+
+  it("봇의 3 을 막은 돌은 놓치지 않는다", async () => {
+    // 백 2,3 · 3,3 · 4,3 열린 3 을 흑이 5,3 으로 막으면서 세로 3(5,3 · 5,4 · 5,5)
+    const moves = [m(5, 4), m(2, 3), m(5, 5), m(3, 3), m(0, 14), m(4, 3), m(5, 3)];
+    const eng = engineFor(
+      [{ move: m(12, 12), ev: 500, mate: null }],
+      [{ move: m(5, 6), ev: 0, mate: null }],
+    );
+    const d = await run(eng, moves);
+    expect(d.reason).toBe("select");
+    expect(eng.calls.every((c) => c.every((s) => s.move.x !== -1))).toBe(true);
+  });
+
+  it("못 본 판에서만 이기는 수순은 «아주 좋아 보이는 수»로 낮춘다", async () => {
+    const eng = engineFor(
+      [
+        { move: m(12, 12), ev: null, mate: 5 },
+        { move: m(11, 11), ev: 40, mate: null },
+      ],
+      [{ move: m(4, 7), ev: 0, mate: null }],
+    );
+    const d = await run(eng);
+    const fake = d.considered.find((c) => c.move.x === 12 && c.move.y === 12)!;
+    expect(fake.value).toBe(100);
+  });
+
+  it("봇 직전 수 근처의 위협은 덜 놓친다", () => {
+    const p = { ...lapse, rates: { ...lapse.rates, openThree: 0.4 }, nearFactor: 0.25 };
+    const info = { cls: "openThree" as const, diagonal: false, lines: 1 };
+    expect(lapseProbability({ ...info, near: true }, p)).toBeCloseTo(0.1);
+    expect(lapseProbability(info, p)).toBeCloseTo(0.4);
+  });
+});
+
+describe("엔진 후보 검증 (B1.5)", () => {
+  it("돌이 있는 칸을 내면 한 번 다시 묻고, 그래도 없으면 모양 점수로 둔다", async () => {
+    const eng = new FakeEngine(() => [{ move: m(7, 7), ev: 300, mate: null }]);
+    const d = await chooseMove({
+      moves: [m(7, 7), m(8, 8)],
+      bot: bot(),
+      rng: seededRng(1),
+      engine: eng,
+      state: newBotGameState(),
+    });
+    expect(eng.calls.length).toBe(2);
+    expect(d.move).not.toEqual(m(7, 7));
+    expect(d.move).not.toEqual(m(8, 8));
+  });
+
+  it("메이트 값은 다음 수의 급변 계산에 잘라서 남긴다", async () => {
+    const eng = new FakeEngine(() => [{ move: m(6, 6), ev: null, mate: 9 }]);
+    const d = await chooseMove({
+      moves: [m(7, 7), m(8, 8)],
+      bot: bot(),
+      rng: seededRng(1),
+      engine: eng,
+      state: newBotGameState(),
+    });
+    expect(d.state.lastValue).toBe(1000);
+  });
+});

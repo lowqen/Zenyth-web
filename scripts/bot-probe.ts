@@ -3,12 +3,14 @@
  * (`src/core/bots/bots.test.ts`)이 못 보는 것 — 엔진이 YXNBEST 로 후보 · 평가 · 메이트를 실제로 내는지,
  * 못 본 판(PASS)을 봇 차례로 읽는지, 같은 씨앗 · 같은 노드면 같은 수인지 — 를 네이티브 Rapfi 로 본다.
  *
- *   pnpm exec tsx scripts/bot-probe.ts <pbrain 실행 파일>
+ *   pnpm exec tsx scripts/bot-probe.ts [pbrain 실행 파일 | Rapfi-engine 폴더]
  *
+ * 인자가 없거나 폴더면 `rapfi-engine.ts` 가 그 폴더(기본 `../Rapfi-engine`)에서 이 기계가 돌리는 가장 빠른 빌드를 고른다.
  * 엔진은 그 실행 파일의 폴더를 cwd 로 띄운다(가중치 · config.toml). 결과 요약과 실패만 찍는다.
  * 엔진 틀은 `bot-native-port.ts`(아레나 B3 도 쓴다).
  */
-import { dirname, resolve } from "node:path";
+import { statSync } from "node:fs";
+import { basename, dirname, resolve } from "node:path";
 import { Engine } from "../bench/sprt/engine.mjs";
 import { NO_LAPSE, type BotDefinition } from "../src/core/bots/definition";
 import { blindPlacements, placementsFor } from "../src/core/bots/engine-port";
@@ -17,6 +19,7 @@ import { seededRng } from "../src/core/bots/rng";
 import type { Move } from "../src/core/model/move";
 import { CoordMapper, serialize } from "../src/engine/engine-protocol";
 import { nativePort } from "./bot-native-port";
+import { pickRapfiEngine } from "./rapfi-engine";
 
 const SIZE = 15;
 const coord = new CoordMapper(SIZE);
@@ -52,9 +55,11 @@ function bot(skill: Partial<BotDefinition["skill"]>): BotDefinition {
 }
 
 async function main() {
-  const exe = process.argv[2];
-  if (!exe) throw new Error("사용법: tsx scripts/bot-probe.ts <pbrain 실행 파일>");
-  const engine = new Engine({ name: "rapfi", cmd: resolve(exe), cwd: dirname(resolve(exe)) });
+  const arg = process.argv[2];
+  const exe =
+    arg && statSync(resolve(arg)).isFile() ? resolve(arg) : (await pickRapfiEngine(arg)).exe;
+  console.log(`엔진  ${basename(exe)}`);
+  const engine = new Engine({ name: "rapfi", cmd: exe, cwd: dirname(exe) });
   await engine.start({ boardSize: SIZE, rule: 4 });
   await engine.send(serialize({ kind: "showDetail", level: 3 }, coord).join("\n"));
   const port = nativePort(engine);
@@ -141,6 +146,18 @@ async function main() {
     check(
       ban.some((p) => p.x === 8 && p.y === 7),
       `3·3 금수 자리 (${ban.map(label).join(" ") || "없음"})`,
+    );
+
+    // 7. 재현성: 같은 국면 40번(좌표 직후 다음 명령 — ZSYNC 가 없으면 10% 남짓 갈렸다).
+    const seen = new Map<string, number>();
+    for (let k = 0; k < 40; k++) {
+      const x = await port.search(placementsFor(opening), { nodes: 3000, nbest: 6 });
+      const key = x.candidates.map((c) => `${label(c.move)}:${c.ev ?? `M${c.mate}`}`).join(" ");
+      seen.set(key, (seen.get(key) ?? 0) + 1);
+    }
+    check(
+      seen.size === 1,
+      `같은 국면 40번 → 결과 ${seen.size}가지 · 버려진 동기화 ${port.resyncs}번`,
     );
   } finally {
     await engine.stop();

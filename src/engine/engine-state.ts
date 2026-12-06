@@ -28,6 +28,7 @@ import {
 import { toEvalView, type EvalView } from "./eval-view";
 import { nativeBuilds } from "./engine-transport";
 import { t } from "../i18n/i18n";
+import { BOT_ENGINE, botInfoPairs } from "../core/bots/engine-port";
 
 /**
  * 엔진의 화면쪽 그림자.
@@ -397,12 +398,7 @@ export function tidy(message: string): string {
  * 아레나에서 잰 레이팅이 거짓말이 된다 — 그래서 모두 기본값으로 묶고 노드만 봇이 정한다.
  */
 export function botEngineInfo(nodes: number, size: number = DEFAULT_SIZE): EngineCommand[] {
-  return [
-    { kind: "info", key: "max_node", value: Math.max(1, Math.round(nodes)) },
-    { kind: "info", key: "max_depth", value: size * size },
-    { kind: "info", key: "caution_factor", value: 3 },
-    { kind: "info", key: "vcthread", value: 0 },
-  ];
+  return botInfoPairs(nodes, size).map(([key, value]) => ({ kind: "info", key, value }));
 }
 
 /** 같은 키는 뒤의 것이 이긴다 — 대국 레벨이 설정의 `max_node` 를 덮는다. */
@@ -763,7 +759,7 @@ export const useEngineStore = create<EngineState>((set, get) => {
       if (client !== c || get().owner) return null;
       set({ analyzing: false });
       // 스레드 1 — 바뀔 때만 나간다(대국 중 봇 질의끼리는 그대로). 다음 분석이 사용자 값으로 되돌린다.
-      flushConfig(c, botEngineInfo(opts.nodes, c.size), 1);
+      flushConfig(c, botEngineInfo(opts.nodes, c.size), BOT_ENGINE.threads);
       return c.botSearch(stones, { nbest: opts.nbest });
     },
 
