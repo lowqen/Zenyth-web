@@ -3,7 +3,7 @@
  * 엔진 «이력 의존» 탐침 — 같은 국면의 노드 제한 탐색이 **앞서 한 탐색**에 따라 달라지는가.
  *
  *   node bench/sprt/history-probe.mjs <pbrain 실행 파일> [--cwd 폴더] [--nodes 3000,20000]
- *   node bench/sprt/history-probe.mjs --wasm single-simd128      (public/engine 의 앱 WASM)
+ *   node bench/sprt/history-probe.mjs --wasm single-simd128 [--wasm-dir out/engine]   (기본은 public/engine 의 앱 WASM)
  *
  * 왜: 2026-12-06 앱 WASM(1387d113 + 배포 패치)에서 `YXHASHCLEAR` · `RESTART` · `START` 를 보내도, 앞서 다른 국면을
  * 탐색했으면 같은 국면(노드 3,000)의 답이 달라졌다(9,9 / −382 ↔ 6,6 / −447). 처음 띄운 뒤 첫 탐색도 한 번 달랐다.
@@ -27,7 +27,10 @@ const wasm = opt("wasm", null);
 const exe = wasm
   ? process.execPath
   : args.find((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--"));
-const exeArgs = wasm ? ["bench/sprt/wasm-pbrain.mjs", "--variant", wasm] : [];
+const wasmDir = opt("wasm-dir", null);
+const exeArgs = wasm
+  ? ["bench/sprt/wasm-pbrain.mjs", "--variant", wasm, ...(wasmDir ? ["--dir", wasmDir] : [])]
+  : [];
 if (!exe) {
   console.error(
     "쓰는 법: node bench/sprt/history-probe.mjs <pbrain> [--cwd 폴더] [--nodes 3000,20000]",

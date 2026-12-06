@@ -19,10 +19,10 @@ on:
         default: "3000,20000"
         type: string
       mode:
-        description: "probe(패치 조합 넷의 이력 탐침) 또는 valgrind(배포 패치 · SSE 빌드에서 초기화 안 된 메모리 읽기 찾기)"
+        description: "probe(네이티브 패치 조합 넷) · valgrind(네이티브 배포 패치 SSE 의 메모리 검사) · wasm(WASM 패치 조합 다섯)"
         default: "probe"
         type: choice
-        options: ["probe", "valgrind"]
+        options: ["probe", "valgrind", "wasm"]
 
 permissions:
   contents: read
@@ -161,3 +161,67 @@ jobs:
           path: |
             engines/vg/vg.log
             engines/vg/probe.txt
+
+  # 네이티브는 네 조합 모두 이력과 무관했고 valgrind 도 0건이었다(2026-12-06). WASM 빌드를 패치 조합별로 만들어 같은 탐침을
+  # 돌린다 — 패치 없음에서도 나오면 upstream 의 WASM 경로, 아니면 빠진 패치 쪽이 원인이다. 빌드는 build_engine_wasm.sh
+  # (single · multi 두 변형과 호스트 기준선, 조합마다 40분 안팎).
+  wasm:
+    if: inputs.mode == 'wasm'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: plain
+            patches: ""
+          - name: deployed
+            patches: "tools/patches/p2-2-keep-evaluators-on-rebuild.patch tools/patches/a1-q15mulr.patch tools/patches/p4-1-periodic-node-stats.patch tools/patches/a3-starblock-multi.patch tools/patches/a4-policy-cache.patch tools/patches/w8-export-fs.patch tools/patches/db1-atomic-nonblocking-save.patch tools/patches/db2-usedatabase-guard.patch tools/patches/db4-async-save.patch tools/patches/db5-compact-record-table.patch tools/patches/db6-differential-save-journal.patch"
+          - name: no-a4
+            patches: "tools/patches/p2-2-keep-evaluators-on-rebuild.patch tools/patches/a1-q15mulr.patch tools/patches/p4-1-periodic-node-stats.patch tools/patches/a3-starblock-multi.patch tools/patches/w8-export-fs.patch tools/patches/db1-atomic-nonblocking-save.patch tools/patches/db2-usedatabase-guard.patch tools/patches/db4-async-save.patch tools/patches/db5-compact-record-table.patch tools/patches/db6-differential-save-journal.patch"
+          - name: no-a1
+            patches: "tools/patches/p2-2-keep-evaluators-on-rebuild.patch tools/patches/p4-1-periodic-node-stats.patch tools/patches/a3-starblock-multi.patch tools/patches/a4-policy-cache.patch tools/patches/w8-export-fs.patch tools/patches/db1-atomic-nonblocking-save.patch tools/patches/db2-usedatabase-guard.patch tools/patches/db4-async-save.patch tools/patches/db5-compact-record-table.patch tools/patches/db6-differential-save-journal.patch"
+          - name: no-p2-2
+            patches: "tools/patches/a1-q15mulr.patch tools/patches/p4-1-periodic-node-stats.patch tools/patches/a3-starblock-multi.patch tools/patches/a4-policy-cache.patch tools/patches/w8-export-fs.patch tools/patches/db1-atomic-nonblocking-save.patch tools/patches/db2-usedatabase-guard.patch tools/patches/db4-async-save.patch tools/patches/db5-compact-record-table.patch tools/patches/db6-differential-save-journal.patch"
+    env:
+      WORK: ${{ github.workspace }}/../rapfi-wasm-work
+      EMSDK_VERSION: "6.0.13"
+      ENABLE_LTO: "ON"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+
+      - name: 시스템 도구
+        run: sudo apt-get update -qq && sudo apt-get install -y ninja-build ccache file
+
+      - name: emsdk 캐시 복원
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.WORK }}/emsdk
+          key: emsdk-${{ env.EMSDK_VERSION }}-v1
+
+      - name: rapfi 소스 캐시 복원
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.WORK }}/rapfi
+          key: rapfi-1387d113-v1
+
+      - name: WASM 빌드 (${{ matrix.name }})
+        env:
+          RAPFI_PATCHES: ${{ matrix.patches }}
+        run: bash tools/build_engine_wasm.sh
+
+      - name: 이력 탐침 (${{ matrix.name }} · single · multi)
+        run: |
+          for v in single-simd128 multi-simd128; do
+            echo "--- $v"
+            node bench/sprt/history-probe.mjs --wasm "$v" --wasm-dir out/engine --nodes "${{ inputs.nodes }}" | tee -a probe.txt
+          done
+          {
+            echo "### WASM ${{ matrix.name }}"
+            echo '```'
+            cat probe.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
