@@ -5,7 +5,7 @@
   "created": "2026-12-06",
   "author": "claude",
   "request": "d4-trap",
-  "note": "근거는 네이티브 Rapfi(깊이 30) 사실과 흑 5수 평가표예요. 백 4수 i10 뒤 흑 g8은 평가표 +5이고 엔진도 흑이 이기는 수순을 읽어요. h7은 평가표 −4(백 거의 승)이고, 엔진 흑 승률은 42%로 g8(+M30)보다 58%p 낮아요. 응징 백 g8은 엔진 최선이에요. h7 갈래 뒤 엔진 흑 승률은 39~42%로 동등 띠의 끝이라, 형세는 «백 쪽으로 기울어요», «백이 조금 유리해요»까지만 썼어요. 깊이 30에서는 화월 3수부터 흑 필승 읽기(+M48)가 나와요.",
+  "note": "근거는 CI의 네이티브 Rapfi(Linux AVX2 공식 빌드, 깊이 30) 사실과 흑 5수 평가표예요. 백 4수 i10 뒤 흑 g8은 평가표 +5이고 엔진도 흑 필승(+M30)을 읽어요. h7은 평가표 −4(백 거의 승)이고, 엔진 흑 승률은 40%로 g8보다 60%p 낮아요. 응징 백 g8은 엔진 최선이고 흑 승률이 31%로 떨어져요. 그 뒤 흑 j11에서 43%, 백 f10에서 36%로 오르내려서, 형세는 «백 쪽으로 기울어요»까지만 썼어요(필승 읽기 없음).",
   "course": {
     "id": "d4-trap",
     "title": {
@@ -84,8 +84,8 @@
           "role": "refute"
         },
         "h8 h9 g9 i10 h7 g8 j11": {
-          "ko": "흑은 j11로 백 대각선의 오른쪽 위 끝을 막지만, 엔진은 백이 조금 유리하다고 봐요.",
-          "en": "Black blocks the upper right end of White's diagonal with j11, but the engine says White is slightly better."
+          "ko": "흑은 j11로 백 대각선의 오른쪽 위 끝을 막아요. 그래도 엔진은 형세가 백 쪽으로 조금 기운다고 봐요.",
+          "en": "Black blocks the upper right end of White's diagonal with j11, but the engine still leans slightly toward White."
         },
         "h8 h9 g9 i10 h7 g8 j11 f10": {
           "ko": "백 f10이에요. 백이 주도권을 쥔 채로 이어져요.",

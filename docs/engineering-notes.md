@@ -203,6 +203,11 @@ react-router 7 은 탐색을 `startTransition` 으로 감싸 URL 이 먼저 바�
   14 · 띠([정석-확장-계획](정석-확장-계획.md) §5). `core/curriculum/claims.ts` 가 해설의 형세 주장 · 평가 기호를 사실과 맞대고
   (흑의 금수만 오류, 나머지는 경고), 요청 · 초안(`core/curriculum/draft.ts`)은 `content/joseki/`(gitignore)에만 둔다. 스튜디오
   «초안 검토»는 개발 서버 끝점(`/__studio/drafts`)으로 읽어 배포본에 얹은 차이 · 사실 · 검사를 보이고, 승인은 작업본에 얹는 것까지다.
+- **CI 사실(2026-12-06).** `joseki-facts.yml`(수동 실행)이 초안의 국면을 `--shard k/n` 으로 러너 여러 대에 나눠 릴리스
+  `rapfi-native-0.43.01` 의 공식 Linux 빌드(기본 AVX2 — 모든 러너가 지원, 몫을 합치려면 모두 같은 빌드여야 한다)로 풀고, 몫
+  파일을 캐시로 한 번 더 돌려 합친다. `pnpm joseki:ci` 가 걸고 · 기다리고 · 받고 · 검사한다. 빌드가 다르면 값도 조금 다르다
+  (Windows SSE 와 Linux AVX2 의 화월 3수: +M48 · +1543) — 사실 파일의 엔진 이름이 갈라 섞이지 않는다. 해설은 지금 사실을 따른다.
+  `content/joseki/` 는 이제 커밋하고, 앱 CI · 배포는 그 경로를 건너뛴다.
 - **Claude 초안(2026-12-06, P4).** `.claude/skills/joseki-draft` — 요청 → 원고(`core/curriculum/spec.ts`: 수순 글 + 마디별 해설,
   `pnpm joseki:draft new|build|show`) → 사실(깊이 30) → 한/영 해설(«~요» 말투, 대시 · 이어 쓴 좌표 없이 방향으로) → `--check` 오류 0 → 초안. 근거는 엔진 사실 · 평가표 · 규칙 ·
   관리자 메모뿐(RenjuNet 파생 데이터 금지), 승패 단정은 필승 읽기나 평가표 ±5 가 있을 때만.

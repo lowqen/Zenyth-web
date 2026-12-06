@@ -1,9 +1,9 @@
 {
  "format": "zenyth-joseki-facts",
  "schema": 1,
- "created": "2026-12-06T04:26:26.818Z",
+ "created": "2026-12-06T04:56:34.420Z",
  "engine": {
-  "name": "native:dc98082d74:1969dcc865",
+  "name": "native:4217c3202c:1969dcc865",
   "depth": 30,
   "fromPly": 3
  },
@@ -23,21 +23,43 @@
    "toMove": "black",
    "forbidden": []
   },
+  "h8 i9 g9": {
+   "ply": 3,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "I7",
+   "best": "i7",
+   "pv": [
+    "i7",
+    "h10",
+    "f8",
+    "i10",
+    "h9",
+    "h11",
+    "g10",
+    "f11"
+   ],
+   "score": {
+    "cp": 1605
+   },
+   "winrate": 0.9984,
+   "depth": 30
+  },
   "h8 i9 g9 h10": {
    "ply": 4,
    "toMove": "black",
    "forbidden": [],
    "opening": "I7",
-   "best": "f10",
+   "best": "i7",
    "pv": [
+    "i7",
+    "j6",
+    "g8",
+    "j8",
     "f10",
     "e11",
-    "g8",
     "g11",
-    "j8",
-    "i8",
-    "i7",
-    "j6"
+    "g10"
    ],
    "score": {
     "mate": 25
@@ -80,9 +102,9 @@
     "j8",
     "i8",
     "g7",
-    "g5",
-    "i7",
-    "j6"
+    "e13",
+    "f12",
+    "g5"
    ],
    "score": {
     "mate": 23
@@ -117,12 +139,12 @@
    "toMove": "black",
    "forbidden": [],
    "opening": "I7",
-   "best": "j8",
+   "best": "i7",
    "pv": [
-    "j8",
-    "i8",
     "i7",
     "j6",
+    "j8",
+    "i8",
     "g7",
     "g5",
     "h7",
@@ -156,28 +178,6 @@
    "winrate": 1,
    "depth": 30
   },
-  "h8 i9 g9": {
-   "ply": 3,
-   "toMove": "white",
-   "forbidden": [],
-   "opening": "I7",
-   "best": "f10",
-   "pv": [
-    "f10",
-    "i7",
-    "h7",
-    "h6",
-    "g5",
-    "g8",
-    "g7",
-    "f7"
-   ],
-   "score": {
-    "mate": 44
-   },
-   "winrate": 1,
-   "depth": 30
-  },
   "h8 i9 g9 h10 i10": {
    "ply": 5,
    "toMove": "white",
@@ -190,15 +190,15 @@
     "j11",
     "h7",
     "j8",
-    "i6",
-    "j5",
+    "i7",
     "j7",
-    "i7"
+    "j9",
+    "i8"
    ],
    "score": {
-    "cp": 335
+    "cp": 438
    },
-   "winrate": 0.7925,
+   "winrate": 0.8522,
    "depth": 30
   },
   "h8 i9 g9 h10 i10 g8": {
@@ -206,21 +206,21 @@
    "toMove": "black",
    "forbidden": [],
    "opening": "I7",
-   "best": "j11",
+   "best": "j9",
    "pv": [
-    "j11",
-    "h7",
-    "j8",
-    "i7",
-    "j7",
     "j9",
-    "i8",
-    "l8"
+    "j8",
+    "g11",
+    "h11",
+    "f10",
+    "e11",
+    "h12",
+    "i13"
    ],
    "score": {
-    "cp": 448
+    "cp": 478
    },
-   "winrate": 0.8572,
+   "winrate": 0.8712,
    "depth": 30
   }
  }
