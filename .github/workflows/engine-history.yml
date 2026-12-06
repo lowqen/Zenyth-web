@@ -19,10 +19,10 @@ on:
         default: "3000,20000"
         type: string
       mode:
-        description: "probe(네이티브 패치 조합 넷) · valgrind(네이티브 배포 패치 SSE 의 메모리 검사) · wasm(WASM 패치 조합 다섯)"
+        description: "probe(네이티브 패치 조합 넷) · valgrind(네이티브 배포 패치 SSE 의 메모리 검사) · wasm(WASM 패치 조합 다섯) · v8(앱 WASM 을 V8 실행 단계별로, x64 · ARM)"
         default: "probe"
         type: choice
-        options: ["probe", "valgrind", "wasm"]
+        options: ["probe", "valgrind", "wasm", "v8"]
 
 permissions:
   contents: read
@@ -221,6 +221,54 @@ jobs:
           done
           {
             echo "### WASM ${{ matrix.name }}"
+            echo '```'
+            cat probe.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # WASM 빌드는 CI 에서 다섯 조합 모두 이력과 무관했다. 이력 의존은 개발 PC(Celeron N4500, AVX 없음)에서만 나왔고, 그 PC 에서
+  # V8 의 기초 단계(Liftoff)만 쓰면 늘 다른 값, 최적화 단계(TurboFan)만 쓰면 CI 와 같은 값이었다 — 두 단계가 섞이는 비율이
+  # 탐색 이력에 따라 달라 «이력 의존»으로 보였다. 여기서는 배포 WASM(public/engine)을 실행 단계별로 돌려, Liftoff 가 어긋나는
+  # 기기가 AVX 없는 x64 뿐인지(V8 의 AVX 를 꺼서 흉내) ARM(갤럭시 A16 계열)에도 있는지 본다.
+  v8:
+    if: inputs.mode == 'v8'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-26.04
+            flags: "default|--liftoff-only|--no-liftoff|--no-enable-avx --no-enable-avx2|--liftoff-only --no-enable-avx --no-enable-avx2"
+          - runner: ubuntu-24.04-arm
+            flags: "default|--liftoff-only|--no-liftoff"
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+
+      - name: 엔진 데이터 받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download engine-1387d113-a6 --dir public/engine --pattern rapfi.data
+
+      - name: V8 실행 단계별 탐침 (${{ matrix.runner }})
+        env:
+          FLAGS: ${{ matrix.flags }}
+        run: |
+          node -p '"node " + process.version + " · v8 " + process.versions.v8 + " · " + process.arch' | tee probe.txt
+          grep -m1 -E "^(flags|Features)" /proc/cpuinfo | grep -oE "\b(avx|avx2|sse4_2|asimd|asimdrdm|asimddp)\b" \
+            | sort -u | tr -s '[:space:]' ' ' | tee -a probe.txt
+          echo | tee -a probe.txt
+          IFS='|'
+          for f in $FLAGS; do
+            [ "$f" = "default" ] && nf="" || nf="$f"
+            echo "--- V8: $f" | tee -a probe.txt
+            node bench/sprt/history-probe.mjs --wasm single-simd128 --nodes 3000 --other-nodes 3000 --node-flags "$nf"               | tee -a probe.txt || true
+          done
+          {
+            echo "### V8 · ${{ matrix.runner }}"
             echo '```'
             cat probe.txt
             echo '```'
