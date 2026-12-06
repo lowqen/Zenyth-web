@@ -5,7 +5,7 @@
   "created": "2026-12-06",
   "author": "claude",
   "request": "d4-winning",
-  "note": "근거는 네이티브 Rapfi(깊이 30) 사실과 흑 5수 평가표예요. 깊이 30에서는 화월 3수부터 엔진이 흑이 이기는 수순을 읽어요(+M48, 깊이 25에서는 흑 89%였어요). 5수 g7도 평가표 +5이고 엔진 +M50이에요. 백 6수의 엔진 최선은 i7이지만(어느 응수든 흑 필승), 배울 거리가 있는 f7(대각선 셋)을 주 변화로 뒀어요. 흑 5수 i10도 흑 필승(+M51)이에요. 흔한 실수 7수 h10(??)은 백 i10으로 백이 바로 이겨요. 백의 저항 6수 i10은 흑 f7로 막으면 다시 흑 필승이에요.",
+  "note": "근거는 CI의 네이티브 Rapfi(Linux AVX2 공식 빌드, 깊이 30) 사실과 흑 5수 평가표예요. 화월 3수는 흑 매우 유리(+1543), 4수 뒤 흑 i10은 흑 필승(+M53)이에요. 5수 g7은 평가표 +5이고 엔진도 흑 필승(+M48)을 읽어요. 백 6수의 엔진 최선은 f7이에요. 그래서 «흑 필승»은 g7 마디부터 썼어요. 흔한 실수 7수 h10(??)은 백 i10으로 백이 바로 이겨요(−M3). 백의 저항 6수 i10은 흑 f7로 막으면 다시 흑 필승(+M21)이에요. 흔한 실수 7수 h10(??)은 백 i10으로 백이 바로 이겨요. 백의 저항 6수 i10은 흑 f7로 막으면 다시 흑 필승이에요.",
   "course": {
     "id": "d4-winning",
     "title": {
@@ -44,16 +44,16 @@
           "en": "**Verdict**\nIn Kagetsu (D4) the fifth move g7 is listed as a **Black win** (+5) in the fifth-move table. The engine also reads a forced win for Black from g7 onward.\n\n**Black's winning plan**\nWhen White makes a diagonal three running down and to the left with f7, first block its upper right end with i10. After the block, f10 makes a diagonal three running up and to the left from h8, and j9 keeps the attack going.\n\n**Key line**\ng7, White f7, Black i10, White i9, Black f10, White e11, Black j9.\n\n**White's resistance**\nIf White takes i10 first on move 6, it makes a diagonal three. Block its lower left end with f7.\n\n**Common mistakes**\nLeaving White's diagonal three alone, as with h10 on move 7, lets White play i10 for an open four, and Black loses.\n\n**Summary**\nBlock the opponent's open three first, then build your own."
         },
         "h8 h9 g9": {
-          "ko": "**화월(D4)**이에요. 엔진은 여기서부터 흑이 이기는 수순을 읽어요.",
-          "en": "This is **Kagetsu (D4)**. The engine reads a forced win for Black from here."
+          "ko": "**화월(D4)**이에요. 엔진은 흑이 매우 유리하다고 봐요.",
+          "en": "This is **Kagetsu (D4)**. The engine sees Black as clearly better."
         },
         "h8 h9 g9 g8 g7": {
           "ko": "흑 5수 g7이에요. 평가표는 **흑승**(+5)이고, 엔진도 흑이 이기는 수순을 읽어요. 같은 자리에서 i10도 흑이 이기는 수예요.",
           "en": "Black's fifth move g7. The table lists it as a **Black win** (+5), and the engine reads a forced win. From the same position i10 also wins for Black."
         },
         "h8 h9 g9 g8 g7 f7": {
-          "ko": "백 f7은 h9에서 왼쪽 아래로 이어지는 대각선 셋이에요. 양 끝(i10, e6)이 비어 있어서 그대로 두면 열린 사가 돼요. 백의 응수 중 가장 날카로운 위협이에요.",
-          "en": "White f7 makes a diagonal three running down and to the left from h9. Both ends (i10 and e6) are open, so left alone it becomes an open four. It is White's sharpest threat."
+          "ko": "백 f7은 h9에서 왼쪽 아래로 이어지는 대각선 셋이에요. 양 끝(i10, e6)이 비어 있어서 그대로 두면 열린 사가 돼요. 엔진도 백의 최선으로 이 수를 골라요.",
+          "en": "White f7 makes a diagonal three running down and to the left from h9. Both ends (i10 and e6) are open, so left alone it becomes an open four. The engine also picks it as White's best."
         },
         "h8 h9 g9 g8 g7 f7 i10": {
           "ko": "i10으로 대각선의 오른쪽 위 끝을 막아요(엔진 최선). 엔진은 계속 **흑 필승** 수순을 읽어요.",

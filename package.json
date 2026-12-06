@@ -15,6 +15,7 @@
     "curriculum:publish": "tsx scripts/curriculum-publish.ts",
     "joseki:facts": "tsx scripts/joseki-facts.ts",
     "joseki:draft": "tsx scripts/joseki-draft.ts",
+    "joseki:ci": "tsx scripts/joseki-ci.ts",
     "build": "tsx scripts/gen-tokens.ts && tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsx scripts/gen-tokens.ts && tsc --noEmit",

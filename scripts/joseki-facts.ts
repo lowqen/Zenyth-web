@@ -444,15 +444,16 @@ async function main(): Promise<number> {
     else todo.push(p);
   }
   // --shard k/n: 남은 국면을 n 몫으로 나눠 k 번째만 푼다(CI 의 러너 여러 대). 수가 적은 국면이 가장 오래 걸리므로
-  // 수 수 차례로 늘어놓고 돌려 가며 나눈다. 몫마다 다른 --out 에 쓰고, 마지막에 몫 파일을 캐시로 한 번 더 돌려 합친다.
+  // 수 수 차례로 늘어놓고 돌려 가며 나눈다(엔진을 안 돌리는 --from-ply 앞 국면은 맨 뒤로). 몫마다 다른 --out 에
+  // 쓰고, 마지막에 몫 파일을 캐시로 한 번 더 돌려 합친다.
   const shard = opt("shard");
   let work = todo;
   if (shard) {
     const [k, n] = shard.split("/").map(Number);
     if (!k || !n || k < 1 || k > n) throw new Error(`--shard 는 k/n(1 ≤ k ≤ n) 꼴입니다: ${shard}`);
-    work = [...todo]
-      .sort((a, b) => a.moves.length - b.moves.length)
-      .filter((_, i) => i % n === k - 1);
+    const cost = (p: (typeof todo)[number]) =>
+      p.moves.length < fromPly ? Infinity : p.moves.length;
+    work = [...todo].sort((a, b) => cost(a) - cost(b)).filter((_, i) => i % n === k - 1);
   }
   console.log(
     `${input.label}: 레슨 ${lessons.length} · 국면 ${all.length}(캐시 ${all.length - todo.length}${shard ? ` · 몫 ${shard} → ${work.length}` : ""}) · 깊이 ${depth} · 동시 ${jobs} · ${e.name}`,
