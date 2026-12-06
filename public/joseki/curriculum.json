@@ -1,7 +1,7 @@
 {
   "format": "rapfiweb-curriculum",
   "schema": 1,
-  "version": "2026.12.06.4",
+  "version": "2026.12.06.5",
   "courses": [
     {
       "id": "renju-opening-basics",
@@ -539,6 +539,7 @@
       "level": "advanced",
       "kind": "trap",
       "openings": ["D4"],
+      "updated": "2026-12-06",
       "summary": {
         "ko": "화월(D4)에서 백 4수 i10 뒤 흑이 빠지기 쉬운 함정 h7과 백의 응징 g8, 그리고 함정을 피하는 수 g8을 다뤄요.",
         "en": "In Kagetsu (D4) after White's fourth move i10: the tempting trap h7, White's punishment g8, and the safe move g8 that avoids it."
