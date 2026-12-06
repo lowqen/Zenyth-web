@@ -1,0 +1,87 @@
+name: 엔진 이력 의존 탐침 (네이티브 1387d113)
+
+# 같은 국면의 노드 제한 탐색이 앞서 한 탐색에 따라 달라지는가 — 패치 조합별 네이티브 빌드로 가린다.
+# 2026-12-06 앱 WASM(1387d113 + 배포 패치 11개)에서 YXHASHCLEAR · RESTART 뒤에도 답이 달라졌고, 옛 네이티브 0.43.01 은
+# 그렇지 않았다. B1h · 아레나 · 질의 캐시가 «같은 국면 → 같은 값»을 전제하므로 원인을 먼저 가린다
+# (docs/봇-대국-설계.md §2 · B1.5 후속, bench/sprt/history-probe.mjs).
+#
+#   plain        패치 없음(upstream 그대로)
+#   deployed     앱 WASM 과 같은 배포 패치 11개
+#   no-a4        배포 패치에서 정책 캐시(a4)만 뺌
+#   a4-only      정책 캐시(a4)만
+#
+# 기보 원본은 쓰지 않는다(고정 국면만). 빌드는 tools/build_host_engine.sh — 리눅스 임대 서버에서도 같은 명령으로 빌드한다.
+on:
+  workflow_dispatch:
+    inputs:
+      nodes:
+        description: "노드 상한(쉼표 구분)"
+        default: "3000,20000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: plain
+            patches: ""
+          - name: deployed
+            patches: >-
+              tools/patches/p2-2-keep-evaluators-on-rebuild.patch tools/patches/a1-q15mulr.patch
+              tools/patches/p4-1-periodic-node-stats.patch tools/patches/a3-starblock-multi.patch
+              tools/patches/a4-policy-cache.patch tools/patches/w8-export-fs.patch
+              tools/patches/db1-atomic-nonblocking-save.patch tools/patches/db2-usedatabase-guard.patch
+              tools/patches/db4-async-save.patch tools/patches/db5-compact-record-table.patch
+              tools/patches/db6-differential-save-journal.patch
+          - name: no-a4
+            patches: >-
+              tools/patches/p2-2-keep-evaluators-on-rebuild.patch tools/patches/a1-q15mulr.patch
+              tools/patches/p4-1-periodic-node-stats.patch tools/patches/a3-starblock-multi.patch
+              tools/patches/w8-export-fs.patch
+              tools/patches/db1-atomic-nonblocking-save.patch tools/patches/db2-usedatabase-guard.patch
+              tools/patches/db4-async-save.patch tools/patches/db5-compact-record-table.patch
+              tools/patches/db6-differential-save-journal.patch
+          - name: a4-only
+            patches: "tools/patches/a4-policy-cache.patch"
+    env:
+      WORK: ${{ github.workspace }}/../rapfi-wasm-work
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+
+      - name: 시스템 도구
+        run: sudo apt-get update -qq && sudo apt-get install -y ninja-build
+
+      - name: rapfi 소스 캐시 복원
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.WORK }}/rapfi
+          key: rapfi-1387d113-v1
+
+      - name: 네이티브 빌드 (${{ matrix.name }})
+        env:
+          OUT_DIR: engines/${{ matrix.name }}
+          RAPFI_PATCHES: ${{ matrix.patches }}
+        run: bash tools/build_host_engine.sh
+
+      - name: 이력 탐침 (${{ matrix.name }})
+        run: |
+          cd "engines/${{ matrix.name }}"
+          grep -E "^(patches|cmake)" ENGINE_VERSION.txt
+          node "$GITHUB_WORKSPACE/bench/sprt/history-probe.mjs" ./pbrain-rapfi --nodes "${{ inputs.nodes }}" \
+            | tee probe.txt
+          {
+            echo "### ${{ matrix.name }}"
+            echo '```'
+            cat probe.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
