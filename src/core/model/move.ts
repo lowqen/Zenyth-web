@@ -12,6 +12,13 @@ export interface Move {
 
 export const DEFAULT_SIZE = 15;
 
+/**
+ * 차례 넘기기. 판 위의 칸이 아니라 엔진에 «이 자리에서 한 수 쉰다»고 알리는 표식이다(Rapfi 의
+ * `-1,-1`, `core/iohelper.cpp` 의 `PASS_COORD`). 봇의 «못 본 판» 질의만 쓴다(docs/봇-대국-설계.md §3.4).
+ */
+export const PASS: Move = Object.freeze({ x: -1, y: -1 });
+export const isPass = (m: Move): boolean => m.x === -1 && m.y === -1;
+
 export const move = (x: number, y: number): Move => ({ x, y });
 
 export const sameMove = (a: Move | null, b: Move | null): boolean =>

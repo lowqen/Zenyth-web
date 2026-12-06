@@ -496,6 +496,17 @@ export class EngineClient {
   /** 마지막으로 보낸 탐색 요청의 번호. `searchDone` 이 이것과 같을 때만 「대기」다. */
   private searchSeq = 0;
   /**
+   * 봇의 후보 읽기(`botSearch`) 하나. 그 탐색의 스냅샷 · 끝은 화면 사건으로 흘리지 않고 여기로만 받는다 —
+   * 봇이 무엇을 읽었는지가 판 위의 분석 표시로 새면 안 된다.
+   */
+  private botPending: {
+    id: number;
+    last: AnalysisSnapshot | null;
+    done: (s: AnalysisSnapshot | null) => void;
+  } | null = null;
+  /** 봇의 금수 질의를 기다리는 쪽(차례대로). */
+  private forbidWaiters: ((cells: readonly Move[]) => void)[] = [];
+  /**
    * 기동 세대. `terminate` 가 올린다 — 그 전에 시작된 기동은 결과를 버리고 조용히 끝난다.
    * 없으면 기동 중에 엔진을 바꿀 때(변형 전환) 옛 기동이 120초 뒤 시간 초과로 깨어나
    * 다음 변형을 **새로** 띄운다 — 아무도 붙잡지 않은 워커가 하나 더 생긴다.
@@ -783,6 +794,10 @@ export class EngineClient {
           if (this.worker === worker) this.events.onBootPhase?.(m.phase, variant);
           break;
         case "snapshot":
+          if (this.botPending?.id === m.id) {
+            this.botPending.last = fromSerializable(m.snapshot);
+            break;
+          }
           // 밀려난 탐색이 마지막으로 올린 스냅샷은 **옛 국면**의 값이다. 받으면 보드의
           // 값 칩과 평가 바가 새 국면 위에서 옛 값을 말한다.
           if (m.id !== this.searchSeq) break;
@@ -799,7 +814,12 @@ export class EngineClient {
           this.events.onOpening?.(m.response);
           break;
         case "forbid":
-          this.events.onForbid?.(m.cells);
+          {
+            const waiter = this.forbidWaiters.shift();
+            if (waiter) waiter(m.cells);
+            this.events.onForbid?.(m.cells);
+            break;
+          }
           break;
         case "dbLine":
           this.events.onDbLine?.(m.text);
@@ -818,6 +838,13 @@ export class EngineClient {
           break;
         }
         case "searchDone":
+          if (this.botPending?.id === m.id) {
+            const p = this.botPending;
+            this.botPending = null;
+            if (m.id === this.searchSeq) this.setStatus("ready");
+            p.done(p.last);
+            break;
+          }
           // 밀려난 탐색의 끝이면 무시한다. 새 요청이 이미 돌고 있는데 「대기」로
           // 바꾸면, 그 틈에 금수 조회(YXBOARD+YXSHOWFORBID)가 나가 도는 분석을
           // 끊는다 — 무제한 분석이 저절로 멈추던 경로 하나가 이것이었다.
@@ -971,6 +998,47 @@ export class EngineClient {
   }
 
   /**
+   * 봇의 후보 읽기(docs/봇-대국-설계.md §3.1 의 2). 조각 없이 **한 번의 유한한 탐색**이다 — 분석의 조각은
+   * 조각마다 새로 탐색해 노드 상한이 판마다 다르게 먹는다. 노드 상한 · 스레드 수 같은 설정은 부르는 쪽
+   * (엔진 스토어)이 미리 보낸다. 해시는 여기서 비운다. 답은 마지막 스냅샷이고, 엔진을 내리면 `null`.
+   * 좌표는 대국 착수로 올라가지 않는다(`quiet`).
+   */
+  botSearch(
+    stones: readonly Placement[],
+    opts: { nbest: number; timeoutMs?: number },
+  ): Promise<AnalysisSnapshot | null> {
+    this.botPending?.done(this.botPending.last);
+    this.setStatus("searching");
+    const id = ++this.searchSeq;
+    return new Promise((resolve) => {
+      this.botPending = { id, last: null, done: resolve };
+      this.post({
+        type: "move",
+        commands: [
+          { kind: "raw", line: "YXHASHCLEAR" },
+          { kind: "yxboard", stones },
+          { kind: "yxnbest", n: opts.nbest },
+        ],
+        turnMs: opts.timeoutMs ?? 60_000,
+        matchMs: 0,
+        quiet: true,
+        id,
+      });
+    });
+  }
+
+  /** 흑 차례 국면의 금수 자리(`YXSHOWFORBID`). 엔진을 내리면 빈 목록. */
+  botForbidden(stones: readonly Placement[]): Promise<readonly Move[]> {
+    return new Promise((resolve) => {
+      this.forbidWaiters.push(resolve);
+      this.post({
+        type: "send",
+        commands: [{ kind: "yxboard", stones }, { kind: "yxshowforbid" }],
+      });
+    });
+  }
+
+  /**
    * 정지. **조각 경계에서 멈춘다** — 단일 스레드 빌드에서 그것이 가능한 가장
    * 빠른 시점이다(최대 한 조각 = 기본 500ms).
    */
@@ -1028,6 +1096,11 @@ export class EngineClient {
     this.worker = null;
     this.variant = null;
     this.snapshot = EMPTY_SNAPSHOT;
+    // 봇이 기다리던 답은 오지 않는다 — 빈손으로 풀어 준다.
+    const bot = this.botPending;
+    this.botPending = null;
+    bot?.done(null);
+    for (const w of this.forbidWaiters.splice(0)) w([]);
     this.setStatus("idle");
   }
 

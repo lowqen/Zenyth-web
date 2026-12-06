@@ -1,0 +1,57 @@
+import { sampleIndex, type Rng } from "./rng";
+import { EV_SCALE } from "./values";
+
+/**
+ * Regan 식 선택(docs/봇-대국-설계.md §3.5). 후보 i 의 손실 δᵢ = (최선 − 값ᵢ) / EV_SCALE(승률 로짓 단위),
+ * 무게 = exp(−(δᵢ / s)^c). s 가 작을수록 작은 차이도 알아보고, c 가 클수록 큰 실수가 드물다.
+ * (Regan · Haworth, «Intrinsic Chess Ratings», AAAI 2011)
+ */
+export function reganWeights(values: readonly number[], s: number, c: number): number[] {
+  if (values.length === 0) return [];
+  const best = Math.max(...values);
+  const ss = s > 1e-6 ? s : 1e-6;
+  return values.map((v) => {
+    const delta = Math.max(0, best - v) / EV_SCALE;
+    return Math.exp(-Math.pow(delta / ss, c));
+  });
+}
+
+export interface StyleFeatures {
+  /** 이 수가 만드는 내 위협의 세기(0~1 남짓). */
+  attack: number;
+  /** 이 수가 막는 상대 위협의 세기(0~1 남짓). */
+  defense: number;
+  /** 가운데에 가까울수록 1. */
+  center: number;
+}
+
+export interface StyleWeights {
+  attack: number;
+  defense: number;
+  center: number;
+  /** 스타일을 곱할 손실의 한도(승률 로짓 단위). 이보다 나쁜 후보에는 스타일이 닿지 않는다. */
+  window: number;
+}
+
+/** 손실이 작은 후보들 사이에서만 스타일을 곱한다 — 스타일이 세기를 크게 흔들지 않게(§3.3 7). */
+export function applyStyle(
+  weights: readonly number[],
+  values: readonly number[],
+  features: readonly StyleFeatures[],
+  style: StyleWeights,
+): number[] {
+  if (weights.length === 0) return [];
+  const best = Math.max(...values);
+  return weights.map((w, i) => {
+    const delta = (best - values[i]!) / EV_SCALE;
+    if (delta > style.window) return w;
+    const f = features[i]!;
+    return (
+      w * Math.exp(style.attack * f.attack + style.defense * f.defense + style.center * f.center)
+    );
+  });
+}
+
+export function pick(weights: readonly number[], rng: Rng): number {
+  return sampleIndex(weights, rng);
+}

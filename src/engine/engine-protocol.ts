@@ -1,4 +1,4 @@
-import { DEFAULT_SIZE, type Move } from "../core/model/move";
+import { DEFAULT_SIZE, isPass, type Move } from "../core/model/move";
 import type { EngineCommand, EngineResponse } from "./engine-types";
 
 /**
@@ -49,7 +49,9 @@ export class CoordMapper {
 // ── 직렬화 ───────────────────────────────────────────────────────────
 
 function boardBlock(head: string, stones: readonly { move: Move; own: boolean }[], c: CoordMapper) {
-  return [head, ...stones.map((p) => `${c.toWire(p.move)},${p.own ? 1 : 2}`), "DONE"];
+  // PASS 는 뒤집기와 상관없이 언제나 `-1,-1` 이다. 엔진은 이 줄로 그 쪽의 차례를 넘긴다.
+  const wire = (m: Move) => (isPass(m) ? "-1,-1" : c.toWire(m));
+  return [head, ...stones.map((p) => `${wire(p.move)},${p.own ? 1 : 2}`), "DONE"];
 }
 
 /** 한 명령 → 보낼 줄들. 화면은 문자열을 만들지 않는다 — 전부 여기를 지난다. */

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { CoordMapper, labelToMove, parse, serialize } from "./engine-protocol";
 import { SearchAggregator } from "./engine-aggregator";
-import { moveKey } from "../core/model/move";
+import { PASS, moveKey } from "../core/model/move";
 import type { EngineResponse } from "./engine-types";
 
 const coord = new CoordMapper(15);
@@ -56,6 +56,22 @@ describe("직렬화", () => {
         coord,
       ),
     ).toEqual(["BOARD", "7,7,1", "6,8,2", "DONE"]);
+  });
+
+  it("PASS 는 뒤집힌 좌표계에서도 -1,-1 이다 — 봇의 «못 본 판»이 차례를 맞추는 줄", () => {
+    const flipped = new CoordMapper(15, true);
+    expect(
+      serialize(
+        {
+          kind: "yxboard",
+          stones: [
+            { move: { x: 7, y: 7 }, own: false },
+            { move: PASS, own: false },
+          ],
+        },
+        flipped,
+      ),
+    ).toEqual(["YXBOARD", "7,7,2", "-1,-1,2", "DONE"]);
   });
 
   it("YXBOARD 는 같은 모양이되 착수가 아니다", () => {

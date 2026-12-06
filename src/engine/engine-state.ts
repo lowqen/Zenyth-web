@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { positionKey, type Move } from "../core/model/move";
+import { DEFAULT_SIZE, positionKey, type Move } from "../core/model/move";
 import {
   BootAbortedError,
   EngineClient,
@@ -173,6 +173,17 @@ interface EngineState {
     opts: { totalMs: number; nbest: number; info?: readonly EngineCommand[]; defend?: boolean },
     onSnapshot?: (s: AnalysisSnapshot) => void,
   ) => Promise<AnalysisSnapshot | null>;
+  /**
+   * 봇의 후보 읽기(docs/봇-대국-설계.md §3.1 의 2) — 1 스레드 · 노드 상한 · 해시 비움 · 사용자 엔진 설정과
+   * 무관한 고정값(`botEngineInfo`). 설정은 다음 분석 · 착수가 사용자 값으로 되돌린다. 리뷰 · 증명이 엔진을
+   * 잡고 있거나 엔진을 내리면 `null`. 스냅샷은 화면 분석 표시로 흘리지 않는다.
+   */
+  botSearch: (
+    stones: readonly Placement[],
+    opts: { nodes: number; nbest: number },
+  ) => Promise<AnalysisSnapshot | null>;
+  /** 흑 차례 국면의 금수(봇이 흑일 때). */
+  botForbidden: (stones: readonly Placement[]) => Promise<readonly Move[]>;
   stop: () => void;
   terminate: () => void;
   clearConsole: () => void;
@@ -381,6 +392,19 @@ export function tidy(message: string): string {
   return text.replace(/^(Uncaught\s+)?Error:\s*/, "").trim();
 }
 
+/**
+ * 봇 질의에만 얹는 엔진 설정. 봇의 세기가 사용자 설정(스타일 · 깊이 · VCT 스레드)을 따라 흔들리면
+ * 아레나에서 잰 레이팅이 거짓말이 된다 — 그래서 모두 기본값으로 묶고 노드만 봇이 정한다.
+ */
+export function botEngineInfo(nodes: number, size: number = DEFAULT_SIZE): EngineCommand[] {
+  return [
+    { kind: "info", key: "max_node", value: Math.max(1, Math.round(nodes)) },
+    { kind: "info", key: "max_depth", value: size * size },
+    { kind: "info", key: "caution_factor", value: 3 },
+    { kind: "info", key: "vcthread", value: 0 },
+  ];
+}
+
 /** 같은 키는 뒤의 것이 이긴다 — 대국 레벨이 설정의 `max_node` 를 덮는다. */
 function overlay(base: readonly EngineCommand[], over: readonly EngineCommand[]) {
   const keys = new Set(over.flatMap((c) => (c.kind === "info" ? [c.key] : [])));
@@ -395,14 +419,18 @@ export const useEngineStore = create<EngineState>((set, get) => {
    * `over` 는 이번 탐색에만 얹는 값(대국 레벨). 없으면 설정값 그대로라, 앞 착수가 덮어 둔
    * 값이 있으면 이 자리에서 되돌아간다.
    */
-  const flushConfig = (c: EngineClient, over: readonly EngineCommand[] = []) => {
+  const flushConfig = (
+    c: EngineClient,
+    over: readonly EngineCommand[] = [],
+    threadsWanted?: number,
+  ) => {
     // 스레드 수는 **엔진이 놀 때만** 바뀐다 — 이 함수는 기동 직후·탐색 직전·대기 중
     // 설정 변경에서만 불린다. 탐색 중에 스레드 풀을 다시 세우면 엔진이 도는 스레드를
     // 허무는 셈이다(워커도 탐색 중에는 YXSTOP 말고 아무것도 보내지 않는다).
     const e = get().engine;
     const { command, threads } = threadCommand(
       e.threaded,
-      config.threads,
+      threadsWanted ?? config.threads,
       threadCap(c.capabilities.hardwareConcurrency, e.maxThreads),
     );
     const fresh = [...overlay(config.info, over), command].filter(
@@ -719,6 +747,30 @@ export const useEngineStore = create<EngineState>((set, get) => {
             : { nbest: opts.nbest, defend: opts.defend ?? false },
         );
       });
+    },
+
+    botSearch: async (stones, opts) => {
+      if (get().owner) return null;
+      const c = ensure();
+      set({ error: null });
+      try {
+        if (c.currentStatus === "idle" || c.currentStatus === "error") await boot(c);
+        else if (c.currentStatus === "starting") await c.whenReady();
+      } catch (e) {
+        bootFailed(c, e);
+        return null;
+      }
+      if (client !== c || get().owner) return null;
+      set({ analyzing: false });
+      // 스레드 1 — 바뀔 때만 나간다(대국 중 봇 질의끼리는 그대로). 다음 분석이 사용자 값으로 되돌린다.
+      flushConfig(c, botEngineInfo(opts.nodes, c.size), 1);
+      return c.botSearch(stones, { nbest: opts.nbest });
+    },
+
+    botForbidden: async (stones) => {
+      const c = client;
+      if (!c || c.currentStatus === "idle" || c.currentStatus === "error") return [];
+      return c.botForbidden(stones);
     },
 
     stop: () => {

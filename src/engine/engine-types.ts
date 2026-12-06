@@ -334,6 +334,11 @@ export type ToWorker =
        * 보낸다(main.c:2742). `matchMs` 가 0 이면 엔진이 보지 않는다.
        */
       matchLeftMs?: number;
+      /**
+       * 좌표를 `bestMove` 로 올리지 않는다 — 봇의 수 고르기 질의(docs/봇-대국-설계.md §3.1). 그 좌표는
+       * 엔진의 착수가 아니라 후보 읽기의 끝이라, 올리면 대국이 엔진의 수로 받아 둔다. 답은 스냅샷이다.
+       */
+      quiet?: boolean;
       /** 요청 번호. `searchDone` 이 그대로 돌려준다. */
       id: number;
     }

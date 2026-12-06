@@ -1231,7 +1231,7 @@ async function handle(msg: ToWorker, epoch: number): Promise<void> {
         if (msg.matchLeftMs !== undefined) {
           sendCommand([`INFO time_left ${Math.max(0, Math.round(msg.matchLeftMs))}`]);
         }
-        forwardMoves = true;
+        forwardMoves = !msg.quiet;
         try {
           if (!threaded) {
             sendAll(msg.commands); // 단일 변형: 탐색이 이 호출 안에서 끝나고 좌표가 올라간다
