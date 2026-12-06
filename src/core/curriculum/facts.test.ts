@@ -233,6 +233,19 @@ describe("claims — 사실과 맞대기", () => {
     expect(r.missing).toBe(3);
   });
 
+  it("대시 · 이어 쓴 좌표가 든 해설은 경고, 평가의 빼기표(−)는 아니다", () => {
+    const dash = "해설에 대시나 이어 쓴 좌표가 있습니다. 방향과 모양으로 풀어 쓰세요";
+    const run = (ko: string, en = "Fine") =>
+      factIssues(
+        file(lesson(tree(`${base} j10`, [], { [`${base} j10`]: { comment: { ko, en } } }))),
+        facts({ [base]: { winrate: 0.5 }, [`${base} j10`]: { winrate: 0.5 } }),
+      ).issues.filter((i) => i.text === dash).length;
+    expect(run("f10 — 대각선 셋이에요")).toBe(1);
+    expect(run("f10-g9-h8 대각선 셋이에요")).toBe(1);
+    expect(run("위쪽으로 셋이에요", "a three from g8 - h8")).toBe(1);
+    expect(run("평가표 백 거의 승(−4)이에요", "A play-along line")).toBe(0);
+  });
+
   it("사실이 없으면 빈 결과", () => {
     expect(factIssues(file(lesson(tree(base))), null)).toEqual({
       issues: [],

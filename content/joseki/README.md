@@ -18,7 +18,7 @@ content/joseki/
 pnpm joseki:draft new content/joseki/requests/<id>.json     # 요청 → 원고 뼈대 + 초안(Claude: /joseki-draft)
 pnpm joseki:draft build content/joseki/drafts/<id>.spec.json # 원고 → 초안
 pnpm joseki:draft show content/joseki/drafts/<id>.json      # 마디마다 엔진 사실 한 줄
-pnpm joseki:facts content/joseki/drafts/<id>.json --check   # 사실 모으기(깊이 25 네이티브) + 해설 검사
+pnpm joseki:facts content/joseki/drafts/<id>.json --check   # 사실 모으기(깊이 30 네이티브) + 해설 검사
 pnpm studio                                                 # 스튜디오 ▸ 초안 검토 ▸ 승인
 ```
 

@@ -198,13 +198,13 @@ react-router 7 은 탐색을 `startTransition` 으로 감싸 URL 이 먼저 바�
   `[0]`), 트리에 없는 수 → «정석 밖». 두 번 틀리면 힌트. 점수 = 첫 시도 정답 / 학습자 수. 판정은 순수 함수(`core/curriculum/quiz.ts`).
 - **엔진 사실 · 초안 검토(2026-12-05, [정석-확장-계획](정석-확장-계획.md) P3).** `pnpm joseki:facts` 가 레슨 마디마다 호스트에서
   엔진을 새 프로세스 · 1 스레드 · 깊이 고정으로 돌려 최선 수 · 수읽기 · 흑 승률 · 흑의 금수를, 계산으로 26주형 · 평가표 등급을 적는다
-  (`core/curriculum/facts.ts`, 열쇠는 수순 글). 2026-12-06 부터 기본은 **호스트 네이티브 Rapfi(`../test-yixin/engine.exe`) · 깊이 25** —
+  (`core/curriculum/facts.ts`, 열쇠는 수순 글). 2026-12-06 부터 기본은 **호스트 네이티브 Rapfi(`../test-yixin/engine.exe`) · 깊이 30**(25 에서 올림) —
   WASM 빌드는 시간 제한을 다 꺼도 느렸던 실행에서 트리가 갈렸고(재현 안 됨) 네이티브는 같았다(재현, 6배 빠름). CI 골든만 WASM · 깊이
   14 · 띠([정석-확장-계획](정석-확장-계획.md) §5). `core/curriculum/claims.ts` 가 해설의 형세 주장 · 평가 기호를 사실과 맞대고
   (흑의 금수만 오류, 나머지는 경고), 요청 · 초안(`core/curriculum/draft.ts`)은 `content/joseki/`(gitignore)에만 둔다. 스튜디오
   «초안 검토»는 개발 서버 끝점(`/__studio/drafts`)으로 읽어 배포본에 얹은 차이 · 사실 · 검사를 보이고, 승인은 작업본에 얹는 것까지다.
 - **Claude 초안(2026-12-06, P4).** `.claude/skills/joseki-draft` — 요청 → 원고(`core/curriculum/spec.ts`: 수순 글 + 마디별 해설,
-  `pnpm joseki:draft new|build|show`) → 사실(깊이 25) → 한/영 해설 → `--check` 오류 0 → 초안. 근거는 엔진 사실 · 평가표 · 규칙 ·
+  `pnpm joseki:draft new|build|show`) → 사실(깊이 30) → 한/영 해설(«~요» 말투, 대시 · 이어 쓴 좌표 없이 방향으로) → `--check` 오류 0 → 초안. 근거는 엔진 사실 · 평가표 · 규칙 ·
   관리자 메모뿐(RenjuNet 파생 데이터 금지), 승패 단정은 필승 읽기나 평가표 ±5 가 있을 때만.
 - **하지 않는 것.** 예시 코스는 규칙과 앱 분류기에서 나온 사실만 — 깊은 수순 · 형세 판단 같은 전문 해설은 관리자가 채운다.
 

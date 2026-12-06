@@ -111,6 +111,9 @@ export interface FactCheck {
   missing: number;
 }
 
+/** 대시(—, –, 띄어 쓴 -)와 이어 쓴 좌표(f10-g9-h8). 평가의 빼기표 −(U+2212)는 아니다. */
+const DASHY = /[—–]|\s-\s|\b[a-o](?:1[0-5]|[1-9])-[a-o](?:1[0-5]|[1-9])\b/i;
+
 const GOOD = new Set(["!!", "!"]);
 const BAD = new Set(["?", "??"]);
 
@@ -165,6 +168,19 @@ function lessonIssues(courseId: string, l: Lesson, facts: FactsFile, out: FactCh
           });
       }
     }
+
+    // 글 모양 — 대시와 이어 쓴 좌표(f10-g9-h8)는 학습자가 읽기 어렵다. «위쪽으로 셋»처럼 풀어 쓴다.
+    const both = [
+      textOf(n.comment, "ko"),
+      typeof n.comment === "object" ? (n.comment.en ?? "") : "",
+    ];
+    if (both.some((t) => DASHY.test(t)))
+      out.issues.push({
+        level: "warn",
+        text: msg("해설에 대시나 이어 쓴 좌표가 있습니다. 방향과 모양으로 풀어 쓰세요"),
+        ...at,
+        path,
+      });
 
     // 해설 글의 형세 주장
     if (f) {

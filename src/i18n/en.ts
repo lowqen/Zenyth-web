@@ -1841,6 +1841,8 @@ export const EN: Readonly<Record<string, string>> = {
     "The note says «{c}» but the engine gives Black a {p}% win rate",
   "해설은 «{c}» 이지만 평가표는 «{g}» 입니다":
     "The note says «{c}» but the evaluation table says «{g}»",
+  "해설에 대시나 이어 쓴 좌표가 있습니다. 방향과 모양으로 풀어 쓰세요":
+    "The note has a dash or chained coordinates. Describe the direction and shape in words",
   "초안 검토": "Draft review",
   "대기 {n}": "{n} waiting",
   "대기 없음": "None waiting",
