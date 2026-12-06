@@ -5,23 +5,30 @@
  *
  *   pnpm joseki:facts                                   # 배포본 → content/joseki/facts/curriculum.facts.json
  *   pnpm joseki:facts content/joseki/drafts/d4-1.json   # 초안 → 옆에 d4-1.facts.json
- *   pnpm joseki:facts <파일> --lesson a,b --depth 14 --jobs 4 --check
+ *   pnpm joseki:facts <파일> --lesson a,b --depth 26 --jobs 2 --check
  *   pnpm joseki:facts --golden [--engine-dir dist/engine] # 골든 국면(scripts/fixtures/joseki-facts-golden.json) 대조
  *
- * 엔진: 기본은 저장소의 WASM 엔진을 Node 에서(`bench/sprt/wasm-pbrain.mjs` — `public/engine/rapfi.data` 가
- * 매니페스트와 같아야 한다. 다르면 `gh release download <engine-manifest 의 tag> -p rapfi.data -D public/engine`).
- * `--engine "<명령> <인자…>"` 로 네이티브 pbrain 을 줄 수도 있다(엔진 이름이 사실 파일에 남아 캐시가 갈린다).
+ * 엔진(제작 · 기본): **호스트 네이티브 Rapfi** — 워크스페이스의 `../test-yixin/engine.exe`(`--native-exe <exe>` 로 다른 것, 골든에서 쓰려면 `--native`).
+ * 그 폴더의 config.toml 을 이 스크립트용으로 고쳐(좌표 X_flipY · 1 스레드 · DB 끔) `content/joseki/.engine/` 에 두고
+ * 거기를 cwd 로 띄운다 — 운영 DB(`rapfi.db`)에는 닿지 않는다. 없으면 저장소의 WASM 엔진으로 물러난다(경고).
+ * `--wasm` 은 WASM 을 고르고(`bench/sprt/wasm-pbrain.mjs` — `public/engine/rapfi.data` 가 매니페스트와 같아야 한다),
+ * `--engine "<명령> <인자…>"` 는 아무 pbrain 이나. 엔진 이름(네이티브는 exe · 설정의 해시)이 사실 파일에 남아 캐시가 갈린다.
  *
- * 국면마다 **새 프로세스** · 1 스레드 · **깊이 고정**(기본 18) · 시간 무제한이고, 끝난 반복의 값만 쓴다. 그래도 이
- * 엔진 빌드는 실행마다 트리가 조금씩 갈린다(값을 바이트로 못 박지 못한다 — 골든은 띠로 본다). 깊이 16 아래에서는 같은
- * 국면의 평가가 수백씩 흔들렸고(화월 5수 깊이 12: +136 · −105), 깊이 18 에서 −259 ~ −275 로 모였다. 노드 제한은
- * 반복 중간에 끊겨 더 흔들렸다(50만 노드: −25 ~ −437). 국면이 `--timeout`(초)을 넘기면 멈추고 끝난 마지막 깊이를
- * 적는다(`depth` 가 그만큼 얕다). 2코어 PC 에서 깊이 18 은 국면당 10초 남짓.
+ * 국면마다 **새 프로세스** · 1 스레드 · **깊이 고정**(기본 25) · 시간 무제한이고, 끝난 반복의 값만 쓴다.
+ * - 네이티브는 **재현된다**: 같은 국면을 CPU 를 다투게 동시에 12번 풀어도 노드 수 · 평가가 같았다. 2코어 PC(N4500)에서
+ *   13만 NPS, 깊이 25 는 국면당 1~4분.
+ * - WASM 은 재현되지 않는다: 시간 제한을 다 끈 채로도(Rapfi 의 시간 검사는 꺼져 있다 — `isAnalysisMode`) 같은 국면의
+ *   트리가 실행이 느렸던 판에서 깊이 5(노드 400개)부터 갈렸다 — CPU 를 다투면 12번에 결과 6가지. 탐색 코드에 시간이
+ *   닿는 곳은 없고 출력 글(시간 · 속도)뿐이라 원인을 엔진 밖에서 못 박지 못했다. 속도도 네이티브의 1/4~1/6 이라
+ *   깊이 25 는 국면당 10분을 넘는다. CI 골든만 WASM(깊이 14, 띠로 본다)이다.
+ * 국면이 `--timeout`(초, 기본 1800)을 넘기면 멈추고 끝난 마지막 깊이를 적는다. 요청 깊이에 못 미친 사실(필승 읽기는
+ * 빼고)은 «얕음»으로 세고 캐시로 쓰지 않는다 — 다음 실행이 다시 푼다.
  *
- * 사실 파일은 캐시다 — 같은 엔진 · 깊이로 이미 푼 수순은 다시 풀지 않는다. 산출물은 `content/joseki/` 아래(gitignore).
+ * 사실 파일은 캐시다 — 같은 엔진 · 깊이로 이미 푼 수순은 다시 풀지 않는다(`content/joseki/` 의 다른 사실 파일까지 본다). 산출물은 `content/joseki/` 아래(gitignore).
  */
 import { cpus } from "node:os";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Engine } from "../bench/sprt/engine.mjs";
@@ -58,7 +65,9 @@ const flag = (k: string) => argv.includes(`--${k}`);
 const positional = argv.filter(
   (a, i) =>
     !a.startsWith("--") &&
-    !argv[i - 1]?.match(/^--(lesson|depth|jobs|timeout|out|engine|engine-dir|from-ply)$/),
+    !argv[i - 1]?.match(
+      /^--(lesson|depth|jobs|timeout|out|engine|engine-dir|from-ply|native-exe)$/,
+    ),
 );
 
 /** WASM 엔진 폴더 — 기본은 저장소의 `public/engine`, CI 는 릴리스를 받은 `dist/engine`. */
@@ -79,14 +88,16 @@ interface EngineCmd {
   cmd: string;
   args: string[];
   name: string;
+  /** 엔진 프로세스의 작업 폴더(네이티브는 이 스크립트용 설정이 있는 곳). */
+  cwd: string;
 }
 
-function engineCmd(): EngineCmd {
-  const custom = opt("engine");
-  if (custom) {
-    const [cmd, ...args] = custom.trim().split(/\s+/);
-    return { cmd: cmd!, args, name: `custom:${basename(cmd!)}` };
-  }
+/** 워크스페이스의 네이티브 Rapfi(YixinBoard 폴더 — 저장소 밖, 상대 경로). */
+const NATIVE_DEFAULT = join(ROOT, "../test-yixin/engine.exe");
+const NATIVE_HOME = join(ROOT, "content/joseki/.engine");
+const sha = (b: string | Buffer) => createHash("sha256").update(b).digest("hex").slice(0, 10);
+
+function wasmCmd(): EngineCmd {
   const manifest = JSON.parse(
     readFileSync(join(ROOT, "src/engine/engine-manifest.json"), "utf8"),
   ) as {
@@ -102,12 +113,63 @@ function engineCmd(): EngineCmd {
       "single-simd128",
     ],
     name: `wasm:${manifest.tag}:single-simd128`,
+    cwd: ROOT,
   };
+}
+
+/**
+ * 네이티브 엔진 — 그 폴더의 config.toml 을 사실 모으기용으로 고쳐 `content/joseki/.engine/config.toml` 에 쓴다.
+ * 엔진은 cwd 의 config.toml 을 먼저 읽고, 가중치는 못 찾으면 exe 폴더에서 찾는다(Rapfi `getModelFullPath`).
+ */
+function nativeCmd(exe: string): EngineCmd {
+  const src = join(dirname(exe), "config.toml");
+  if (!existsSync(src))
+    throw new Error(`${src} 가 없습니다 — 네이티브 엔진 옆에 config.toml 이 있어야 합니다`);
+  const set = (text: string, key: string, value: string) => {
+    const re = new RegExp(`^(\\s*${key}\\s*=).*$`, "m");
+    if (!re.test(text)) throw new Error(`${src}: ${key} 줄이 없습니다`);
+    return text.replace(re, `$1 ${value}`);
+  };
+  let cfg = readFileSync(src, "utf8");
+  cfg = set(cfg, "coord_conversion_mode", '"X_flipY"'); // CoordMapper(15, false) · WASM 설정과 같은 좌표
+  cfg = set(cfg, "default_thread_num", "1");
+  cfg = set(cfg, "default_tt_size_kb", "131072");
+  cfg = set(cfg, "enable_by_default", "false"); // [database] — 운영 DB 를 열지 않는다
+  cfg = set(cfg, "reload_config_each_move", "false");
+  mkdirSync(NATIVE_HOME, { recursive: true });
+  writeFileSync(join(NATIVE_HOME, "config.toml"), cfg);
+  return {
+    cmd: exe,
+    args: [],
+    name: `native:${sha(readFileSync(exe))}:${sha(cfg)}`,
+    cwd: NATIVE_HOME,
+  };
+}
+
+/** 엔진 고르기 — `--engine` > `--wasm` > `--native` · `--native-exe` > (골든은 WASM, 제작은 네이티브가 있으면 네이티브). */
+function engineCmd(golden: boolean): EngineCmd {
+  const custom = opt("engine");
+  if (custom) {
+    const [cmd, ...args] = custom.trim().split(/\s+/);
+    return { cmd: cmd!, args, name: `custom:${basename(cmd!)}`, cwd: ROOT };
+  }
+  if (flag("wasm")) return wasmCmd();
+  const given = opt("native-exe");
+  if (flag("native") || given || !golden) {
+    const exe = resolve(given ?? NATIVE_DEFAULT);
+    if (existsSync(exe)) return nativeCmd(exe);
+    if (flag("native") || given) throw new Error(`네이티브 엔진이 없습니다: ${exe}`);
+    console.warn(
+      `  ! 네이티브 엔진(${relative(ROOT, exe)})이 없어 WASM 으로 돈다 — 깊이 25 는 국면당 10분 넘게 걸리고 실행마다 값이 조금씩 다르다`,
+    );
+  }
+  return wasmCmd();
 }
 
 /** WASM 엔진 파일(글루 · 가중치)이 있나 — CI 는 릴리스가 없으면 골든을 건너뛴다(엔진 스모크와 같다). */
 const hasWasmEngine = () =>
   !!opt("engine") ||
+  e.name.startsWith("native:") ||
   (existsSync(join(ENGINE_DIR, "rapfi-single-simd128.js")) &&
     existsSync(join(ENGINE_DIR, "rapfi.data")));
 
@@ -118,7 +180,7 @@ async function spawnEngine(e: EngineCmd): Promise<Engine> {
     name: e.name,
     cmd: e.cmd,
     args: e.args,
-    cwd: ROOT,
+    cwd: e.cwd,
     startTimeoutMs: 120_000,
     log: (l) => {
       if (/ERROR Failed to load/i.test(l)) errors.push(l);
@@ -255,15 +317,16 @@ async function solveAll(
   cfg: FactsEngine,
   jobs: number,
   timeoutMs: number,
-  onDone: (key: string, f: PositionFacts, n: number) => void,
+  onDone: (key: string, f: PositionFacts, n: number, ms: number) => void,
 ): Promise<void> {
   let next = 0;
   let n = 0;
   const worker = async () => {
     while (next < list.length) {
       const p = list[next++]!;
+      const t = Date.now();
       const f = await factsFor(e, p.moves, cfg, timeoutMs);
-      onDone(p.key, f, ++n);
+      onDone(p.key, f, ++n, Date.now() - t);
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, jobs) }, worker));
@@ -314,11 +377,39 @@ function readInput(path: string): Input {
 
 // ── 실행 ─────────────────────────────────────────────────────────────
 
-const depth = Number(opt("depth", "18"));
+/**
+ * 다른 사실 파일(`content/joseki/facts/` · `drafts/`)에서 같은 엔진 · 깊이로 이미 푼 국면 — 같은 주형의 앞 수순
+ * (3 · 4 · 5수)은 초안마다 겹치고 깊이 25 에서 가장 오래 걸리므로 한 번만 푼다.
+ */
+function sharedCache(cfg: FactsEngine, out: string): Map<string, PositionFacts> {
+  const found = new Map<string, PositionFacts>();
+  for (const dir of ["content/joseki/facts", "content/joseki/drafts"].map((d) => join(ROOT, d))) {
+    if (!existsSync(dir)) continue;
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (!name.endsWith(".facts.json") || resolve(path) === resolve(out)) continue;
+      try {
+        const f = cleanFacts(JSON.parse(readFileSync(path, "utf8")));
+        if (!f || !sameEngine(f.engine, cfg)) continue;
+        for (const [k, v] of Object.entries(f.positions))
+          if (!v.error && !shallow(v, cfg.depth)) found.set(k, v);
+      } catch {
+        // 읽을 수 없는 파일은 캐시로 쓰지 않는다.
+      }
+    }
+  }
+  return found;
+}
+
+/** 요청 깊이에 못 미쳤나 — 필승 읽기는 그 앞에서 끝나도 온전하다. */
+const shallow = (f: PositionFacts, depth: number) =>
+  f.depth !== undefined && f.depth < depth && !(f.score && "mate" in f.score);
+
+const depth = Number(opt("depth", "25"));
 const fromPly = Number(opt("from-ply", "3"));
 const jobs = Number(opt("jobs", String(Math.max(1, Math.min(4, cpus().length)))));
-const timeoutMs = Number(opt("timeout", "180")) * 1000;
-const e = engineCmd();
+const timeoutMs = Number(opt("timeout", "1800")) * 1000;
+const e = engineCmd(flag("golden"));
 
 async function main(): Promise<number> {
   const path = resolve(positional[0] ?? join(ROOT, "public/joseki/curriculum.json"));
@@ -333,11 +424,12 @@ async function main(): Promise<number> {
     .flatMap((c) => c.lessons)
     .filter((l) => input.lessons.has(l.id));
   const all = positionsOf(lessons);
+  const shared = sharedCache(cfg, input.out);
   const positions: Record<string, PositionFacts> = {};
   const todo: typeof all = [];
   for (const p of all) {
-    const old = prev?.positions[p.key];
-    if (old && !old.error) positions[p.key] = old;
+    const old = prev?.positions[p.key] ?? shared.get(p.key);
+    if (old && !old.error && !shallow(old, depth)) positions[p.key] = old;
     else todo.push(p);
   }
   console.log(
@@ -358,18 +450,28 @@ async function main(): Promise<number> {
     return file;
   };
   let failed = 0;
-  await solveAll(e, todo, cfg, jobs, timeoutMs, (key, f, n) => {
+  let thin = 0;
+  const times: number[] = [];
+  await solveAll(e, todo, cfg, jobs, timeoutMs, (key, f, n, ms) => {
     positions[key] = f;
     if (f.error) failed++;
+    else if (shallow(f, depth)) thin++;
+    if (f.depth !== undefined) times.push(ms);
     if (n % 10 === 0 || n === todo.length) {
       console.log(`  ${n}/${todo.length} · ${Math.round((Date.now() - t0) / 1000)}s`);
       write();
     }
   });
   const facts = write();
+  const sec = (ms: number) => (ms / 1000).toFixed(1);
+  const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
   console.log(
-    `사실 ${Object.keys(positions).length}국면 → ${relative(ROOT, input.out)}${failed ? ` · 실패 ${failed}` : ""}`,
+    `사실 ${Object.keys(positions).length}국면 → ${relative(ROOT, input.out).replace(/\\/g, "/")}${failed ? ` · 실패 ${failed}` : ""}${thin ? ` · 얕음 ${thin}(깊이 ${depth} 전에 --timeout — 다음 실행이 다시 푼다)` : ""}`,
   );
+  if (times.length)
+    console.log(
+      `  엔진 ${times.length}국면 · 국면당 평균 ${sec(avg)}s · 최대 ${sec(Math.max(...times))}s(동시 ${jobs})`,
+    );
 
   if (!flag("check")) return failed ? 1 : 0;
   const r = factIssues(input.file, facts, input.lessons);
@@ -459,12 +561,16 @@ async function golden(): Promise<number> {
   const list = g.positions.map((p) => ({ key: p.moves, moves: parseKey(p.moves)! }));
   const got = new Map<string, PositionFacts>();
   const t0 = Date.now();
-  await solveAll(e, list, cfg, jobs, timeoutMs, (k, f) => got.set(k, f));
+  const ms = new Map<string, number>();
+  await solveAll(e, list, cfg, jobs, timeoutMs, (k, f, _n, t) => {
+    got.set(k, f);
+    ms.set(k, t);
+  });
   let bad = 0;
   for (const p of g.positions) {
     const f = got.get(p.moves)!;
     const problems = goldenProblems(f, p.expect);
-    const seen = `${f.best ?? "-"} ${scoreText(f.score)} 흑 ${f.winrate ?? "-"} 깊이 ${f.depth ?? "-"}`;
+    const seen = `${f.best ?? "-"} ${scoreText(f.score)} 흑 ${f.winrate ?? "-"} 깊이 ${f.depth ?? "-"} · ${((ms.get(p.moves) ?? 0) / 1000).toFixed(1)}s`;
     if (problems.length === 0) console.log(`  ✓ ${p.name} (${seen})`);
     else {
       bad++;
@@ -473,7 +579,7 @@ async function golden(): Promise<number> {
     }
   }
   console.log(
-    `골든 ${g.positions.length - bad}/${g.positions.length} 일치 · 깊이 ${cfg.depth} · ${Math.round((Date.now() - t0) / 1000)}s`,
+    `골든 ${g.positions.length - bad}/${g.positions.length} 일치 · 깊이 ${cfg.depth} · ${e.name} · ${Math.round((Date.now() - t0) / 1000)}s`,
   );
   return bad ? 1 : 0;
 }

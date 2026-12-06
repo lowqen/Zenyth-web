@@ -80,3 +80,5 @@ pnpm-debug.log*
 /content/joseki/requests/
 /content/joseki/drafts/
 /content/joseki/facts/
+# joseki:facts 가 네이티브 엔진용으로 고쳐 쓰는 config.toml
+/content/joseki/.engine/

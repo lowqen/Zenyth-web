@@ -7,13 +7,18 @@
 ```
 content/joseki/
   requests/<id>.json         요청 — «이런 레슨을 만들어 달라»(zenyth-joseki-request)
+  drafts/<id>.spec.json      원고 — 수순 글 + 마디별 해설(zenyth-joseki-spec, joseki-draft 스킬이 쓴다)
   drafts/<id>.json           초안 — 배포본에 얹을 코스 · 레슨(zenyth-joseki-draft)
   drafts/<id>.facts.json     초안의 엔진 사실(pnpm joseki:facts 가 쓴다)
   facts/curriculum.facts.json  배포본의 엔진 사실(pnpm joseki:facts 를 인자 없이)
+  .engine/config.toml        네이티브 엔진용으로 고쳐 쓴 설정(joseki:facts 가 만든다)
 ```
 
 ```bash
-pnpm joseki:facts content/joseki/drafts/<id>.json --check   # 사실 모으기 + 해설 검사
+pnpm joseki:draft new content/joseki/requests/<id>.json     # 요청 → 원고 뼈대 + 초안(Claude: /joseki-draft)
+pnpm joseki:draft build content/joseki/drafts/<id>.spec.json # 원고 → 초안
+pnpm joseki:draft show content/joseki/drafts/<id>.json      # 마디마다 엔진 사실 한 줄
+pnpm joseki:facts content/joseki/drafts/<id>.json --check   # 사실 모으기(깊이 25 네이티브) + 해설 검사
 pnpm studio                                                 # 스튜디오 ▸ 초안 검토 ▸ 승인
 ```
 
