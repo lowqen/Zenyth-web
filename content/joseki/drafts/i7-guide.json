@@ -1,0 +1,184 @@
+{
+  "format": "zenyth-joseki-draft",
+  "schema": 1,
+  "id": "i7-guide",
+  "title": "포월 초보 가이드, 따라 두기 (초안)",
+  "created": "2026-12-06",
+  "status": "draft",
+  "courses": [
+    {
+      "id": "i7-guide",
+      "title": {
+        "ko": "포월 초보 가이드",
+        "en": "Hogetsu, a beginner's guide"
+      },
+      "level": "beginner",
+      "summary": {
+        "ko": "간접주형 포월(I7)을 처음 두는 분을 위한 따라 두기예요. 대각선 셋, 띈 삼 같은 기본 모양과 흑에게만 금수가 있다는 규칙을 짧게 익혀요.",
+        "en": "A play-along for players new to the indirect opening Hogetsu (I7). Learn basic shapes such as the diagonal three and the split three, and the rule that only Black has forbidden moves."
+      },
+      "lessons": [
+        {
+          "id": "i7-guide-1",
+          "title": {
+            "ko": "포월 따라 두기",
+            "en": "Play along: Hogetsu"
+          },
+          "summary": {
+            "ko": "흑 5수 f10으로 대각선 셋, 9수 j8로 띈 삼을 만들어요. 엔진은 처음부터 흑이 이기는 수순을 읽어요.",
+            "en": "Black's fifth move f10 makes a diagonal three, and move 9 (j8) makes a split three. The engine reads a winning line for Black from the start."
+          },
+          "quiz": {
+            "side": "black"
+          },
+          "root": {
+            "move": null,
+            "comment": {
+              "ko": "**목표**\n포월(I7)의 첫 아홉 수를 따라 두면서, 흑이 셋을 만들어 백을 바쁘게 하는 흐름을 익혀요.\n\n**규칙 포인트**\n렌주에서는 **흑에게만 금수**가 있어요. 삼삼, 사사, 장목(여섯 개 이상)은 흑이 둘 수 없어요. 이 레슨의 수순에는 아직 흑의 금수 자리가 없어요.\n\n**따라 두기**\n흑 차례마다 다음 수를 맞혀 보세요. 백의 수는 저절로 놓여요.\n\n**확인**\n흑 5수 f10은 h8에서 왼쪽 위로 이어지는 대각선 셋이에요. 9수 j8은 가로로 한 칸 띄운 띈 삼이에요. 셋이 생길 때마다 백은 막아야 해요.",
+              "en": "**Goal**\nPlay along the first nine moves of Hogetsu (I7) and learn how Black keeps White busy by making threes.\n\n**Rule points**\nIn renju **only Black has forbidden moves**: Black may not make a double three, a double four or an overline (six or more). This lesson's line has no forbidden point for Black yet.\n\n**Play along**\nOn each Black turn, guess the next move. White's moves are played for you.\n\n**Check**\nBlack's fifth move f10 makes a diagonal three running up and to the left from h8. Move 9 (j8) makes a split three along the row, with one gap. Each time a three appears, White has to block it."
+            },
+            "children": [
+              {
+                "move": {
+                  "x": 7,
+                  "y": 7
+                },
+                "comment": "",
+                "children": [
+                  {
+                    "move": {
+                      "x": 8,
+                      "y": 6
+                    },
+                    "comment": {
+                      "ko": "백 2수가 h8의 대각선 옆(i9)에 놓이면 **간접주형**이에요.",
+                      "en": "When White's second move sits diagonally next to h8 (i9), it is an **indirect opening**."
+                    },
+                    "children": [
+                      {
+                        "move": {
+                          "x": 6,
+                          "y": 6
+                        },
+                        "comment": {
+                          "ko": "**포월(I7)**이에요. 엔진은 여기서부터 흑이 이기는 수순을 읽어요.",
+                          "en": "This is **Hogetsu (I7)**. The engine reads a winning line for Black from here."
+                        },
+                        "children": [
+                          {
+                            "move": {
+                              "x": 7,
+                              "y": 5
+                            },
+                            "comment": {
+                              "ko": "백 4수 h10이에요. 흑 차례예요. 셋을 만들 수 있는 자리를 찾아보세요.",
+                              "en": "White's fourth move h10. Black to play: look for a point that makes a three."
+                            },
+                            "children": [
+                              {
+                                "move": {
+                                  "x": 5,
+                                  "y": 5
+                                },
+                                "comment": {
+                                  "ko": "f10으로 h8, g9와 함께 왼쪽 위로 **대각선 셋**을 만들어요. 평가표는 **흑승**(+5)이고, 엔진도 흑이 이기는 수순을 읽어요.",
+                                  "en": "f10 joins h8 and g9 in a **diagonal three** running up and to the left. The table lists a **Black win** (+5), and the engine reads a forced win."
+                                },
+                                "children": [
+                                  {
+                                    "move": {
+                                      "x": 4,
+                                      "y": 4
+                                    },
+                                    "comment": {
+                                      "ko": "백은 대각선 왼쪽 위 끝(e11)을 막아요.",
+                                      "en": "White blocks the upper left end of the diagonal (e11)."
+                                    },
+                                    "children": [
+                                      {
+                                        "move": {
+                                          "x": 6,
+                                          "y": 7
+                                        },
+                                        "comment": {
+                                          "ko": "g8은 g9 바로 아래, h8 바로 왼쪽이에요. 세로와 가로로 동시에 이어져요(엔진 최선).",
+                                          "en": "g8 sits right below g9 and right next to h8, so it connects both vertically and horizontally (the engine's best)."
+                                        },
+                                        "children": [
+                                          {
+                                            "move": {
+                                              "x": 6,
+                                              "y": 4
+                                            },
+                                            "comment": {
+                                              "ko": "백은 g11로 세로줄 위쪽을 미리 막아요(엔진 최선).",
+                                              "en": "White blocks the top of the vertical line in advance with g11 (the engine's best)."
+                                            },
+                                            "children": [
+                                              {
+                                                "move": {
+                                                  "x": 9,
+                                                  "y": 7
+                                                },
+                                                "comment": {
+                                                  "ko": "j8로 가로줄 g8, h8에 한 칸 띄워 붙여 **띈 삼**을 만들어요. 가운데 i8이 비어 있어도 셋이에요. 백은 i8로 막는 것이 엔진 최선이에요.",
+                                                  "en": "j8 joins the row with g8 and h8, leaving one gap, to make a **split three**. It is a three even with i8 empty. White's best block is i8."
+                                                },
+                                                "children": []
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ],
+                                "mark": "!"
+                              },
+                              {
+                                "move": {
+                                  "x": 8,
+                                  "y": 5
+                                },
+                                "comment": {
+                                  "ko": "i10도 평가표는 **흑승**(+5)이지만, 엔진은 흑 승률을 f10보다 낮게 봐요. 모양을 넓히는 수지만 셋을 만들지는 않아요.",
+                                  "en": "The table also lists i10 as a **Black win** (+5), but the engine rates it below f10. It widens the shape but does not make a three."
+                                },
+                                "children": [
+                                  {
+                                    "move": {
+                                      "x": 6,
+                                      "y": 7
+                                    },
+                                    "comment": {
+                                      "ko": "백 g8이에요(엔진 최선). 흑이 매우 유리한 채로 이어져요.",
+                                      "en": "White g8 (the engine's best). Black stays clearly better."
+                                    },
+                                    "children": []
+                                  }
+                                ],
+                                "mark": "!?"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "kind": "guide",
+      "openings": [
+        "I7"
+      ],
+      "side": "black"
+    }
+  ],
+  "author": "claude",
+  "request": "i7-guide",
+  "note": "근거는 네이티브 Rapfi(깊이 30) 사실과 흑 5수 평가표예요. 엔진은 포월 3수부터 흑 필승 읽기(+M44)를 내요. 요청 메모의 5수 i10은 평가표 +5지만 엔진 흑 승률이 79%로 f10(+M24)보다 21%p 낮아서, 주 변화는 f10으로 두고 i10은 «!?» 갈래로 남겼어요. 손실 기준으로는 «?!» 띠라서, 이 부분은 판단해 주세요. 이 수순에는 흑의 금수 자리가 없어서 금수는 규칙 설명으로만 썼어요."
+}

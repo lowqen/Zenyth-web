@@ -1,0 +1,12 @@
+{
+  "format": "zenyth-joseki-request",
+  "schema": 1,
+  "id": "i7-guide",
+  "kind": "guide",
+  "opening": "I7",
+  "level": "beginner",
+  "side": "black",
+  "moves": "h8 i9 g9 h10 i10",
+  "notes": "간접주형 포월을 처음 두는 사람용. 흑이 5수 i10 으로 모양을 넓히는 생각과, 흑만 금수가 있다는 점을 짧게 보여 주기.",
+  "created": "2026-12-06"
+}

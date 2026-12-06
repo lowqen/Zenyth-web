@@ -1,0 +1,300 @@
+{
+ "format": "zenyth-joseki-facts",
+ "schema": 1,
+ "created": "2026-12-06T04:26:28.592Z",
+ "engine": {
+  "name": "native:dc98082d74:1969dcc865",
+  "depth": 30,
+  "fromPly": 3
+ },
+ "positions": {
+  "": {
+   "ply": 0,
+   "toMove": "black",
+   "forbidden": []
+  },
+  "h8": {
+   "ply": 1,
+   "toMove": "white",
+   "forbidden": []
+  },
+  "h8 h9": {
+   "ply": 2,
+   "toMove": "black",
+   "forbidden": []
+  },
+  "h8 h9 g9 g8": {
+   "ply": 4,
+   "toMove": "black",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "i10",
+   "pv": [
+    "i10",
+    "i9",
+    "j9",
+    "j10",
+    "i7",
+    "j6",
+    "f8",
+    "f7"
+   ],
+   "score": {
+    "mate": 51
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 g8 g7": {
+   "ply": 5,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "D4",
+   "grade": 5,
+   "best": "i7",
+   "pv": [
+    "i7",
+    "f7",
+    "e7",
+    "f10",
+    "i9",
+    "e9",
+    "i8",
+    "i10"
+   ],
+   "score": {
+    "mate": 50
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9": {
+   "ply": 3,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "f8",
+   "pv": [
+    "f8",
+    "f10",
+    "e11",
+    "i10",
+    "i9",
+    "g10",
+    "h10",
+    "g11"
+   ],
+   "score": {
+    "mate": 48
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 g8 g7 f7": {
+   "ply": 6,
+   "toMove": "black",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "i10",
+   "pv": [
+    "i10",
+    "i9",
+    "f10",
+    "e11",
+    "j9",
+    "h11",
+    "j8",
+    "j10"
+   ],
+   "score": {
+    "mate": 51
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 g8 g7 f7 i10": {
+   "ply": 7,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "i9",
+   "pv": [
+    "i9",
+    "f10",
+    "e11",
+    "j9",
+    "j10",
+    "k8",
+    "l7",
+    "k10"
+   ],
+   "score": {
+    "mate": 34
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 g8 g7 f7 i10 i9 f10": {
+   "ply": 9,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "e11",
+   "pv": [
+    "e11",
+    "j8",
+    "i7",
+    "j10",
+    "i8",
+    "j9",
+    "j11",
+    "i11"
+   ],
+   "score": {
+    "mate": 28
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 g8 g7 f7 i10 i9": {
+   "ply": 8,
+   "toMove": "black",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "f10",
+   "pv": [
+    "f10",
+    "e11",
+    "j9",
+    "j10",
+    "h11",
+    "g12",
+    "h6",
+    "e6"
+   ],
+   "score": {
+    "mate": 47
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 g8 g7 f7 i10 i9 f10 e11 j9": {
+   "ply": 11,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "e6",
+   "pv": [
+    "e6",
+    "d5",
+    "j10",
+    "h11",
+    "g12",
+    "k10",
+    "k9",
+    "i11"
+   ],
+   "score": {
+    "mate": 38
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 g8 g7 f7 h10": {
+   "ply": 7,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "i10",
+   "pv": [
+    "i10"
+   ],
+   "score": {
+    "mate": -3
+   },
+   "winrate": 0,
+   "depth": 30
+  },
+  "h8 h9 g9 g8 g7 f7 h10 i10": {
+   "ply": 8,
+   "toMove": "black",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "e6",
+   "pv": [
+    "e6"
+   ],
+   "score": {
+    "mate": -2
+   },
+   "winrate": 0,
+   "depth": 30
+  },
+  "h8 h9 g9 g8 g7 i10": {
+   "ply": 6,
+   "toMove": "black",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "f7",
+   "pv": [
+    "f7",
+    "h7",
+    "f6",
+    "e5",
+    "e7",
+    "f9",
+    "e10",
+    "i6"
+   ],
+   "score": {
+    "mate": 23
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 g8 g7 f7 i10 i9 f10 e11": {
+   "ply": 10,
+   "toMove": "black",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "j9",
+   "pv": [
+    "j9",
+    "j10",
+    "h6",
+    "j6",
+    "h11",
+    "g12",
+    "k10",
+    "k11"
+   ],
+   "score": {
+    "mate": 33
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 g8 g7 i10 f7": {
+   "ply": 7,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "h7",
+   "pv": [
+    "h7",
+    "f9",
+    "f8",
+    "e8",
+    "j11",
+    "k12",
+    "e7",
+    "f10"
+   ],
+   "score": {
+    "mate": 20
+   },
+   "winrate": 1,
+   "depth": 30
+  }
+ }
+}

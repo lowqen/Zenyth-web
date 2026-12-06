@@ -1,0 +1,12 @@
+{
+  "format": "zenyth-joseki-request",
+  "schema": 1,
+  "id": "d4-winning",
+  "kind": "winning",
+  "opening": "D4",
+  "level": "intermediate",
+  "side": "black",
+  "moves": "h8 h9 g9 g8 g7",
+  "notes": "화월 5수 g7(평가표 흑승). 흑이 이기는 계획과 백의 대표 저항 하나, 흑이 서두르다 놓치는 실수 하나.",
+  "created": "2026-12-06"
+}

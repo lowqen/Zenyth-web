@@ -19,6 +19,9 @@ on:
       - "tools/**"
       - "bench/**"
       - "**/*.md"
+      # 정석 요청 · 초안 · 사실 — 앱이 읽지 않는다(joseki-facts.yml 이 따로 돈다).
+      - "content/joseki/**"
+      - ".github/workflows/joseki-facts.yml"
       # 데스크톱 셸만 바뀐 푸시 — 화면은 그대로다(desktop.yml 이 따로 돈다).
       - "desktop/**"
       - ".github/workflows/desktop.yml"
@@ -32,6 +35,9 @@ on:
       - "tools/**"
       - "bench/**"
       - "**/*.md"
+      # 정석 요청 · 초안 · 사실 — 앱이 읽지 않는다(joseki-facts.yml 이 따로 돈다).
+      - "content/joseki/**"
+      - ".github/workflows/joseki-facts.yml"
       # 데스크톱 셸만 바뀐 푸시 — 화면은 그대로다(desktop.yml 이 따로 돈다).
       - "desktop/**"
       - ".github/workflows/desktop.yml"

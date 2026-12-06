@@ -1,0 +1,227 @@
+{
+  "format": "zenyth-joseki-draft",
+  "schema": 1,
+  "id": "d4-winning",
+  "title": "화월 필승 주형, 5수 g7 (초안)",
+  "created": "2026-12-06",
+  "status": "draft",
+  "courses": [
+    {
+      "id": "d4-winning",
+      "title": {
+        "ko": "화월 필승 주형",
+        "en": "Kagetsu, Black's winning line"
+      },
+      "level": "intermediate",
+      "summary": {
+        "ko": "화월(D4)에서 흑 5수 g7 뒤 흑이 이기는 길이에요. 백의 대각선 셋을 막으면서 공격을 이어 가는 계획, 백의 저항 하나, 서두르다 지는 실수 하나를 다뤄요.",
+        "en": "How Black wins Kagetsu (D4) after the fifth move g7: block White's diagonal three while keeping the attack, one line of White's resistance, and one hasty mistake that loses."
+      },
+      "lessons": [
+        {
+          "id": "d4-winning-1",
+          "title": {
+            "ko": "5수 g7 주 변화",
+            "en": "Main line after the fifth move g7"
+          },
+          "summary": {
+            "ko": "백 f7의 대각선 셋을 i10으로 막는 것이 열쇠예요. 막지 않고 h10으로 서두르면 져요.",
+            "en": "The key is i10, blocking the diagonal three that f7 makes. Rushing with h10 instead loses."
+          },
+          "quiz": {
+            "side": "black"
+          },
+          "root": {
+            "move": null,
+            "comment": {
+              "ko": "**결론**\n화월(D4)의 흑 5수 g7은 흑 5수 평가표에서 **흑승**(+5)인 수예요. 엔진도 g7부터 흑이 이기는 수순을 끝까지 읽어요.\n\n**흑의 승리 계획**\n백이 f7로 왼쪽 아래로 뻗는 대각선 셋을 만들면, 먼저 i10으로 그 오른쪽 위 끝을 막아요. 막은 다음 f10으로 h8에서 왼쪽 위로 가는 대각선 셋을 만들고, j9로 공격을 이어 가요.\n\n**핵심 수순**\ng7, 백 f7, 흑 i10, 백 i9, 흑 f10, 백 e11, 흑 j9 순서예요.\n\n**백의 저항**\n백이 6수로 i10을 먼저 차지하면 대각선 셋이 생겨요. 그 왼쪽 아래 끝 f7로 막으면 돼요.\n\n**흔한 실수**\n7수 h10처럼 백의 대각선 셋을 내버려 두면, 백 i10으로 열린 사가 되어 져요.\n\n**정리**\n상대의 열린 셋은 먼저 막고, 그다음 내 셋을 만들어요.",
+              "en": "**Verdict**\nIn Kagetsu (D4) the fifth move g7 is listed as a **Black win** (+5) in the fifth-move table. The engine also reads a forced win for Black from g7 onward.\n\n**Black's winning plan**\nWhen White makes a diagonal three running down and to the left with f7, first block its upper right end with i10. After the block, f10 makes a diagonal three running up and to the left from h8, and j9 keeps the attack going.\n\n**Key line**\ng7, White f7, Black i10, White i9, Black f10, White e11, Black j9.\n\n**White's resistance**\nIf White takes i10 first on move 6, it makes a diagonal three. Block its lower left end with f7.\n\n**Common mistakes**\nLeaving White's diagonal three alone, as with h10 on move 7, lets White play i10 for an open four, and Black loses.\n\n**Summary**\nBlock the opponent's open three first, then build your own."
+            },
+            "children": [
+              {
+                "move": {
+                  "x": 7,
+                  "y": 7
+                },
+                "comment": "",
+                "children": [
+                  {
+                    "move": {
+                      "x": 7,
+                      "y": 6
+                    },
+                    "comment": "",
+                    "children": [
+                      {
+                        "move": {
+                          "x": 6,
+                          "y": 6
+                        },
+                        "comment": {
+                          "ko": "**화월(D4)**이에요. 엔진은 여기서부터 흑이 이기는 수순을 읽어요.",
+                          "en": "This is **Kagetsu (D4)**. The engine reads a forced win for Black from here."
+                        },
+                        "children": [
+                          {
+                            "move": {
+                              "x": 6,
+                              "y": 7
+                            },
+                            "comment": "",
+                            "children": [
+                              {
+                                "move": {
+                                  "x": 6,
+                                  "y": 8
+                                },
+                                "comment": {
+                                  "ko": "흑 5수 g7이에요. 평가표는 **흑승**(+5)이고, 엔진도 흑이 이기는 수순을 읽어요. 같은 자리에서 i10도 흑이 이기는 수예요.",
+                                  "en": "Black's fifth move g7. The table lists it as a **Black win** (+5), and the engine reads a forced win. From the same position i10 also wins for Black."
+                                },
+                                "children": [
+                                  {
+                                    "move": {
+                                      "x": 5,
+                                      "y": 8
+                                    },
+                                    "comment": {
+                                      "ko": "백 f7은 h9에서 왼쪽 아래로 이어지는 대각선 셋이에요. 양 끝(i10, e6)이 비어 있어서 그대로 두면 열린 사가 돼요. 백의 응수 중 가장 날카로운 위협이에요.",
+                                      "en": "White f7 makes a diagonal three running down and to the left from h9. Both ends (i10 and e6) are open, so left alone it becomes an open four. It is White's sharpest threat."
+                                    },
+                                    "children": [
+                                      {
+                                        "move": {
+                                          "x": 8,
+                                          "y": 5
+                                        },
+                                        "comment": {
+                                          "ko": "i10으로 대각선의 오른쪽 위 끝을 막아요(엔진 최선). 엔진은 계속 **흑 필승** 수순을 읽어요.",
+                                          "en": "Block the upper right end of the diagonal with i10 (the engine's best). The engine still reads a **forced win for Black**."
+                                        },
+                                        "children": [
+                                          {
+                                            "move": {
+                                              "x": 8,
+                                              "y": 6
+                                            },
+                                            "comment": {
+                                              "ko": "백 i9예요(엔진 최선).",
+                                              "en": "White i9 (the engine's best)."
+                                            },
+                                            "children": [
+                                              {
+                                                "move": {
+                                                  "x": 5,
+                                                  "y": 5
+                                                },
+                                                "comment": {
+                                                  "ko": "f10으로 h8, g9와 함께 왼쪽 위로 대각선 셋을 만들어요(엔진 최선).",
+                                                  "en": "f10 joins h8 and g9 in a diagonal three running up and to the left (the engine's best)."
+                                                },
+                                                "children": [
+                                                  {
+                                                    "move": {
+                                                      "x": 4,
+                                                      "y": 4
+                                                    },
+                                                    "comment": {
+                                                      "ko": "백은 대각선 왼쪽 위 끝(e11)을 막아요.",
+                                                      "en": "White blocks the upper left end of the diagonal (e11)."
+                                                    },
+                                                    "children": [
+                                                      {
+                                                        "move": {
+                                                          "x": 9,
+                                                          "y": 6
+                                                        },
+                                                        "comment": {
+                                                          "ko": "j9는 i10의 오른쪽 아래에 붙어서 다음 공격을 준비해요. 엔진은 계속 흑 필승을 읽어요. 여기까지가 이 레슨의 주 변화예요.",
+                                                          "en": "j9 sits diagonally below and to the right of i10 and prepares the next attack. The engine still reads a forced win for Black. This is the end of the lesson's main line."
+                                                        },
+                                                        "children": []
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ],
+                                        "mark": "!"
+                                      },
+                                      {
+                                        "move": {
+                                          "x": 7,
+                                          "y": 5
+                                        },
+                                        "comment": {
+                                          "ko": "**흔한 실수**예요. 공격을 서두르다가 백의 대각선 셋을 내버려 뒀어요.",
+                                          "en": "**Common mistake**: rushing the attack and leaving White's diagonal three alone."
+                                        },
+                                        "children": [
+                                          {
+                                            "move": {
+                                              "x": 8,
+                                              "y": 5
+                                            },
+                                            "comment": {
+                                              "ko": "백 i10으로 대각선 넷이 양쪽 다 열린 **열린 사**가 돼요. 엔진은 백이 바로 이긴다고 읽어요.",
+                                              "en": "White i10 turns the diagonal into an **open four**, open at both ends. The engine reads an immediate White win."
+                                            },
+                                            "children": [],
+                                            "role": "refute"
+                                          }
+                                        ],
+                                        "mark": "??"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "move": {
+                                      "x": 8,
+                                      "y": 5
+                                    },
+                                    "comment": {
+                                      "ko": "**백의 저항**이에요. 백이 흑의 좋은 자리 i10을 먼저 차지해요. 이번에는 i10에서 왼쪽 아래로 대각선 셋이 생겨요.",
+                                      "en": "**White's resistance**: White takes Black's good point i10 first. This time it makes a diagonal three running down and to the left from i10."
+                                    },
+                                    "children": [
+                                      {
+                                        "move": {
+                                          "x": 5,
+                                          "y": 8
+                                        },
+                                        "comment": {
+                                          "ko": "대각선의 왼쪽 아래 끝 f7로 막아요(엔진 최선). 엔진은 다시 **흑 필승** 수순을 읽어요.",
+                                          "en": "Block the lower left end of the diagonal with f7 (the engine's best). The engine again reads a **forced win for Black**."
+                                        },
+                                        "children": [],
+                                        "mark": "!"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "kind": "winning",
+      "openings": [
+        "D4"
+      ],
+      "side": "black"
+    }
+  ],
+  "author": "claude",
+  "request": "d4-winning",
+  "note": "근거는 네이티브 Rapfi(깊이 30) 사실과 흑 5수 평가표예요. 깊이 30에서는 화월 3수부터 엔진이 흑이 이기는 수순을 읽어요(+M48, 깊이 25에서는 흑 89%였어요). 5수 g7도 평가표 +5이고 엔진 +M50이에요. 백 6수의 엔진 최선은 i7이지만(어느 응수든 흑 필승), 배울 거리가 있는 f7(대각선 셋)을 주 변화로 뒀어요. 흑 5수 i10도 흑 필승(+M51)이에요. 흔한 실수 7수 h10(??)은 백 i10으로 백이 바로 이겨요. 백의 저항 6수 i10은 흑 f7로 막으면 다시 흑 필승이에요."
+}

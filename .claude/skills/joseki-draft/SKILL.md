@@ -1,13 +1,14 @@
 ---
 name: joseki-draft
-description: 정석 요청(content/joseki/requests/<id>.json)으로 공식 커리큘럼 레슨 초안을 만든다 — 엔진 사실(pnpm joseki:facts, 깊이 30 네이티브)을 모으고, 유형 템플릿 + 사실 + 관리자 메모로 한/영 제목·요약·해설·기호(!/?)·함정·응징을 쓰고, 해설 검사를 통과시켜 content/joseki/drafts/ 에 둔다. "정석 초안 만들어 줘", "/joseki-draft <요청 id>", "요청으로 레슨 써 줘" 같은 말에 쓴다.
+description: 정석 요청(content/joseki/requests/<id>.json)으로 공식 커리큘럼 레슨 초안을 만든다 — 엔진 사실(GitHub Actions joseki-facts, 깊이 30 네이티브)을 모으고, 유형 템플릿 + 사실 + 관리자 메모로 한/영 제목·요약·해설·기호(!/?)·함정·응징을 쓰고, 해설 검사를 통과시켜 content/joseki/drafts/ 에 둔다. "정석 초안 만들어 줘", "/joseki-draft <요청 id>", "요청으로 레슨 써 줘" 같은 말에 쓴다.
 ---
 
 # joseki-draft — 요청 → 엔진 사실 → 해설 → 검사 → 초안
 
 정석 확장 P4(`docs/정석-확장-계획.md`). 결과물은 **초안**이다 — 관리자가 `pnpm studio` ▸ «초안 검토»에서 보고 승인해야
-작업본에 들어간다. 이 스킬은 배포본(`public/joseki/curriculum.json`)을 **절대 고치지 않고**, 커밋 · push 도 하지 않는다
-(`content/joseki/` 하위 폴더는 gitignore — 저장소가 공개라 승인 전 글이 올라가지 않게).
+작업본에 들어간다. 이 스킬은 배포본(`public/joseki/curriculum.json`)을 **절대 고치지 않는다.** 요청 · 원고 · 초안 · 사실
+(`content/joseki/requests` · `drafts`)은 커밋 · push 한다 — CI(`joseki-facts.yml`)가 저장소의 초안을 읽어 사실을 모으기
+때문이다(2026-12-06 관리자 결정: 공개 저장소라 승인 전 초안도 보인다, 관리만 잘하면 된다).
 
 ## 절대 규칙 (어기면 초안을 버린다)
 
@@ -43,17 +44,25 @@ description: 정석 요청(content/joseki/requests/<id>.json)으로 공식 커�
 # 0. 요청 — 관리자가 썼거나, 대화에서 받은 내용으로 만든다(형식은 아래)
 # 1. 원고 뼈대 + 초안
 pnpm joseki:draft new content/joseki/requests/<id>.json
-# 2. 엔진 사실 — 깊이 30 네이티브(../test-yixin/engine.exe). 오래 걸린다(수가 적은 국면은 15분 남짓, 화월 3수는 더) → 백그라운드로 돌리고 기다린다
-pnpm joseki:facts content/joseki/drafts/<id>.json
+# 2. 엔진 사실 — GitHub Actions(기본). 초안을 커밋 · push 한 뒤 러너 여러 대(각 4코어, AVX2 공식 빌드)에 나눠 푼다
+git add content/joseki && git commit -m "joseki: draft <id>" && git push
+gh workflow run joseki-facts.yml -f draft=content/joseki/drafts/<id>.json   # 러너 수 -f runners=4, 깊이 -f depth=30
+gh run list -w joseki-facts.yml -L 1      # run id
+gh run watch <run id> --exit-status       # 백그라운드로 기다린다(수십 분일 수 있다)
+gh run download <run id> -n facts-<id> -D content/joseki/drafts   # <id>.facts.json 을 덮는다
+#    로컬로 돌릴 때(CI 가 안 될 때만): pnpm joseki:facts content/joseki/drafts/<id>.json  (../test-yixin/engine.exe, 느리다)
 # 3. 사실 읽기 — 마디마다 차례 · 최선 · 흑 승률(손실) · 평가 · 깊이 · 주형 · 등급 · 금수 · 수읽기
 pnpm joseki:draft show content/joseki/drafts/<id>.json
-# 4. 수순을 늘리거나 갈래를 더했으면 원고를 고치고 다시 build → facts(새 마디만 푼다) → show
+# 4. 수순을 늘리거나 갈래를 더했으면 원고를 고치고 다시 build → push → 2단계(CI 는 새 마디만 푼다 — 받은 사실을
+#    커밋해 두면 다음 실행의 캐시가 된다) → show
 pnpm joseki:draft build content/joseki/drafts/<id>.spec.json
-# 5. 해설을 원고에 쓰고 build → 검사
-pnpm joseki:facts content/joseki/drafts/<id>.json --check
+# 5. 해설을 원고에 쓰고 build → 검사(엔진은 돌리지 않는다 — 받은 사실로)
+pnpm joseki:facts content/joseki/drafts/<id>.json --check-only
+# 6. 원고 · 초안 · 사실을 커밋 · push
 ```
 
-- **2단계의 기다림.** 첫 실행에 «국면 n(캐시 m)»과 «국면당 평균 · 최대 초»가 찍힌다. 같은 엔진 · 깊이로 푼 국면은
+- **2단계의 기다림.** CI 실행 요약에 러너 CPU, «국면 n(캐시 m · 몫 k/n)», «국면당 평균 · 최대 초», 해설 검사가 찍힌다.
+  실행이 실패하면(엔진을 못 받음 · 몫 실패) 요약과 로그(`gh run view <id> --log-failed`)를 관리자에게 알린다. CI · 로컬 모두 같은 엔진 · 깊이로 푼 국면은
   `content/joseki/` 의 다른 사실 파일에서도 다시 쓴다(주형의 앞 수순을 한 번만 푼다). «얕음 n»이 찍히면 `--timeout` 을
   넘긴 것 — 다시 돌리면 그 국면만 다시 푼다. 네이티브 엔진이 없다고 경고하면(WASM 으로 물러남) 관리자에게 알린다.
 - **수순 고르기(4단계).** 요청의 `moves` 가 주 변화의 머리다. 그 뒤는 엔진의 `최선` · `pv` 를 따라 늘린다

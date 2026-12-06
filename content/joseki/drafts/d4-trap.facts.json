@@ -1,0 +1,293 @@
+{
+ "format": "zenyth-joseki-facts",
+ "schema": 1,
+ "created": "2026-12-06T04:26:30.092Z",
+ "engine": {
+  "name": "native:dc98082d74:1969dcc865",
+  "depth": 30,
+  "fromPly": 3
+ },
+ "positions": {
+  "": {
+   "ply": 0,
+   "toMove": "black",
+   "forbidden": []
+  },
+  "h8": {
+   "ply": 1,
+   "toMove": "white",
+   "forbidden": []
+  },
+  "h8 h9": {
+   "ply": 2,
+   "toMove": "black",
+   "forbidden": []
+  },
+  "h8 h9 g9": {
+   "ply": 3,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "f8",
+   "pv": [
+    "f8",
+    "f10",
+    "e11",
+    "i10",
+    "i9",
+    "g10",
+    "h10",
+    "g11"
+   ],
+   "score": {
+    "mate": 48
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 i10": {
+   "ply": 4,
+   "toMove": "black",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "g8",
+   "pv": [
+    "g8",
+    "i8",
+    "g10",
+    "g7",
+    "e8",
+    "i7",
+    "f8",
+    "d8"
+   ],
+   "score": {
+    "mate": 31
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 i10 g8": {
+   "ply": 5,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "D4",
+   "grade": 5,
+   "best": "g10",
+   "pv": [
+    "g10",
+    "i8",
+    "f8",
+    "g6",
+    "f10",
+    "g7",
+    "g5",
+    "j10"
+   ],
+   "score": {
+    "mate": 30
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 i10 g8 i8": {
+   "ply": 6,
+   "toMove": "black",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "g10",
+   "pv": [
+    "g10",
+    "g7",
+    "i11",
+    "f8",
+    "g11",
+    "g12",
+    "h11",
+    "f11"
+   ],
+   "score": {
+    "mate": 25
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 i10 g8 i8 g10": {
+   "ply": 7,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "g7",
+   "pv": [
+    "g7",
+    "i11",
+    "g11",
+    "f10",
+    "i7",
+    "d10",
+    "e10",
+    "f12"
+   ],
+   "score": {
+    "mate": 22
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 i10 g8 i8 g10 g7": {
+   "ply": 8,
+   "toMove": "black",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "i11",
+   "pv": [
+    "i11",
+    "g11",
+    "f10",
+    "i7",
+    "d10",
+    "i6",
+    "i9",
+    "i5"
+   ],
+   "score": {
+    "mate": 21
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 i10 g8 i8 g10 g7 f8": {
+   "ply": 9,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "i7",
+   "pv": [
+    "i7",
+    "i11",
+    "e7",
+    "g11",
+    "g12",
+    "h11",
+    "h7",
+    "f7"
+   ],
+   "score": {
+    "mate": 22
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 i10 g8 i8 g10 g7 f8 i11": {
+   "ply": 10,
+   "toMove": "black",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "i7",
+   "pv": [
+    "i7",
+    "f10",
+    "e8",
+    "d8",
+    "f9",
+    "h11",
+    "e10",
+    "d11"
+   ],
+   "score": {
+    "mate": 23
+   },
+   "winrate": 1,
+   "depth": 30
+  },
+  "h8 h9 g9 i10 h7": {
+   "ply": 5,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "D4",
+   "grade": -4,
+   "best": "g8",
+   "pv": [
+    "g8",
+    "j11",
+    "f10",
+    "j10",
+    "j9",
+    "h11",
+    "i11",
+    "i12"
+   ],
+   "score": {
+    "cp": -78
+   },
+   "winrate": 0.4226,
+   "depth": 30
+  },
+  "h8 h9 g9 i10 h7 g8": {
+   "ply": 6,
+   "toMove": "black",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "j11",
+   "pv": [
+    "j11",
+    "f10",
+    "j10",
+    "j9",
+    "h11",
+    "i11",
+    "i12",
+    "g10"
+   ],
+   "score": {
+    "cp": -85
+   },
+   "winrate": 0.4158,
+   "depth": 30
+  },
+  "h8 h9 g9 i10 h7 g8 j11": {
+   "ply": 7,
+   "toMove": "white",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "f10",
+   "pv": [
+    "f10",
+    "j10",
+    "j9",
+    "h11",
+    "i11",
+    "i12",
+    "g10",
+    "i9"
+   ],
+   "score": {
+    "cp": -107
+   },
+   "winrate": 0.3946,
+   "depth": 30
+  },
+  "h8 h9 g9 i10 h7 g8 j11 f10": {
+   "ply": 8,
+   "toMove": "black",
+   "forbidden": [],
+   "opening": "D4",
+   "best": "j10",
+   "pv": [
+    "j10",
+    "j9",
+    "h11",
+    "i11",
+    "i12",
+    "g10",
+    "i9",
+    "k11"
+   ],
+   "score": {
+    "cp": -93
+   },
+   "winrate": 0.4081,
+   "depth": 30
+  }
+ }
+}

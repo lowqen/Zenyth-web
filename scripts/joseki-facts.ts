@@ -67,7 +67,7 @@ const positional = argv.filter(
   (a, i) =>
     !a.startsWith("--") &&
     !argv[i - 1]?.match(
-      /^--(lesson|depth|jobs|timeout|out|engine|engine-dir|from-ply|native-exe)$/,
+      /^--(lesson|depth|jobs|timeout|out|engine|engine-dir|from-ply|native-exe|shard)$/,
     ),
 );
 
@@ -416,14 +416,24 @@ async function main(): Promise<number> {
   const path = resolve(positional[0] ?? join(ROOT, "public/joseki/curriculum.json"));
   const input = readInput(path);
   const cfg: FactsEngine = { name: e.name, depth, fromPly };
-  let prev: FactsFile | null = null;
-  if (existsSync(input.out)) {
-    prev = cleanFacts(JSON.parse(readFileSync(input.out, "utf8")));
-    if (prev && !sameEngine(prev.engine, cfg)) prev = null;
-  }
+  const saved = existsSync(input.out)
+    ? cleanFacts(JSON.parse(readFileSync(input.out, "utf8")))
+    : null;
+  const prev = saved && sameEngine(saved.engine, cfg) ? saved : null;
   const lessons = input.file.courses
     .flatMap((c) => c.lessons)
     .filter((l) => input.lessons.has(l.id));
+  // --check-only: 엔진을 돌리지 않고 있는 사실 파일(어느 엔진 · 깊이든 — CI 에서 받은 것)로 검사만.
+  if (flag("check-only")) {
+    if (!saved) {
+      console.log(`사실 파일이 없습니다 — ${relative(ROOT, input.out).replace(/\\/g, "/")}`);
+      return 1;
+    }
+    console.log(
+      `${input.label}: 사실 ${saved.engine.name} · 깊이 ${saved.engine.depth}(엔진은 돌리지 않음)`,
+    );
+    return check(input, saved, 0);
+  }
   const all = positionsOf(lessons);
   const shared = sharedCache(cfg, input.out);
   const positions: Record<string, PositionFacts> = {};
@@ -433,8 +443,19 @@ async function main(): Promise<number> {
     if (old && !old.error && !shallow(old, depth)) positions[p.key] = old;
     else todo.push(p);
   }
+  // --shard k/n: 남은 국면을 n 몫으로 나눠 k 번째만 푼다(CI 의 러너 여러 대). 수가 적은 국면이 가장 오래 걸리므로
+  // 수 수 차례로 늘어놓고 돌려 가며 나눈다. 몫마다 다른 --out 에 쓰고, 마지막에 몫 파일을 캐시로 한 번 더 돌려 합친다.
+  const shard = opt("shard");
+  let work = todo;
+  if (shard) {
+    const [k, n] = shard.split("/").map(Number);
+    if (!k || !n || k < 1 || k > n) throw new Error(`--shard 는 k/n(1 ≤ k ≤ n) 꼴입니다: ${shard}`);
+    work = [...todo]
+      .sort((a, b) => a.moves.length - b.moves.length)
+      .filter((_, i) => i % n === k - 1);
+  }
   console.log(
-    `${input.label}: 레슨 ${lessons.length} · 국면 ${all.length}(캐시 ${all.length - todo.length}) · 깊이 ${depth} · 동시 ${jobs} · ${e.name}`,
+    `${input.label}: 레슨 ${lessons.length} · 국면 ${all.length}(캐시 ${all.length - todo.length}${shard ? ` · 몫 ${shard} → ${work.length}` : ""}) · 깊이 ${depth} · 동시 ${jobs} · ${e.name}`,
   );
   const t0 = Date.now();
   const write = () => {
@@ -453,13 +474,13 @@ async function main(): Promise<number> {
   let failed = 0;
   let thin = 0;
   const times: number[] = [];
-  await solveAll(e, todo, cfg, jobs, timeoutMs, (key, f, n, ms) => {
+  await solveAll(e, work, cfg, jobs, timeoutMs, (key, f, n, ms) => {
     positions[key] = f;
     if (f.error) failed++;
     else if (shallow(f, depth)) thin++;
     if (f.depth !== undefined) times.push(ms);
-    if (n % 10 === 0 || n === todo.length) {
-      console.log(`  ${n}/${todo.length} · ${Math.round((Date.now() - t0) / 1000)}s`);
+    if (n % 10 === 0 || n === work.length) {
+      console.log(`  ${n}/${work.length} · ${Math.round((Date.now() - t0) / 1000)}s`);
       write();
     }
   });
@@ -475,6 +496,11 @@ async function main(): Promise<number> {
     );
 
   if (!flag("check")) return failed ? 1 : 0;
+  return check(input, facts, failed);
+}
+
+/** 해설 검사 — 형식 · 배포 검사의 오류와 해설 ↔ 사실 검사. */
+function check(input: ReturnType<typeof readInput>, facts: FactsFile, failed: number): number {
   const r = factIssues(input.file, facts, input.lessons);
   const audit = auditCurriculum(input.file).filter((i) => !i.lesson || input.lessons.has(i.lesson));
   const issues = [...audit.filter((i) => i.level === "error"), ...r.issues];

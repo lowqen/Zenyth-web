@@ -1,0 +1,141 @@
+name: joseki-facts
+
+# 정석 사실(정석 확장 P4) — 초안 마디마다 네이티브 Rapfi 로 깊이 고정(기본 30) 사실을 모은다. 로컬 2코어 PC 에서
+# 초안 하나에 수십 분 걸리던 것을 러너 여러 대(각 4코어)에 나눠 푼다.
+#
+#   gh workflow run joseki-facts.yml -f draft=content/joseki/drafts/<id>.json
+#   gh run watch <run id> && gh run download <run id> -n facts-<id> -D content/joseki/drafts
+#
+# 엔진은 릴리스 rapfi-native-0.43.01 의 공식 Linux 빌드(수정 없음, GPL-3.0) · 가중치(CC0) · 워크스페이스 설정이다.
+# 몫을 합치려면 모든 러너가 같은 빌드를 써야 한다(사실의 엔진 이름이 바이너리 해시라서) — 그래서 빌드는 CPU 를 보고
+# 고르지 않고 입력으로 정한다. avx2 는 모든 GitHub 러너가 지원한다. 러너 CPU 는 실행 요약에 남긴다.
+# 국면마다 1 스레드 · 새 프로세스라 같은 빌드 · 설정 · 깊이면 값이 재현된다. 초안 파일은 저장소에 있어야 한다.
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: "초안 경로 (content/joseki/drafts/<id>.json)"
+        required: true
+      depth:
+        description: "깊이"
+        default: "30"
+      runners:
+        description: "러너 수 (국면을 나눠 푼다, 1~16)"
+        default: "4"
+      simd:
+        description: "엔진 빌드 (모든 러너가 같은 빌드를 쓴다)"
+        type: choice
+        default: avx2
+        options: [avx2, avx512, avx512vnni, avxvnni, sse]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: joseki-facts-${{ github.event.inputs.draft }}
+  cancel-in-progress: false
+
+env:
+  ENGINE_TAG: rapfi-native-0.43.01
+  DRAFT: ${{ github.event.inputs.draft }}
+  DEPTH: ${{ github.event.inputs.depth }}
+  RUNNERS: ${{ github.event.inputs.runners }}
+  SIMD: ${{ github.event.inputs.simd }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+      id: ${{ steps.p.outputs.id }}
+    steps:
+      - id: p
+        name: 입력 확인
+        run: |
+          [[ "$DRAFT" =~ ^content/joseki/drafts/[a-z0-9-]+\.json$ ]] || { echo "::error::초안 경로가 아닙니다: $DRAFT"; exit 1; }
+          [[ "$DEPTH" =~ ^[0-9]+$ ]] && (( DEPTH >= 1 && DEPTH <= 60 )) || { echo "::error::깊이는 1~60: $DEPTH"; exit 1; }
+          [[ "$RUNNERS" =~ ^[0-9]+$ ]] && (( RUNNERS >= 1 && RUNNERS <= 16 )) || { echo "::error::러너 수는 1~16: $RUNNERS"; exit 1; }
+          echo "id=$(basename "$DRAFT" .json)" >> "$GITHUB_OUTPUT"
+          echo "shards=[$(seq -s, 1 "$RUNNERS")]" >> "$GITHUB_OUTPUT"
+
+  solve:
+    needs: plan
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: 엔진 받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .rapfi
+          gh release download "$ENGINE_TAG" -D .rapfi -p "pbrain-rapfi-linux-clang-$SIMD" -p config.toml -p "*.lz4" -p "*.bin"
+          chmod +x .rapfi/pbrain-rapfi-linux-clang-*
+          cpu=$(lscpu | sed -n 's/^Model name:\s*//p' | head -1)
+          has() { grep -qw "$1" /proc/cpuinfo && echo "$1"; }
+          echo "러너 CPU: $cpu · $(nproc)코어 · $(has avx2) $(has avx512f) $(has avx512_vnni) $(has avx_vnni)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 사실 (몫 ${{ matrix.shard }})
+        env:
+          K: ${{ matrix.shard }}
+          ID: ${{ needs.plan.outputs.id }}
+        run: >-
+          pnpm joseki:facts "$DRAFT" --native-exe ".rapfi/pbrain-rapfi-linux-clang-$SIMD"
+          --depth "$DEPTH" --jobs "$(nproc)" --shard "$K/$RUNNERS"
+          --out "content/joseki/drafts/$ID.shard$K.facts.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: shard-${{ matrix.shard }}
+          path: content/joseki/drafts/*.shard*.facts.json
+          retention-days: 3
+          if-no-files-found: ignore
+
+  merge:
+    needs: [plan, solve]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: 엔진 받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .rapfi
+          gh release download "$ENGINE_TAG" -D .rapfi -p "pbrain-rapfi-linux-clang-$SIMD" -p config.toml -p "*.lz4" -p "*.bin"
+          chmod +x .rapfi/pbrain-rapfi-linux-clang-*
+          cpu=$(lscpu | sed -n 's/^Model name:\s*//p' | head -1)
+          has() { grep -qw "$1" /proc/cpuinfo && echo "$1"; }
+          echo "러너 CPU: $cpu · $(nproc)코어 · $(has avx2) $(has avx512f) $(has avx512_vnni) $(has avx_vnni)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: shard-*
+          merge-multiple: true
+          path: content/joseki/drafts
+      # 몫 파일이 캐시라 엔진은 몫이 못 푼 국면(실패 · 얕음)만 다시 푼다.
+      - name: 합치기 · 해설 검사
+        env:
+          ID: ${{ needs.plan.outputs.id }}
+        run: |
+          set -o pipefail
+          pnpm joseki:facts "$DRAFT" --native-exe ".rapfi/pbrain-rapfi-linux-clang-$SIMD" \
+            --depth "$DEPTH" --jobs "$(nproc)" --check 2>&1 | tee facts.log
+      - name: 요약
+        if: always()
+        run: |
+          { echo '```'; grep -vE 'ExperimentalWarning|trace-warnings' facts.log || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: facts-${{ needs.plan.outputs.id }}
+          path: content/joseki/drafts/${{ needs.plan.outputs.id }}.facts.json
+          retention-days: 30
+          if-no-files-found: error

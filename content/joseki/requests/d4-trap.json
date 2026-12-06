@@ -1,0 +1,12 @@
+{
+  "format": "zenyth-joseki-request",
+  "schema": 1,
+  "id": "d4-trap",
+  "kind": "trap",
+  "opening": "D4",
+  "level": "advanced",
+  "side": "black",
+  "moves": "h8 h9 g9 i10",
+  "notes": "화월에서 백 4수 i10 뒤 흑 5수 h7 은 그럴듯하지만 평가표상 백 거의 승. 걸려드는 수와 백의 응징, 피하는 수(g8)를 보이기.",
+  "created": "2026-12-06"
+}
