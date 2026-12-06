@@ -1,7 +1,7 @@
 {
   "format": "rapfiweb-curriculum",
   "schema": 1,
-  "version": "2026.12.06.3",
+  "version": "2026.12.06.4",
   "courses": [
     {
       "id": "renju-opening-basics",
@@ -250,6 +250,7 @@
       "level": "beginner",
       "kind": "guide",
       "openings": ["I7"],
+      "updated": "2026-12-06",
       "summary": {
         "ko": "간접주형 포월(I7)을 처음 두는 분을 위한 따라 두기예요. 대각선 셋, 띈 삼 같은 기본 모양과 흑에게만 금수가 있다는 규칙을 짧게 익혀요.",
         "en": "A play-along for players new to the indirect opening Hogetsu (I7). Learn basic shapes such as the diagonal three and the split three, and the rule that only Black has forbidden moves."
@@ -260,8 +261,8 @@
           "id": "i7-guide-1",
           "title": { "ko": "포월 따라 두기", "en": "Play along: Hogetsu" },
           "summary": {
-            "ko": "흑 5수 f10으로 대각선 셋, 9수 j8로 띈 삼을 만들어요. 엔진은 백 4수 뒤로 흑이 이기는 수순을 읽어요.",
-            "en": "Black's fifth move f10 makes a diagonal three, and move 9 (j8) makes a split three. After White's fourth move the engine reads a winning line for Black."
+            "ko": "흑 5수 f10으로 대각선 셋, 9수 j8로 띈 삼을 만들어요. 엔진은 포월 3수부터 흑이 이기는 수순을 읽어요.",
+            "en": "Black's fifth move f10 makes a diagonal three, and move 9 (j8) makes a split three. The engine reads a winning line for Black from the third move of Hogetsu."
           },
           "quiz": { "side": "black" },
           "root": {
@@ -285,8 +286,8 @@
                       {
                         "move": { "x": 6, "y": 6 },
                         "comment": {
-                          "ko": "**포월(I7)**이에요. 엔진은 흑이 매우 유리하다고 봐요.",
-                          "en": "This is **Hogetsu (I7)**. The engine sees Black as clearly better."
+                          "ko": "**포월(I7)**이에요. 엔진은 여기서부터 흑이 이기는 수순을 읽어요.",
+                          "en": "This is **Hogetsu (I7)**. The engine reads a winning line for Black from here."
                         },
                         "children": [
                           {
@@ -378,6 +379,7 @@
       "level": "intermediate",
       "kind": "winning",
       "openings": ["D4"],
+      "updated": "2026-12-06",
       "summary": {
         "ko": "화월(D4)에서 흑 5수 g7 뒤 흑이 이기는 길이에요. 백의 대각선 셋을 막으면서 공격을 이어 가는 계획, 백의 저항 하나, 서두르다 지는 실수 하나를 다뤄요.",
         "en": "How Black wins Kagetsu (D4) after the fifth move g7: block White's diagonal three while keeping the attack, one line of White's resistance, and one hasty mistake that loses."
@@ -410,8 +412,8 @@
                       {
                         "move": { "x": 6, "y": 6 },
                         "comment": {
-                          "ko": "**화월(D4)**이에요. 엔진은 흑이 매우 유리하다고 봐요.",
-                          "en": "This is **Kagetsu (D4)**. The engine sees Black as clearly better."
+                          "ko": "**화월(D4)**이에요. 엔진은 여기서부터 흑이 이기는 수순을 읽어요.",
+                          "en": "This is **Kagetsu (D4)**. The engine reads a forced win for Black from here."
                         },
                         "children": [
                           {
@@ -537,7 +539,6 @@
       "level": "advanced",
       "kind": "trap",
       "openings": ["D4"],
-      "updated": "2026-12-06",
       "summary": {
         "ko": "화월(D4)에서 백 4수 i10 뒤 흑이 빠지기 쉬운 함정 h7과 백의 응징 g8, 그리고 함정을 피하는 수 g8을 다뤄요.",
         "en": "In Kagetsu (D4) after White's fourth move i10: the tempting trap h7, White's punishment g8, and the safe move g8 that avoids it."
