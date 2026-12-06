@@ -1,10 +1,10 @@
 {
  "format": "zenyth-joseki-facts",
  "schema": 1,
- "created": "2026-12-06T04:56:34.420Z",
+ "created": "2026-12-06T05:54:37.326Z",
  "engine": {
   "name": "native:4217c3202c:1969dcc865",
-  "depth": 30,
+  "depth": 35,
   "fromPly": 3
  },
  "positions": {
@@ -40,10 +40,10 @@
     "f11"
    ],
    "score": {
-    "cp": 1605
+    "mate": 56
    },
-   "winrate": 0.9984,
-   "depth": 30
+   "winrate": 1,
+   "depth": 35
   },
   "h8 i9 g9 h10": {
    "ply": 4,
@@ -65,7 +65,7 @@
     "mate": 25
    },
    "winrate": 1,
-   "depth": 30
+   "depth": 35
   },
   "h8 i9 g9 h10 f10": {
    "ply": 5,
@@ -88,7 +88,7 @@
     "mate": 24
    },
    "winrate": 1,
-   "depth": 30
+   "depth": 35
   },
   "h8 i9 g9 h10 f10 e11": {
    "ply": 6,
@@ -110,7 +110,7 @@
     "mate": 23
    },
    "winrate": 1,
-   "depth": 30
+   "depth": 35
   },
   "h8 i9 g9 h10 f10 e11 g8": {
    "ply": 7,
@@ -132,7 +132,7 @@
     "mate": 22
    },
    "winrate": 1,
-   "depth": 30
+   "depth": 35
   },
   "h8 i9 g9 h10 f10 e11 g8 g11": {
    "ply": 8,
@@ -154,7 +154,7 @@
     "mate": 21
    },
    "winrate": 1,
-   "depth": 30
+   "depth": 35
   },
   "h8 i9 g9 h10 f10 e11 g8 g11 j8": {
    "ply": 9,
@@ -176,7 +176,7 @@
     "mate": 20
    },
    "winrate": 1,
-   "depth": 30
+   "depth": 35
   },
   "h8 i9 g9 h10 i10": {
    "ply": 5,
@@ -196,10 +196,10 @@
     "i8"
    ],
    "score": {
-    "cp": 438
+    "cp": 491
    },
-   "winrate": 0.8522,
-   "depth": 30
+   "winrate": 0.877,
+   "depth": 35
   },
   "h8 i9 g9 h10 i10 g8": {
    "ply": 6,
@@ -209,19 +209,19 @@
    "best": "j9",
    "pv": [
     "j9",
-    "j8",
-    "g11",
+    "i7",
     "h11",
-    "f10",
-    "e11",
-    "h12",
-    "i13"
+    "g12",
+    "j11",
+    "j8",
+    "k7",
+    "i12"
    ],
    "score": {
-    "cp": 478
+    "cp": 837
    },
-   "winrate": 0.8712,
-   "depth": 30
+   "winrate": 0.966,
+   "depth": 35
   }
  }
 }
