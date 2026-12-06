@@ -18,8 +18,7 @@ content/joseki/
 ```bash
 pnpm joseki:draft new content/joseki/requests/<id>.json     # 요청 → 원고 뼈대 + 초안(Claude: /joseki-draft)
 pnpm joseki:draft build content/joseki/drafts/<id>.spec.json # 원고 → 초안
-gh workflow run joseki-facts.yml -f draft=content/joseki/drafts/<id>.json   # 사실(CI, 깊이 30, 러너 4대)
-gh run download <run id> -n facts-<id> -D content/joseki/drafts            # 받은 사실
+pnpm joseki:ci content/joseki/drafts/<id>.json              # 사실(CI, 깊이 35, 러너 4대) → 받기 → 검사(push 뒤에)
 pnpm joseki:draft show content/joseki/drafts/<id>.json      # 마디마다 엔진 사실 한 줄
 pnpm joseki:facts content/joseki/drafts/<id>.json --check-only  # 해설 검사(엔진은 돌리지 않음)
 pnpm joseki:facts content/joseki/drafts/<id>.json --check   # 로컬로 사실 모으기(느리다) + 검사

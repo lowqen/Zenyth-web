@@ -14,14 +14,14 @@
  * `--wasm` 은 WASM 을 고르고(`bench/sprt/wasm-pbrain.mjs` — `public/engine/rapfi.data` 가 매니페스트와 같아야 한다),
  * `--engine "<명령> <인자…>"` 는 아무 pbrain 이나. 엔진 이름(네이티브는 exe · 설정의 해시)이 사실 파일에 남아 캐시가 갈린다.
  *
- * 국면마다 **새 프로세스** · 1 스레드 · **깊이 고정**(기본 30) · 시간 무제한이고, 끝난 반복의 값만 쓴다.
+ * 국면마다 **새 프로세스** · 1 스레드 · **깊이 고정**(기본 35) · 시간 무제한이고, 끝난 반복의 값만 쓴다.
  * - 네이티브는 **재현된다**: 같은 국면을 CPU 를 다투게 동시에 12번 풀어도 노드 수 · 평가가 같았다. 2코어 PC(N4500)에서
- *   13만 NPS. 깊이 30(2026-12-06 관리자 결정, 25 에서 올림)은 수가 적은 국면에서 국면당 15분 남짓, 필승 읽기가
+ *   13만 NPS. 깊이 30(2026-12-06 관리자 결정, 25 에서 올림 · 같은 날 35 로 다시 올림 — 제작은 CI)은 수가 적은 국면에서 국면당 15분 남짓, 필승 읽기가
  *   나오는 국면은 몇 초~2분. 깊이 25→30 에서 화월 5수 g7 은 «흑 95%»가 «흑 필승 읽기»로 바뀌었다.
  * - WASM 은 재현되지 않는다: 시간 제한을 다 끈 채로도(Rapfi 의 시간 검사는 꺼져 있다 — `isAnalysisMode`) 같은 국면의
  *   트리가 실행이 느렸던 판에서 깊이 5(노드 400개)부터 갈렸다 — CPU 를 다투면 12번에 결과 6가지. 탐색 코드에 시간이
  *   닿는 곳은 없고 출력 글(시간 · 속도)뿐이라 원인을 엔진 밖에서 못 박지 못했다. 속도도 네이티브의 1/4~1/6 이라
- *   깊이 30 은 국면당 한 시간을 넘길 수 있다. CI 골든만 WASM(깊이 14, 띠로 본다)이다.
+ *   깊이 35 는 국면당 한 시간을 넘길 수 있다. CI 골든만 WASM(깊이 14, 띠로 본다)이다.
  * 국면이 `--timeout`(초, 기본 3600)을 넘기면 멈추고 끝난 마지막 깊이를 적는다. 요청 깊이에 못 미친 사실(필승 읽기는
  * 빼고)은 «얕음»으로 세고 캐시로 쓰지 않는다 — 다음 실행이 다시 푼다.
  *
@@ -161,7 +161,7 @@ function engineCmd(golden: boolean): EngineCmd {
     if (existsSync(exe)) return nativeCmd(exe);
     if (flag("native") || given) throw new Error(`네이티브 엔진이 없습니다: ${exe}`);
     console.warn(
-      `  ! 네이티브 엔진(${relative(ROOT, exe)})이 없어 WASM 으로 돈다 — 깊이 30 은 국면당 한 시간 넘게 걸리고 실행마다 값이 조금씩 다르다`,
+      `  ! 네이티브 엔진(${relative(ROOT, exe)})이 없어 WASM 으로 돈다 — 깊이 35 는 국면당 한 시간 넘게 걸리고 실행마다 값이 조금씩 다르다`,
     );
   }
   return wasmCmd();
@@ -380,7 +380,7 @@ function readInput(path: string): Input {
 
 /**
  * 다른 사실 파일(`content/joseki/facts/` · `drafts/`)에서 같은 엔진 · 깊이로 이미 푼 국면 — 같은 주형의 앞 수순
- * (3 · 4 · 5수)은 초안마다 겹치고 깊이 30 에서 가장 오래 걸리므로 한 번만 푼다.
+ * (3 · 4 · 5수)은 초안마다 겹치고 깊이가 깊을수록 가장 오래 걸리므로 한 번만 푼다.
  */
 function sharedCache(cfg: FactsEngine, out: string): Map<string, PositionFacts> {
   const found = new Map<string, PositionFacts>();
@@ -406,7 +406,7 @@ function sharedCache(cfg: FactsEngine, out: string): Map<string, PositionFacts> 
 const shallow = (f: PositionFacts, depth: number) =>
   f.depth !== undefined && f.depth < depth && !(f.score && "mate" in f.score);
 
-const depth = Number(opt("depth", "30"));
+const depth = Number(opt("depth", "35"));
 const fromPly = Number(opt("from-ply", "3"));
 const jobs = Number(opt("jobs", String(Math.max(1, Math.min(4, cpus().length)))));
 const timeoutMs = Number(opt("timeout", "3600")) * 1000;

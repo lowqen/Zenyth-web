@@ -15,7 +15,7 @@ import { cleanRequest, type JosekiDraft } from "../src/core/curriculum/draft.ts"
 import { cleanFacts, lineKey, moveLoss, scoreText } from "../src/core/curriculum/facts.ts";
 import { cleanCurriculum, textOf, type CurriculumNode } from "../src/core/curriculum/schema.ts";
 import { SPEC_FORMAT, buildDraft, type DraftSpec } from "../src/core/curriculum/spec.ts";
-import { TEMPLATES, skeleton, suggestTitle } from "../src/core/curriculum/templates.ts";
+import { TEMPLATES, suggestTitle } from "../src/core/curriculum/templates.ts";
 import { label, type Move } from "../src/core/model/move.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -86,7 +86,8 @@ function create(requestPath: string): number {
         summary: { ko: "", en: "" },
         side: req.side ?? t.side,
         lines: req.moves ? [req.moves] : [],
-        nodes: { "": { ko: skeleton(kind, "ko", req.notes ?? ""), en: skeleton(kind, "en") } },
+        // 첫 화면(뿌리) 해설은 «이 레슨이 무엇을 하는지(목표)»만 짧게(2026-12-06 관리자 결정) — 계획 · 실수는 그 마디에.
+        nodes: { "": { ko: "**목표**\n", en: "**Goal**\n" } },
       },
     ],
   };

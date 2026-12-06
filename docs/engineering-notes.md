@@ -209,7 +209,7 @@ react-router 7 은 탐색을 `startTransition` 으로 감싸 URL 이 먼저 바�
   (Windows SSE 와 Linux AVX2 의 화월 3수: +M48 · +1543) — 사실 파일의 엔진 이름이 갈라 섞이지 않는다. 해설은 지금 사실을 따른다.
   `content/joseki/` 는 이제 커밋하고, 앱 CI · 배포는 그 경로를 건너뛴다.
 - **Claude 초안(2026-12-06, P4).** `.claude/skills/joseki-draft` — 요청 → 원고(`core/curriculum/spec.ts`: 수순 글 + 마디별 해설,
-  `pnpm joseki:draft new|build|show`) → 사실(깊이 30) → 한/영 해설(«~요» 말투, 대시 · 이어 쓴 좌표 없이 방향으로) → `--check` 오류 0 → 초안. 근거는 엔진 사실 · 평가표 · 규칙 ·
+  `pnpm joseki:draft new|build|show`) → 사실(CI, 깊이 35) → 한/영 해설(첫 화면은 목표만)(«~요» 말투, 대시 · 이어 쓴 좌표 없이 방향으로) → `--check` 오류 0 → 초안. 근거는 엔진 사실 · 평가표 · 규칙 ·
   관리자 메모뿐(RenjuNet 파생 데이터 금지), 승패 단정은 필승 읽기나 평가표 ±5 가 있을 때만.
 - **하지 않는 것.** 예시 코스는 규칙과 앱 분류기에서 나온 사실만 — 깊은 수순 · 형세 판단 같은 전문 해설은 관리자가 채운다.
 

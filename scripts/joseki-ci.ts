@@ -2,7 +2,7 @@
  * 정석 사실을 GitHub Actions 에서(`.github/workflows/joseki-facts.yml`) — 실행을 걸고, 기다리고, 받은 사실 파일을 초안
  * 옆에 두고, 해설 검사(`--check-only`)까지 한 번에.
  *
- *   pnpm joseki:ci content/joseki/drafts/<id>.json [--runners 4] [--depth 30] [--simd avx2]
+ *   pnpm joseki:ci content/joseki/drafts/<id>.json [--runners 4] [--depth 35] [--simd avx2]
  *
  * 초안은 저장소에 push 되어 있어야 한다(러너가 main 을 체크아웃한다) — 커밋 안 된 변경이 있거나 push 전이면 멈춘다.
  * gh CLI 로그인이 필요하다.
@@ -25,7 +25,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const given = argv.find((a, i) => !a.startsWith("--") && !argv[i - 1]?.startsWith("--"));
 if (!given) {
-  console.log("쓰는 법: pnpm joseki:ci content/joseki/drafts/<id>.json [--runners 4] [--depth 30]");
+  console.log("쓰는 법: pnpm joseki:ci content/joseki/drafts/<id>.json [--runners 4] [--depth 35]");
   process.exit(1);
 }
 const draft = relative(ROOT, resolve(given)).replace(/\\/g, "/");
@@ -48,7 +48,7 @@ run("gh", [
   "-f",
   `draft=${draft}`,
   "-f",
-  `depth=${opt("depth", "30")}`,
+  `depth=${opt("depth", "35")}`,
   "-f",
   `runners=${opt("runners", "4")}`,
   "-f",

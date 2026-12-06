@@ -1,6 +1,6 @@
 name: joseki-facts
 
-# 정석 사실(정석 확장 P4) — 초안 마디마다 네이티브 Rapfi 로 깊이 고정(기본 30) 사실을 모은다. 로컬 2코어 PC 에서
+# 정석 사실(정석 확장 P4) — 초안 마디마다 네이티브 Rapfi 로 깊이 고정(기본 35) 사실을 모은다. 로컬 2코어 PC 에서
 # 초안 하나에 수십 분 걸리던 것을 러너 여러 대(각 4코어)에 나눠 푼다.
 #
 #   gh workflow run joseki-facts.yml -f draft=content/joseki/drafts/<id>.json
@@ -19,7 +19,7 @@ on:
         required: true
       depth:
         description: "깊이"
-        default: "30"
+        default: "35"
       runners:
         description: "러너 수 (국면을 나눠 푼다, 1~16)"
         default: "4"

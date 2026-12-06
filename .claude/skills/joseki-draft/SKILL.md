@@ -1,6 +1,6 @@
 ---
 name: joseki-draft
-description: 정석 요청(content/joseki/requests/<id>.json)으로 공식 커리큘럼 레슨 초안을 만든다 — 엔진 사실(GitHub Actions joseki-facts, 깊이 30 네이티브)을 모으고, 유형 템플릿 + 사실 + 관리자 메모로 한/영 제목·요약·해설·기호(!/?)·함정·응징을 쓰고, 해설 검사를 통과시켜 content/joseki/drafts/ 에 둔다. "정석 초안 만들어 줘", "/joseki-draft <요청 id>", "요청으로 레슨 써 줘" 같은 말에 쓴다.
+description: 정석 요청(content/joseki/requests/<id>.json)으로 공식 커리큘럼 레슨 초안을 만든다 — 엔진 사실(GitHub Actions joseki-facts, 깊이 35 네이티브)을 모으고, 유형 템플릿 + 사실 + 관리자 메모로 한/영 제목·요약·해설·기호(!/?)·함정·응징을 쓰고, 해설 검사를 통과시켜 content/joseki/drafts/ 에 둔다. "정석 초안 만들어 줘", "/joseki-draft <요청 id>", "요청으로 레슨 써 줘" 같은 말에 쓴다.
 ---
 
 # joseki-draft — 요청 → 엔진 사실 → 해설 → 검사 → 초안
@@ -46,10 +46,8 @@ description: 정석 요청(content/joseki/requests/<id>.json)으로 공식 커�
 pnpm joseki:draft new content/joseki/requests/<id>.json
 # 2. 엔진 사실 — GitHub Actions(기본). 초안을 커밋 · push 한 뒤 러너 여러 대(각 4코어, AVX2 공식 빌드)에 나눠 푼다
 git add content/joseki && git commit -m "joseki: draft <id>" && git push
-gh workflow run joseki-facts.yml -f draft=content/joseki/drafts/<id>.json   # 러너 수 -f runners=4, 깊이 -f depth=30
-gh run list -w joseki-facts.yml -L 1      # run id
-gh run watch <run id> --exit-status       # 백그라운드로 기다린다(수십 분일 수 있다)
-gh run download <run id> -n facts-<id> -D content/joseki/drafts   # <id>.facts.json 을 덮는다
+pnpm joseki:ci content/joseki/drafts/<id>.json   # 실행 → 기다림 → 사실을 초안 옆에 → --check-only. 백그라운드로(수 분 ~ 수십 분)
+#    --runners 4 · --depth 35 · --simd avx2 가 기본. 실행 화면 주소를 찍는다
 #    로컬로 돌릴 때(CI 가 안 될 때만): pnpm joseki:facts content/joseki/drafts/<id>.json  (../test-yixin/engine.exe, 느리다)
 # 3. 사실 읽기 — 마디마다 차례 · 최선 · 흑 승률(손실) · 평가 · 깊이 · 주형 · 등급 · 금수 · 수읽기
 pnpm joseki:draft show content/joseki/drafts/<id>.json
@@ -73,7 +71,9 @@ pnpm joseki:facts content/joseki/drafts/<id>.json --check-only
   - 동등(`balanced`): 두 쪽의 대표 갈래, 형세는 «동등 · 호각» 띠 안에서만.
   - 백 방어(`defense`): 학습자 백, 흑의 위협 갈래마다 백의 막는 수를 주 변화로.
   - 초보 가이드(`guide`): 주 변화 하나 + 규칙 포인트(금수 · 5수 규칙)를 보이는 짧은 갈래.
-- **글(5단계).** 뿌리 해설은 유형 템플릿의 굵은 단락 머리(`new` 가 넣어 둔 뼈대)를 채운다. 마디 해설은 «왜 이 수인가»를
+- **글(5단계).** **뿌리(첫 화면) 해설은 «이 레슨이 무엇을 하는지(목표)»만 한두 문장**으로 쓴다(2026-12-06 관리자 결정) —
+  `**목표**` 머리 하나 아래에. 결론 · 계획 · 백의 저항 · 흔한 실수 · 정리 같은 내용은 뿌리에 늘어놓지 않고, 그 수가 나오는
+  마디의 해설에 쓴다(유형 템플릿의 단락 머리는 스튜디오 편집기용이다). 마디 해설은 «왜 이 수인가»를
   한두 문장, 좌표 · 위협(삼 · 사)을 들어 쓴다. 관리자 메모(`notes`)의 의도를 따르되, 메모가 사실과 어긋나면 사실을 따르고
   `note` 에 적는다. 수준이 입문이면 용어(삼 · 사 · 금수)를 풀어 쓴다.
 - **note.** 초안 `note` 에 근거(엔진 이름 · 깊이 · 필승 읽기가 나온 마디), 남긴 경고와 이유, 관리자가 꼭 볼 곳을 적는다.
