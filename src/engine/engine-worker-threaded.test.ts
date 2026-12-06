@@ -14,13 +14,16 @@ import type { FromWorker, ToWorker } from "./engine-types";
  *   - 정지·새 요청은 `YXSTOP` → 좌표를 기다린 뒤에야 다음 명령
  *   - 무제한 분석이 스스로 끝나면 되묻지 않고 정지까지 그대로 둔다
  *   - 시간제 착수는 비동기 좌표를 대국으로 올린다
+ *   - 좌표 뒤 첫 명령은 동기화(ZSYNC) 답 뒤에 — 버려지면 다시 보내고 가장 최근 번호의 답만 인정
  */
 
 type Handler = (ev: { data: ToWorker }) => void;
 const g = globalThis as unknown as Record<string, unknown>;
 const posted: FromWorker[] = [];
 /** 엔진이 받은 명령(머리 줄)과, 그때 엔진이 탐색 중이었는가. */
-const sent: { head: string; busy: boolean; at: number }[] = [];
+const sent: { head: string; busy: boolean; at: number; dropped?: boolean }[] = [];
+/** 가짜 엔진이 동기화에 답한 때와 번호. */
+const echoes: { id: number; at: number }[] = [];
 /** 가짜 엔진이 좌표 줄을 낸 시각들. */
 const coordAt: number[] = [];
 
@@ -35,6 +38,12 @@ const fake = {
   out: (_l: string) => {},
   /** 다음 탐색 명령을 **삼킨다**(입력 경합으로 사라진 모양). */
   swallowNext: false,
+  /** 좌표 뒤 이만큼(ms) 들어온 명령은 버린다 — Rapfi 가 `thinking` 을 끄기 전의 틈. */
+  dropMs: 0,
+  /** 다음 동기화들을 어떻게 다룰지(차례로 하나씩 씀): 숫자는 답의 지연(ms), "drop" 은 버림. 비면 3ms 에 답. */
+  syncPlan: [] as (number | "drop")[],
+  /** 동기화에 아예 답하지 않는다(그 답을 모르는 엔진). */
+  noSync: false,
   timer: null as ReturnType<typeof setTimeout> | null,
   tick: null as ReturnType<typeof setInterval> | null,
 };
@@ -72,7 +81,23 @@ beforeAll(async () => {
     return {
       sendCommand(data: string) {
         const head = data.split("\n")[0]!;
-        sent.push({ head, busy: fake.running, at: performance.now() });
+        const at = performance.now();
+        if (at - (coordAt.at(-1) ?? -Infinity) < fake.dropMs) {
+          sent.push({ head, busy: fake.running, at, dropped: true });
+          return;
+        }
+        sent.push({ head, busy: fake.running, at });
+        const z = /^INFO ZSYNC(\d+)$/.exec(head);
+        if (z) {
+          const plan = fake.syncPlan.shift() ?? 3;
+          if (fake.noSync || plan === "drop") return;
+          const id = Number(z[1]);
+          later(() => {
+            echoes.push({ id, at: performance.now() });
+            fake.out(`MESSAGE Unknown Info Parameter: ZSYNC${id}`);
+          }, plan);
+          return;
+        }
         if (head.startsWith("START") && !fake.silent) later(() => fake.out("OK"));
         if (head === "ABOUT") later(() => fake.out('name="Rapfi", version="mt-test"'));
         if (head === "yxshowinfo") later(() => fake.out("MESSAGE INFO MAX_THREAD_NUM 256"));
@@ -230,19 +255,86 @@ describe("엔진 워커 — 멀티 변형", () => {
 });
 
 describe("엔진 워커 — 멀티 변형의 입력 경합 방지", () => {
-  it("좌표 뒤 50ms 가 지나기 전에는 다음 명령을 내지 않는다(정착 대기)", async () => {
+  const isSync = (h: string) => h.startsWith("INFO ZSYNC");
+  const syncId = (h: string) => Number(h.slice("INFO ZSYNC".length));
+  /** 좌표 뒤 처음 나간(버려지지 않은) 동기화 아닌 명령. */
+  async function firstAfterCoord() {
+    const coord = coordAt.at(-1)!;
+    const ok = (s: (typeof sent)[number]) => s.at > coord && !isSync(s.head) && !s.dropped;
+    await until(() => sent.some(ok));
+    return { coord, next: sent.find(ok)! };
+  }
+
+  it("좌표 뒤 첫 명령은 동기화 답 뒤에 낸다 — 고정 대기 없이", async () => {
     send(analyze(20));
     await sleep(60);
     send(analyze(21)); // 국면이 바뀌어 곧바로 다음 분석 — 사고가 나던 자리
     await until(() => done(20) !== undefined);
-    const coord = coordAt.at(-1)!;
-    await until(() => sent.some((s) => s.at > coord));
-    const next = sent.find((s) => s.at > coord)!;
-    // 실측: 좌표 직후 곧바로 보내면 탐색 스레드와 입력을 나눠 먹어 엔진이 죽었다.
-    expect(next.at - coord).toBeGreaterThanOrEqual(45);
+    const { coord, next } = await firstAfterCoord();
+    const syncs = sent.filter((s) => s.at > coord && s.at <= next.at && isSync(s.head));
+    expect(syncs.length).toBeGreaterThanOrEqual(1);
+    const echo = echoes.find((e) => e.id === syncId(syncs.at(-1)!.head))!;
+    expect(echo.at).toBeLessThanOrEqual(next.at);
+    // 동기화 줄은 콘솔에 남기지 않는다.
+    await sleep(150);
+    const lines = of("console").flatMap((m) => m.lines);
+    expect(lines.some((l) => l.includes("ZSYNC"))).toBe(false);
     send({ type: "stop" });
     await until(() => done(21) !== undefined);
   });
+
+  it("버려지는 틈이 길어도(100ms — 예전 고정 50ms 의 두 배) 동기화를 다시 보내 명령을 잃지 않는다", async () => {
+    fake.dropMs = 100;
+    const from = sent.length;
+    send(analyze(30));
+    await sleep(60);
+    send(analyze(31));
+    await until(() => done(30) !== undefined);
+    const { coord, next } = await firstAfterCoord();
+    expect(next.at - coord).toBeGreaterThanOrEqual(100);
+    const after = sent.slice(from);
+    expect(after.filter((s) => s.dropped && isSync(s.head)).length).toBeGreaterThan(0);
+    expect(after.filter((s) => s.dropped && !isSync(s.head))).toEqual([]);
+    send({ type: "stop" });
+    await until(() => done(31) !== undefined);
+    fake.dropMs = 0;
+  });
+
+  it("다시 보낸 뒤에는 가장 최근 번호의 답만 인정한다 — 앞 번호의 늦은 답은 무시", async () => {
+    send(analyze(40));
+    await sleep(60);
+    // 좌표 뒤 첫 동기화는 늦게(45ms, 30ms 에 다시 보낸 뒤) 답하고, 두 번째는 버려지고, 세 번째는 곧 답한다.
+    fake.syncPlan = [45, "drop", 3];
+    send(analyze(41));
+    await until(() => done(40) !== undefined);
+    const { coord, next } = await firstAfterCoord();
+    const ids = sent
+      .filter((s) => s.at > coord && s.at <= next.at && isSync(s.head))
+      .map((s) => syncId(s.head));
+    expect(ids).toHaveLength(3);
+    const stale = echoes.find((e) => e.id === ids[0])!;
+    const latest = echoes.find((e) => e.id === ids[2])!;
+    expect(stale.at).toBeLessThan(latest.at); // 앞 번호의 답이 먼저 왔지만
+    expect(next.at).toBeGreaterThanOrEqual(latest.at); // 다음 명령은 마지막 번호의 답 뒤
+    send({ type: "stop" });
+    await until(() => done(41) !== undefined);
+  });
+
+  it("동기화에 끝내 답하지 않는 엔진이면 고정 대기로 물러서고 탐색은 이어 간다", async () => {
+    send(analyze(50));
+    await sleep(60);
+    fake.noSync = true;
+    send(analyze(51));
+    await until(() => done(50) !== undefined);
+    const coord = coordAt.at(-1)!;
+    await until(() => sent.some((s) => s.head.startsWith("YXNBEST") && s.at > coord), 6_000);
+    await sleep(150);
+    const lines = of("console").flatMap((m) => m.lines);
+    expect(lines.some((l) => l.includes("고정 대기로 물러섭니다"))).toBe(true);
+    send({ type: "stop" });
+    await until(() => done(51) !== undefined);
+    fake.noSync = false;
+  }, 10_000);
 
   it("탐색 명령이 삼켜져 한 줄도 오지 않으면 fatal — 클라이언트가 단일로 다시 띄운다", async () => {
     const fatals = of("fatal").length;

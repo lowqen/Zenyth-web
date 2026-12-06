@@ -65,7 +65,7 @@ test("탐색 중에는 줄 세우고, 좌표 뒤 동기화 답이 와야 순서�
   gate.output("MESSAGE Depth 10");
   assert.equal(gate.output("6,8"), true, "좌표는 러너에게 넘긴다");
   assert.equal(gate.state, "syncing");
-  assert.deepEqual(sent.slice(1), ["INFO ZSYNC1"]);
+  assert.deepEqual(sent.slice(1), ["INFO ZSYNCG1"]);
   c.advance(1000);
   assert.equal(
     sent.filter((x) => !x.startsWith("INFO ZSYNC")).length,
@@ -87,12 +87,22 @@ test("다시 보낸 뒤에는 가장 최근 번호의 답만 인정한다 — �
   feed("BOARD", "7,7,1", "DONE", "RESTART");
   gate.output("6,8");
   c.advance(30); // 첫 동기화가 버려졌다고 보고 다시 보냄
-  assert.deepEqual(sent.slice(1), ["INFO ZSYNC1", "INFO ZSYNC2"]);
-  gate.output("MESSAGE Unknown Info Parameter: ZSYNC1");
+  assert.deepEqual(sent.slice(1), ["INFO ZSYNCG1", "INFO ZSYNCG2"]);
+  gate.output("MESSAGE Unknown Info Parameter: ZSYNCG1");
   assert.equal(gate.state, "syncing", "앞 번호의 답으로 끝내면 안 된다");
-  gate.output("MESSAGE Unknown Info Parameter: ZSYNC2");
+  gate.output("MESSAGE Unknown Info Parameter: ZSYNCG2");
   assert.equal(gate.state, "idle");
   assert.equal(sent.at(-1), "RESTART");
+});
+
+test("러너 쪽(꼬리표 없는) 동기화 답은 숨기지 않고 넘긴다 — 관문 위의 Engine.sync 가 받게", () => {
+  const { sent, gate, feed } = setup();
+  feed("BOARD", "7,7,1", "DONE", "INFO ZSYNC1");
+  gate.output("6,8");
+  assert.equal(gate.output("MESSAGE Unknown Info Parameter: ZSYNC1"), true, "러너의 답");
+  assert.equal(gate.state, "syncing", "러너의 답으로 관문이 끝나면 안 된다");
+  assert.equal(gate.output("MESSAGE Unknown Info Parameter: ZSYNCG1"), false);
+  assert.equal(sent.at(-1), "INFO ZSYNC1");
 });
 
 test("동기화 답이 끝내 없으면 onFatal — 매달리지 않는다", () => {
@@ -108,7 +118,7 @@ test("동기화 답이 끝내 없으면 onFatal — 매달리지 않는다", () 
 
 test("줄 선 명령 중 탐색이 있으면 거기서 다시 탐색 중 — 뒤의 명령은 다음 좌표까지 기다린다", () => {
   const { sent, gate, feed } = setup();
-  const ack = () => gate.output(`MESSAGE Unknown Info Parameter: ZSYNC${gate.syncId}`);
+  const ack = () => gate.output(`MESSAGE Unknown Info Parameter: ZSYNCG${gate.syncId}`);
   feed("BOARD", "7,7,1", "DONE");
   feed("INFO TIME_LEFT 1000", "BOARD", "7,7,1", "8,8,2", "DONE", "INFO TIMEOUT_TURN 300");
   gate.output("6,8");
@@ -167,7 +177,7 @@ test("close 는 타이머를 모두 치우고 그 뒤 입력 · 출력을 무시
   assert.equal(c.pending(), 0);
   c.advance(10_000);
   feed("ABOUT");
-  assert.deepEqual(sent, ["BOARD\n7,7,1\nDONE", "INFO ZSYNC1"]);
+  assert.deepEqual(sent, ["BOARD\n7,7,1\nDONE", "INFO ZSYNCG1"]);
   assert.equal(fatal.length, 0);
 });
 
@@ -190,7 +200,7 @@ function droppingEngine(c, dropMs) {
     },
     receive: (cmd) => {
       if (now - movedAt < dropMs) return; // 버려짐
-      const m = /^INFO (ZSYNC\d+)$/.exec(cmd);
+      const m = /^INFO (ZSYNC[A-Z]*\d+)$/.exec(cmd);
       if (m) return void gate.output(`MESSAGE Unknown Info Parameter: ${m[1]}`);
       got.push(cmd);
     },

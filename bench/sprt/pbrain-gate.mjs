@@ -23,6 +23,9 @@
 
 import { syncCommand, syncEchoId } from "./zsync.mjs";
 
+/** 관문의 동기화 꼬리표 — 러너(`Engine.sync`)의 번호와 겹치지 않게(zsync.mjs). */
+export const GATE_SYNC_TAG = "G";
+
 export const MULTI_LINE = /^(BOARD|YXBOARD|YXBLOCK|YXBLOCKUNDO)$/i;
 /** 넘기면 엔진이 좌표 줄로 답하는 명령 — 그동안 엔진 스레드가 입력을 본다 */
 export const SEARCH = /^(BOARD|TURN|BEGIN)\b/i;
@@ -90,11 +93,11 @@ export class PbrainGate {
     else this.#submit(line);
   }
 
-  /** 엔진이 낸 한 줄(onReceiveStdout). 러너에게 넘길 줄이면 true(동기화 답은 false). */
+  /** 엔진이 낸 한 줄(onReceiveStdout). 러너에게 넘길 줄이면 true(관문 자신의 동기화 답은 false). */
   output(raw) {
     if (this.dead) return true;
     const line = raw.trim();
-    const echo = syncEchoId(line);
+    const echo = syncEchoId(line, GATE_SYNC_TAG);
     if (echo !== null) {
       if (this.state === "syncing" && echo === this.syncId) {
         if (this.syncTimer !== null) this.clearTimer(this.syncTimer);
@@ -119,7 +122,7 @@ export class PbrainGate {
   /** 새 번호로 동기화를 보내고 다시 보낼 타이머를 건다 */
   #sync() {
     const id = ++this.syncId;
-    this.send(syncCommand(id));
+    this.send(syncCommand(id, GATE_SYNC_TAG));
     this.syncTimer = this.setTimer(() => {
       this.syncTimer = null;
       if (this.dead || this.state !== "syncing") return;

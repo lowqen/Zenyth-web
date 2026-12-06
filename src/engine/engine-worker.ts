@@ -293,20 +293,76 @@ const HANDSHAKE_MS = 15_000;
 const UNLIMITED_TURN_MS = 1_000_000_000;
 
 /**
- * **좌표 뒤 정착 대기(ms) — 멀티 변형의 동시성 사고를 막는 핵심.**
+ * **좌표 뒤 동기화(ZSYNC) — 멀티 변형 · 네이티브의 입력 사고를 막는 핵심.**
  *
- * 엔진은 좌표 줄을 찍은 **뒤에도** 탐색 스레드가 잠깐 표준입력을 계속 읽는다
- * (탐색 중 `YXSTOP` 감시). 그 틈에 다음 명령을 보내면 두 스레드가 입력을 나눠 먹는다:
- * `INFO THREAD_NUM 2` 가 `ERROR Unknown command: THREAD_NUM` · `… : 2` 로 토막 나고,
- * 다음 `YXNBEST` 가 통째로 사라져 **엔진이 영원히 무응답**이 된다(YXSTOP 도 안 듣는다).
+ * Rapfi 는 탐색 끝 콜백에서 좌표를 **먼저** 찍고 그다음 `thinking` 을 끈다. 그 사이에 들어온 명령은 STOP · END
+ * 말고 버린다(옛 빌드는 그 줄의 나머지 낱말을 명령으로 읽어 `ERROR Unknown command: 2` 처럼 토막 난다). 버려진 것이
+ * 탐색 명령이면 엔진은 영원히 조용하다(2026-09-29 C4, engineering-notes). 예전에는 좌표 뒤 고정 50ms 를 기다렸는데,
+ * 느린 기기에서는 모자랄 수 있고 빠른 기기에서는 시간을 버린다.
  *
- * 실측(로컬 2코어, 워커+pthread 가드와 페이지 둘 다): 좌표 직후 곧바로 보내면 첫 몇
- * 번 안에 엔진이 죽는다. 5ms 만 기다려도 120회 연속 0건. 여기서는 그 10배를 둔다 —
- * 사람이 느낄 수 없고, 느린 기기의 여유가 된다.
+ * 그래서 좌표 뒤 첫 명령 전에 `INFO ZSYNC<n>` 을 보낸다. 모르는 INFO 키라 엔진은 GUI 모드에서도
+ * `MESSAGE Unknown Info Parameter: ZSYNC<n>` 으로 답한다. 그 답이 왔으면 엔진이 명령을 받는 상태다. 답이 없으면
+ * (버려졌으면) 새 번호로 다시 보내고 **가장 최근 번호의 답만** 인정한다 — 앞 번호의 늦은 답으로 끝내면 마지막 것이
+ * 아직 버려지는 틈일 수 있다. 같은 핸드셰이크가 `bench/sprt/zsync.mjs` 에 있다(B1.5, docs/봇-대국-설계.md §2).
+ * 끝내 답이 없으면(이 답을 모르는 엔진) 고정 대기로 물러선다. 엔진이 죽었다면 다음 탐색의 무응답 감시가 잡는다.
  */
-const SETTLE_MS = 50;
-/** 마지막 좌표 줄(탐색의 끝)이 온 때. 멀티 변형은 여기서 `SETTLE_MS` 가 지나야 다음 명령을 낸다. */
+const SYNC_ECHO = /Unknown Info Parameter:\s*ZSYNC(\d+)/i;
+/** 다시 보내기 전 기다림(ms). 마지막 값을 되풀이한다. */
+const SYNC_RESEND_MS = [30, 60, 120, 250, 500] as const;
+/** 이만큼 답이 없으면 동기화를 모르는 엔진으로 보고 고정 대기로 물러선다. */
+const SYNC_GIVE_UP_MS = 3_000;
+/** 물러섰을 때의 좌표 뒤 고정 대기(ms) — 예전 방식(관측 안전선 5ms 의 10배). */
+const FALLBACK_SETTLE_MS = 50;
+/** 마지막 동기화 뒤 좌표 줄(탐색의 끝)이 왔는가 — 왔으면 다음 명령 앞에서 동기화한다. */
+let syncNeeded = false;
+let syncSeq = 0;
+/** 기다리는 동기화. `id` 는 가장 최근에 보낸 번호. */
+let syncWaiter: { id: number; resolve: () => void } | null = null;
+/** 동기화에 답하지 않는 엔진 — 고정 대기만 쓴다. */
+let syncUnsupported = false;
+/** 마지막 좌표 줄이 온 때(고정 대기용). */
 let lastMoveAt = -Infinity;
+
+/** 좌표 뒤 첫 명령 전의 동기화. 이미 했거나 단일 변형이면 곧바로. */
+async function quiet(): Promise<void> {
+  if (!threaded || !syncNeeded) return;
+  if (syncUnsupported || !(await zsync())) {
+    const left = lastMoveAt + FALLBACK_SETTLE_MS - performance.now();
+    if (left > 0) await new Promise((r) => setTimeout(r, left));
+  }
+  syncNeeded = false;
+}
+
+/** 답을 받으면 true. 콘솔에는 남기지 않는다(수마다 한 줄씩 덮지 않게). */
+async function zsync(): Promise<boolean> {
+  const t0 = performance.now();
+  let echoed = false;
+  const done = new Promise<void>((resolve) => {
+    syncWaiter = {
+      id: 0,
+      resolve: () => {
+        echoed = true;
+        resolve();
+      },
+    };
+  });
+  try {
+    for (let i = 0; performance.now() - t0 < SYNC_GIVE_UP_MS; i++) {
+      const id = ++syncSeq;
+      syncWaiter!.id = id;
+      mod?.sendCommand(`INFO ZSYNC${id}`);
+      const wait = SYNC_RESEND_MS[Math.min(i, SYNC_RESEND_MS.length - 1)];
+      await Promise.race([done, new Promise((r) => setTimeout(r, wait))]);
+      if (echoed) return true;
+    }
+  } finally {
+    syncWaiter = null;
+  }
+  syncUnsupported = true;
+  pushConsole("! 엔진이 동기화(ZSYNC)에 답하지 않아 좌표 뒤 고정 대기로 물러섭니다");
+  return false;
+}
+
 /** 마지막으로 엔진 줄을 받은 때 — 탐색 명령이 삼켜졌는지 보는 데 쓴다. */
 let lastLineAt = 0;
 /**
@@ -314,13 +370,6 @@ let lastLineAt = 0;
  * 본다. 정상 탐색은 수 ms 안에 `INFO PV`·`MESSAGE Depth` 를 낸다(캡처).
  */
 const FIRST_LINE_MS = 5_000;
-
-/** 좌표 뒤 정착 대기. 이미 지났으면 곧바로. 멀티 변형에서만 기다린다. */
-async function quiet(): Promise<void> {
-  if (!threaded) return;
-  const left = lastMoveAt + SETTLE_MS - performance.now();
-  if (left > 0) await new Promise((r) => setTimeout(r, left));
-}
 
 /**
  * 탐색 명령 뒤 첫 줄 감시 — `FIRST_LINE_MS` 동안 한 줄도 없으면 풀린다. 탐색이 끝나면
@@ -492,6 +541,12 @@ function drain(chunk: string) {
   for (const part of chunk.split("\n")) {
     const line = fromWireBytes(part.replace(/\r$/, ""));
     if (!line) continue;
+    const echo = SYNC_ECHO.exec(line);
+    if (echo) {
+      // 동기화 답 — 가장 최근 번호만 인정한다. 콘솔 · 파서에는 넣지 않는다.
+      if (syncWaiter && Number(echo[1]) === syncWaiter.id) syncWaiter.resolve();
+      continue;
+    }
     pushConsole(line);
     lastLineAt = performance.now();
     for (const w of lineWaiters.slice()) {
@@ -517,8 +572,9 @@ function drain(chunk: string) {
         sliceMoves = r.moves;
         if (forwardMoves) post({ type: "bestMove", moves: r.moves });
       }
-      // 멀티 변형: 좌표 줄이 곧 탐색의 끝이다. 다음 명령은 정착 대기 뒤(`quiet`).
+      // 멀티 변형: 좌표 줄이 곧 탐색의 끝이다. 다음 명령은 동기화 뒤(`quiet`).
       engineBusy = false;
+      syncNeeded = true;
       lastMoveAt = performance.now();
       const w = moveWaiter;
       moveWaiter = null;
@@ -627,7 +683,7 @@ const sendAll = (cmds: readonly EngineCommand[]) => {
 /**
  * 네이티브 엔진(데스크톱 Z3)의 자리 — 보낼 줄을 메인 스레드로 올린다(`wire`). 메인의 `NativeTransport` 가 셸로
  * 넘기고, 엔진이 낸 줄은 프레임 단위로 묶여 `wireIn` 으로 돌아와 같은 `drain` 을 지난다. 그래서 줄 조립(여러 줄
- * DB 주석) · 파싱 · 집계 · 탐색 줄 세우기 · 정착 대기 · 감시견이 WASM 멀티 변형과 **한 길**이다.
+ * DB 주석) · 파싱 · 집계 · 탐색 줄 세우기 · 좌표 뒤 동기화 · 감시견이 WASM 멀티 변형과 **한 길**이다.
  */
 const NATIVE_MODULE: EmscriptenModule = {
   sendCommand: (text: string) => post({ type: "wire", text }),
@@ -743,7 +799,7 @@ async function handshake(
   // 기동 설정 — **예열 전에.** 스레드 수가 바뀌면 엔진이 스레드를 전부 다시 세우며
   // 평가기(가중치)를 버린다(`SearchEngine::setNumThreads`). 예열 뒤에 보내면 예열이 푼
   // 가중치가 버려지고 첫 사용자 탐색이 다시 푼다 — 확정된 스레드·해시에서 한 번만 데운다.
-  // 아직 탐색 전이라 멀티 변형의 입력 경합(좌표 뒤 정착 대기)도 없다.
+  // 아직 탐색 전이라 멀티 변형의 입력 경합(좌표 뒤 동기화)도 없다.
   if (msg.settings?.length) sendAll(msg.settings);
 
   // 예열 — 「떴다」를 알리기 **전에** 돈다. 첫 탐색이 치르던 가중치 풀기(0.4~0.9초)와
@@ -811,7 +867,7 @@ async function warmup(budgetMs: number): Promise<number> {
         sendAll([{ kind: "stop" }]);
         await within(done, STOP_GRACE_MS, "멀티스레드 엔진이 예열 정지에 답하지 않습니다");
       }
-      await quiet(); // 좌표 뒤 정착 대기 — 다음 명령(해시 비우기)이 입력 경합에 휘말리지 않게
+      await quiet(); // 좌표 뒤 동기화 — 다음 명령(해시 비우기)이 버려지지 않게
     }
     sendAll([{ kind: "raw", line: "YXHASHCLEAR" }]);
   } finally {
@@ -972,7 +1028,7 @@ async function searchThreaded(
   ]);
   watch.cancel();
   if (first === "silent") {
-    // 탐색 명령이 엔진 입력에서 사라졌다 — 정착 대기가 막아야 할 사고다. 이 엔진은
+    // 탐색 명령이 엔진 입력에서 사라졌다 — 동기화가 막아야 할 사고다. 이 엔진은
     // 믿을 수 없으므로 올려 보내고, 클라이언트가 단일 스레드 엔진으로 다시 띄운다.
     throw new Error("멀티스레드 엔진이 탐색 명령에 답하지 않습니다(입력 경합)");
   }
@@ -1081,8 +1137,8 @@ if (!IS_PTHREAD) {
       explicitStopWaiter = null;
       e?.();
       // 탐색 중이 아닐 때만 곧바로 닿는다. 탐색 중이면 조각 경계(단일) 또는
-      // 탐색 루프(멀티)가 본다. 멀티는 놀 때 멈출 것이 없고, 줄 밖에서 보내면 좌표 뒤
-      // 정착 대기를 건너뛰어 입력 경합을 부를 수 있으므로 보내지 않는다.
+      // 탐색 루프(멀티)가 본다. 멀티는 놀 때 멈출 것이 없고, 줄 밖에서 보내면
+      // 좌표 뒤 동기화를 건너뛰어 입력 경합을 부를 수 있으므로 보내지 않는다.
       if (!searching && !threaded) sendAll([{ kind: "stop" }]);
       return;
     }
@@ -1202,7 +1258,7 @@ async function fsOp(msg: Extract<ToWorker, { type: "fs" }>) {
 
 async function handle(msg: ToWorker, epoch: number): Promise<void> {
   try {
-    // 멀티 변형: 앞 탐색의 좌표 뒤 정착 대기를 **모든 요청 앞에서** 지킨다(`SETTLE_MS`).
+    // 멀티 변형: 앞 탐색의 좌표 뒤 동기화를 **모든 요청 앞에서** 지킨다(`quiet`, ZSYNC).
     // 요청 줄이 하나라서 여기 한 곳이면 설정·금수 조회·다음 탐색이 다 덮인다.
     if (msg.type !== "boot") await quiet();
     switch (msg.type) {

@@ -23,7 +23,7 @@
 | C1 | 멀티 변형이 도는가 | chromium · firefox · webkit 셋 다, **COOP/COEP 격리 아래에서만**(헤더 없으면 셋 다 무응답 — `public/_headers` 가 그래서 있다). 격리가 안 되면 앱은 단일 변형으로 물러선다. 멀티 빌드의 1 스레드는 단일과 잡음 안에서 같다 |
 | C2 | 전용 워커에서 무응답이던 이유 | `importScripts` 로 읽힌 글루에게 `self.location` 은 호스트 워커라, pthread 가 글루 대신 호스트 워커를 띄웠다. 해법: 워커 머리에서 `self.name === "em-pthread"` 면 글루만 읽고 비킨다(`engine-worker.ts`) |
 | C3 | 정지 | `YXSTOP` → 좌표 1~9ms, 탐색 명령이 호출자를 붙드는 시간 0ms(멀티). 단일은 탐색 동안 호스트를 통째로 붙든다(그래서 500ms 조각) |
-| C4 | **입력 경합**(2026-09-29) | 엔진은 좌표를 찍은 뒤에도 탐색 스레드가 잠깐 stdin 을 읽는다 — 그 틈의 명령이 토막 나거나(`ERROR Unknown command: 2`) 사라지고, 사라진 것이 탐색 명령이면 영원히 조용하다. 대응: 좌표 뒤 **50ms 정착 대기**(관측 안전선 5ms 의 10배, `quiet()`), 탐색 중에는 `YXSTOP` 만, 5초 무응답 감시, 멀티가 `fatal` 이면 단일로 자동 복구(`recoverToSingle`). 하네스(`spike/w0c/probe.js` · `bench/gomocalc/lib.mjs`)도 같은 50ms |
+| C4 | **입력 경합**(2026-09-29) | 엔진은 좌표를 찍은 뒤에도 탐색 스레드가 잠깐 stdin 을 읽는다 — 그 틈의 명령이 토막 나거나(`ERROR Unknown command: 2`) 사라지고, 사라진 것이 탐색 명령이면 영원히 조용하다. 대응: 좌표 뒤 첫 명령 전에 **ZSYNC 핸드셰이크**(`quiet()`, 2026-12-06. `INFO ZSYNC<n>` 의 «Unknown Info Parameter» 답이 와야 다음 명령. 버려지면 새 번호로 다시 보내고 가장 최근 번호의 답만 인정. 3초 답이 없으면 예전 50ms 고정 대기로 물러섬. 원인은 엔진이 좌표를 찍고 `thinking` 을 끄기 전에 받은 명령을 버리는 것, docs/봇-대국-설계.md §2), 탐색 중에는 `YXSTOP` 만, 5초 무응답 감시, 멀티가 `fatal` 이면 단일로 자동 복구(`recoverToSingle`). 하네스 `bench/sprt`(`zsync.mjs` · `pbrain-gate.mjs`)도 같은 핸드셰이크, 옛 `spike/w0c/probe.js` · `bench/gomocalc/lib.mjs` 는 50ms 그대로 |
 
 **재지 못한 것.** 4 스레드 이상의 효과(잰 기계가 모두 2코어), 실제 Safari · iOS. 멀티 탐색은 `MESSAGE Speed` 없이 끝나기도
 해 속도는 `TOTALNODES/TOTALTIME` 으로 잰다.

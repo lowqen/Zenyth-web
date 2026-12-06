@@ -4,7 +4,7 @@ import type { FromWorker, ToWorker } from "./engine-types";
 /**
  * 멀티 변형의 예열 — 비동기 가짜 엔진. 예열도 탐색이라 멀티의 규칙을 그대로 지켜야 한다:
  *   - 좌표가 오기 전에는 다른 명령을 내지 않는다
- *   - 좌표 뒤 **정착 대기**(SETTLE_MS)를 지나서야 다음 명령(해시 비우기)
+ *   - 좌표 뒤 **동기화**(ZSYNC 답)를 받아야 다음 명령(해시 비우기)
  *   - 예열 명령이 삼켜지면(입력 경합) 기동 실패 — 클라이언트가 다음 변형으로 물러선다
  */
 
@@ -12,7 +12,7 @@ type Handler = (ev: { data: ToWorker }) => void;
 const g = globalThis as unknown as Record<string, unknown>;
 const posted: FromWorker[] = [];
 const sent: { head: string; busy: boolean; at: number }[] = [];
-const fake = { running: false, swallow: false, coordAt: 0, out: (_l: string) => {} };
+const fake = { running: false, swallow: false, coordAt: 0, echoAt: 0, out: (_l: string) => {} };
 
 beforeAll(async () => {
   g.self = g;
@@ -26,6 +26,12 @@ beforeAll(async () => {
         sent.push({ head, busy: fake.running, at: performance.now() });
         if (head.startsWith("START")) setTimeout(() => fake.out("OK"), 3);
         if (head === "ABOUT") setTimeout(() => fake.out('name="Rapfi", version="mt"'), 3);
+        const z = /^INFO ZSYNC(\d+)$/.exec(head);
+        if (z)
+          setTimeout(() => {
+            fake.echoAt = performance.now();
+            fake.out(`MESSAGE Unknown Info Parameter: ZSYNC${z[1]}`);
+          }, 3);
         if (head.startsWith("YXNBEST")) {
           if (fake.swallow) return; // 입력 경합으로 사라진 탐색
           fake.running = true;
@@ -72,7 +78,7 @@ const boot: ToWorker = {
 };
 
 describe("멀티 변형의 예열", () => {
-  it("좌표를 기다리고, 정착 대기 뒤에 해시를 비우고, 그다음에 「떴다」", async () => {
+  it("좌표를 기다리고, 동기화 답 뒤에 해시를 비우고, 그다음에 「떴다」", async () => {
     send(boot);
     await until(() => of("booted").length > 0);
     const b = of("booted")[0]!;
@@ -82,7 +88,9 @@ describe("멀티 변형의 예열", () => {
     // 탐색 중에 나간 명령이 없다(YXSTOP 도 필요 없었다).
     expect(sent.filter((s) => s.busy)).toEqual([]);
     const clear = sent.find((s) => s.head === "YXHASHCLEAR")!;
-    expect(clear.at - fake.coordAt).toBeGreaterThanOrEqual(45); // SETTLE_MS(50) — 타이머 오차 허용
+    const sync = sent.find((s) => s.head.startsWith("INFO ZSYNC"))!;
+    expect(sync.at).toBeGreaterThanOrEqual(fake.coordAt); // 좌표 뒤에 동기화
+    expect(clear.at).toBeGreaterThanOrEqual(fake.echoAt); // 그 답 뒤에 해시 비우기
     expect(of("snapshot")).toHaveLength(0);
   });
 

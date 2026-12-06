@@ -10,11 +10,14 @@
  * 되돌아온다 — 이 답이 왔다면 엔진은 그 줄을 생각 중이 아닌 상태에서 읽었다. 정해진 시간 안에 답이 없으면 **새 번호로**
  * 다시 보내고, **가장 최근에 보낸 번호의 답만** 끝으로 인정한다(앞 번호의 늦은 답을 오판하지 않게).
  * 같은 결과로 80번 모두 같았고, 버려진 동기화가 40번에 4~5번 잡혔다(갈림 비율과 같음).
+ *
+ * **꼬리표**: 한 엔진에 동기화하는 쪽이 둘일 수 있다(멀티 WASM 의 명령 관문 + 그 위의 `Engine.sync`). 번호가 겹치지 않게
+ * 쪽마다 글자 꼬리표를 붙이고(`ZSYNCG7` 은 관문), 자기 꼬리표의 답만 자기 것으로 본다. 앱 워커는 꼬리표 없이 쓴다.
  */
-export const SYNC_ECHO = /Unknown Info Parameter:\s*ZSYNC(\d+)/i;
-export const syncCommand = (n) => `INFO ZSYNC${n}`;
-/** 이 줄이 동기화 답이면 번호, 아니면 null */
-export function syncEchoId(line) {
+export const SYNC_ECHO = /Unknown Info Parameter:\s*ZSYNC([A-Z]*)(\d+)/i;
+export const syncCommand = (n, tag = "") => `INFO ZSYNC${tag}${n}`;
+/** 이 줄이 `tag` 꼬리표의 동기화 답이면 번호, 아니면 null */
+export function syncEchoId(line, tag = "") {
   const m = SYNC_ECHO.exec(line);
-  return m ? Number(m[1]) : null;
+  return m && m[1].toUpperCase() === tag.toUpperCase() ? Number(m[2]) : null;
 }
