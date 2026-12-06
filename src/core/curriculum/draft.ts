@@ -139,7 +139,10 @@ export function applyDraft(base: CurriculumFile, d: JosekiDraft): CurriculumFile
     const byId = new Map(nc.lessons.map((l) => [l.id, l]));
     const lessons = c.lessons.map((l) => byId.get(l.id) ?? l);
     for (const l of nc.lessons) if (!c.lessons.some((x) => x.id === l.id)) lessons.push(l);
-    return { ...nc, lessons };
+    // 갱신일은 초안이 아니라 내보내기(stampUpdated)가 찍는다 — 초안에 없으면 배포본의 것을 둔다. 안 그러면 내용이
+    // 그대로인 코스의 «갱신»이 지워진다.
+    const updated = nc.updated ?? c.updated;
+    return { ...nc, ...(updated ? { updated } : {}), lessons };
   });
   for (const nc of d.courses) if (!base.courses.some((c) => c.id === nc.id)) courses.push(nc);
   return { ...base, courses };

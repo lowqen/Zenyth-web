@@ -112,6 +112,12 @@ describe("applyDraft", () => {
     expect(next.courses[1]).toBe(base.courses[1]);
   });
 
+  it("초안에 갱신일이 없으면 배포본 코스의 갱신일을 둔다", () => {
+    const dated = file([course("c1", [lesson("a")], { updated: "2026-12-01" })]);
+    const next = applyDraft(dated, draft([course("c1", [lesson("a")])]));
+    expect(next.courses[0]!.updated).toBe("2026-12-01");
+  });
+
   it("새 코스는 뒤에, 다른 코스에 있던 같은 id 레슨은 초안 쪽으로 옮긴다", () => {
     const next = applyDraft(base, draft([course("c3", [lesson("x")])]));
     expect(next.courses.map((c) => c.id)).toEqual(["c1", "c2", "c3"]);
