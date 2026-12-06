@@ -18,12 +18,18 @@ on:
         description: "노드 상한(쉼표 구분)"
         default: "3000,20000"
         type: string
+      mode:
+        description: "probe(패치 조합 넷의 이력 탐침) 또는 valgrind(배포 패치 · SSE 빌드에서 초기화 안 된 메모리 읽기 찾기)"
+        default: "probe"
+        type: choice
+        options: ["probe", "valgrind"]
 
 permissions:
   contents: read
 
 jobs:
   probe:
+    if: inputs.mode == 'probe'
     runs-on: ubuntu-26.04
     timeout-minutes: 90
     strategy:
@@ -85,3 +91,73 @@ jobs:
             cat probe.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # 네이티브는 이력과 무관했다(2026-12-06, 네 조합 모두). WASM 만 다르다 — WASM 의 malloc 은 앞 탐색이 쓴 메모리를 그대로
+  # 돌려주고, 리눅스의 큰 할당은 늘 0 으로 채운 새 페이지라, 초기화 안 된 힙 읽기가 WASM 에서만 드러날 수 있다.
+  # memcheck 는 값이 우연히 0 이어도 «정의되지 않은 값»을 추적한다. AVX-512 는 valgrind 가 못 다뤄 SSE 만 켠다
+  # (WASM SIMD128 과 같은 128비트 폭). 리눅스 SSE 빌드 방법의 예시이기도 하다.
+  valgrind:
+    if: inputs.mode == 'valgrind'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    env:
+      WORK: ${{ github.workspace }}/../rapfi-wasm-work
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+
+      - name: 시스템 도구
+        run: sudo apt-get update -qq && sudo apt-get install -y ninja-build valgrind
+
+      - name: rapfi 소스 캐시 복원
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.WORK }}/rapfi
+          key: rapfi-1387d113-v1
+
+      - name: 네이티브 빌드 (배포 패치 · SSE · -g)
+        env:
+          OUT_DIR: engines/vg
+          HOST_CMAKE_FLAGS: "-DUSE_AVX2=OFF -DUSE_AVX512=OFF -DUSE_VNNI=OFF -DUSE_BMI2=OFF -DCMAKE_CXX_FLAGS=-g"
+          RAPFI_PATCHES: >-
+            tools/patches/p2-2-keep-evaluators-on-rebuild.patch tools/patches/a1-q15mulr.patch
+            tools/patches/p4-1-periodic-node-stats.patch tools/patches/a3-starblock-multi.patch
+            tools/patches/a4-policy-cache.patch tools/patches/w8-export-fs.patch
+            tools/patches/db1-atomic-nonblocking-save.patch tools/patches/db2-usedatabase-guard.patch
+            tools/patches/db4-async-save.patch tools/patches/db5-compact-record-table.patch
+            tools/patches/db6-differential-save-journal.patch
+        run: bash tools/build_host_engine.sh
+
+      - name: memcheck 아래 이력 탐침
+        run: |
+          cd engines/vg
+          cat > vg.sh << 'SH'
+          #!/bin/sh
+          exec valgrind --tool=memcheck --error-limit=no --track-origins=yes --num-callers=24             --log-file=vg.log ./pbrain-rapfi
+          SH
+          chmod +x vg.sh
+          node "$GITHUB_WORKSPACE/bench/sprt/history-probe.mjs" ./vg.sh --nodes 3000             --start-timeout 1200000 --other-nodes 20000 | tee probe.txt || true
+          grep -E "ERROR SUMMARY|definitely lost" vg.log | tail -3
+          # 오류마다 머리와 맨 위 프레임(12줄까지)만.
+          awk '/^==[0-9]+== (Conditional jump|Use of uninitialised|Syscall param|Invalid read)/{p=1; n=0; print "----"} p&&n<12{print; n++} /^==[0-9]+== $/{p=0}' vg.log             | sed -E 's/^==[0-9]+== //' > errors.txt
+          head -400 errors.txt
+          {
+            echo "### valgrind (배포 패치 · SSE)"
+            echo '```'
+            cat probe.txt
+            grep -E "ERROR SUMMARY" vg.log | tail -1
+            head -150 errors.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 로그
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: valgrind-log
+          retention-days: 7
+          path: |
+            engines/vg/vg.log
+            engines/vg/probe.txt

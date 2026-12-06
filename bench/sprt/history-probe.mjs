@@ -36,6 +36,10 @@ if (!exe) {
 }
 const cwd = opt("cwd", undefined);
 const nodeLimits = opt("nodes", "3000,20000").split(",").map(Number);
+/** 기동 한도(ms) — valgrind 아래에서는 가중치 풀기가 몇 분 걸린다. */
+const startTimeoutMs = Number(opt("start-timeout", "120000"));
+/** 다른 국면 탐색의 노드(valgrind 에서는 줄인다). */
+const otherNodes = Number(opt("other-nodes", "60000"));
 
 const TARGET = "7,7,2\n6,8,1\n8,8,2";
 const OTHERS = [
@@ -45,7 +49,7 @@ const OTHERS = [
 ];
 
 async function launch() {
-  const e = new Engine({ name: "probe", cmd: exe, args: exeArgs, cwd, startTimeoutMs: 120_000 });
+  const e = new Engine({ name: "probe", cmd: exe, args: exeArgs, cwd, startTimeoutMs });
   await e.start({ boardSize: 15, rule: 4, info: ["INFO THREAD_NUM 1"] });
   for (const l of [
     "INFO HASH_SIZE 16384",
@@ -85,7 +89,7 @@ for (const n of nodeLimits) {
   await a.stop();
 
   const b = await launch();
-  for (const o of OTHERS) await b.search(o, 60_000);
+  for (const o of OTHERS) await b.search(o, otherNodes);
   const B = [];
   for (let i = 0; i < 4; i++) B.push(await b.search(TARGET, n));
   await b.sync();
