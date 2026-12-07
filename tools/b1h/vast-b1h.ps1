@@ -9,12 +9,13 @@ KataGomo 의 vast\local\vast.ps1 에서 오퍼 검색 · 생성 · Vast API · R
   pwsh tools/b1h/vast-b1h.ps1 watch                       status 를 1분마다, 끝난 청크를 10분마다 받아 옴. 다 끝나면 멈춤
   pwsh tools/b1h/vast-b1h.ps1 pull [-All]                 끝난 청크(-All 은 도는 청크까지)를 work/b1h/out 으로
   pwsh tools/b1h/vast-b1h.ps1 down -Yes                   전부 받아 온 뒤 서버 삭제 · R2 의 b1h/<실행 id>/ 삭제
+  pwsh tools/b1h/vast-b1h.ps1 pack                        올릴 묶음만 만들어 크기 확인 (work/b1h/pkg.tar.gz)
 
 원본 기보는 서버의 /dev/shm(메모리)에만 올리고, R2 에는 파생 결과(판 id · 수 번호 · 엔진 값)만 오간다.
 서버는 마감(예산 ÷ 시간당 합계) · 끝남 · 업로드 실패 때 스스로 지운다(tools/b1h/server/watchdog.sh).
 #>
 param(
-    [Parameter(Position = 0)][ValidateSet('offers', 'up', 'status', 'watch', 'pull', 'down', 'clean', 'help')][string]$Command = 'help',
+    [Parameter(Position = 0)][ValidateSet('offers', 'up', 'status', 'watch', 'pull', 'down', 'clean', 'pack', 'help')][string]$Command = 'help',
     [int]$Parts = 1,
     [int]$Top = 15,
     [long[]]$OfferIds,
@@ -33,6 +34,11 @@ $Known = Join-Path $KvDir 'b1h_known_hosts'
 $OutDir = Join-Path $Work 'out'
 $PlanPath = Join-Path $Work 'plan.json'
 $VastApi = 'https://console.vast.ai/api/v0'
+# 윈도 기본 도구를 쓴다 — Git Bash 의 GNU tar 는 C:\ 경로를 원격 호스트로 읽는다.
+function Tool([string]$win, [string]$name) { if (Test-Path $win) { return $win } return $name }
+$TarExe = Tool "$env:SystemRoot\System32\tar.exe" 'tar'
+$SshExe = Tool "$env:SystemRoot\System32\OpenSSH\ssh.exe" 'ssh'
+$ScpExe = Tool "$env:SystemRoot\System32\OpenSSH\scp.exe" 'scp'
 
 function Say([string]$m, [string]$c = 'Gray') { Write-Host $m -ForegroundColor $c }
 function Ok([string]$m) { Write-Host "[OK] $m" -ForegroundColor Green }
@@ -189,17 +195,17 @@ function Ssh-Endpoint($inst) {
 }
 function Ssh-Args($ep) { @('-p', "$($ep.Port)", '-o', 'StrictHostKeyChecking=no', '-o', "UserKnownHostsFile=$Known", '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=30', '-o', 'BatchMode=yes', '-o', 'LogLevel=ERROR', "root@$($ep.Host)") }
 function Ssh-Run($ep, [string]$cmd, [int]$TimeoutSec = 120) {
-    $o = & ssh @(Ssh-Args $ep) $cmd 2>&1
+    $o = & $SshExe @(Ssh-Args $ep) $cmd 2>&1
     return @{ Code = $LASTEXITCODE; Out = ($o -join "`n") }
 }
 function Ssh-Fetch($ep, [string]$cmd, [string]$file) {
     # 바이너리 출력은 PowerShell 파이프를 거치지 않게 파일로 바로 받는다
     $a = (Ssh-Args $ep) + @($cmd)
-    $p = Start-Process -FilePath 'ssh' -ArgumentList $a -RedirectStandardOutput $file -RedirectStandardError "$file.err" -NoNewWindow -PassThru -Wait
+    $p = Start-Process -FilePath $SshExe -ArgumentList $a -RedirectStandardOutput $file -RedirectStandardError "$file.err" -NoNewWindow -PassThru -Wait
     return $p.ExitCode -eq 0
 }
 function Scp-Put($ep, [string]$local, [string]$remote) {
-    & scp -P "$($ep.Port)" -o StrictHostKeyChecking=no -o "UserKnownHostsFile=$Known" -o ConnectTimeout=15 -o BatchMode=yes -o LogLevel=ERROR -q $local "root@$($ep.Host):$remote"
+    & $ScpExe -P "$($ep.Port)" -o StrictHostKeyChecking=no -o "UserKnownHostsFile=$Known" -o ConnectTimeout=15 -o BatchMode=yes -o LogLevel=ERROR -q $local "root@$($ep.Host):$remote"
     return $LASTEXITCODE -eq 0
 }
 
@@ -243,7 +249,7 @@ function Build-Package($plan) {
     if (Test-Path $OutDir) { Copy-Item -Recurse $OutDir (Join-Path $stage 'out') }
     $pkg = Join-Path $Work 'pkg.tar.gz'
     Remove-Item $pkg -ErrorAction SilentlyContinue
-    & tar.exe -czf $pkg -C $stage .
+    & $TarExe -czf $pkg -C $stage .
     if ($LASTEXITCODE) { Fail '묶기 실패' }
     Remove-Item -Recurse -Force $stage
     Ok ("묶음 {0:N1}MB (rif · 계획 · 채점기 · 옛 엔진{1})" -f ((Get-Item $pkg).Length / 1MB), $(if (Test-Path $OutDir) { ' · 이어 돌릴 결과' } else { '' }))
@@ -437,7 +443,7 @@ function Cmd-Pull {
                     $list = Join-Path $Work "pull-p$($p.k).list"
                     [IO.File]::WriteAllText($list, (($want -join "`n") + "`n"))
                     if ((Scp-Put $p.ssh $list '/root/b1h/pull.list') -and (Ssh-Fetch $p.ssh 'cd /root/b1h/out && tar -czf - -T /root/b1h/pull.list' $tgz)) {
-                        & tar.exe -xzf $tgz -C $tmp; $got = ($LASTEXITCODE -eq 0)
+                        & $TarExe -xzf $tgz -C $tmp; $got = ($LASTEXITCODE -eq 0)
                     }
                     Remove-Item $list -ErrorAction SilentlyContinue
                 } else { $got = $true }
@@ -445,7 +451,7 @@ function Cmd-Pull {
         }
         if (-not $got) {
             if (R2-Get "$($Cfg.R2Prefix)/$($st.run)/p$($p.k)-out.tar.gz" $tgz) {
-                & tar.exe -xzf $tgz -C $tmp
+                & $TarExe -xzf $tgz -C $tmp
                 if (Test-Path (Join-Path $tmp 'out')) { Get-ChildItem (Join-Path $tmp 'out') | Move-Item -Destination $tmp }
                 $got = $true; Say "   p$($p.k): R2 체크포인트에서" DarkGray
             }
@@ -503,5 +509,6 @@ switch ($Command) {
     'pull' { Cmd-Pull }
     'down' { Cmd-Down }
     'clean' { $st = Load-State; if ($st) { Cmd-Clean $st } }
+    'pack' { Build-Package (Get-Plan) | Out-Null }
     default { Get-Help $PSCommandPath; (Get-Content $PSCommandPath -TotalCount 20) -join "`n" | Out-Host }
 }

@@ -100,6 +100,9 @@ jobs:
         run: |
           export WORK="$(cygpath -u "$GITHUB_WORKSPACE")/../rapfi-wasm-work"
           export CC=clang CXX=clang++
+          # upstream searchoutput.h 가 <vector> 를 직접 넣지 않는다 — 리눅스(libstdc++)는 다른 헤더가 끌어오지만
+          # MSYS2 의 libc++ 는 아니다(2026-12-07 실행 47781518276). 헤더 하나를 더 넣을 뿐 코드 생성은 같다.
+          export CXXFLAGS="-include vector"
           bash tools/build_host_engine.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

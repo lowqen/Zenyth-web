@@ -102,7 +102,7 @@ const plan: B1hPlan = {
 };
 writeFileSync(outPath, JSON.stringify(plan));
 console.log(
-  `계획 ${((Date.now() - t0) / 1000).toFixed(1)}초 · WHR 판 ${lines.length} (rif 에 없음 ${missing}) · ` +
+  `계획 ${((Date.now() - t0) / 1000).toFixed(1)}초 · WHR 판 ${lines.length} (수순 없는 결과 기록 ${missing}) · ` +
     `채점 판 ${picked.length} · 국면 ${positions} · 북으로 뺀 수 ${bookPlies} · 남는 수 없음 ${tooShort} · ` +
     `청크 ${chunks.length} → ${outPath}`,
 );
