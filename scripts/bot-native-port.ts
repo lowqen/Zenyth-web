@@ -42,6 +42,9 @@ export function nativePort(engine: Engine, size = 15): NativePort {
       const untap = engine.tap((l) => void agg.consume(parse(l, coord)));
       try {
         await sync();
+        // 앱 워커처럼 상세 모드를 켠다(`engine-worker.ts` 의 showDetail 3). 끄면 Rapfi 가 PV 마다의
+        // `INFO PV n … PV DONE` 을 찍지 않아 후보가 일부만 잡힌다(nbest 2 에 1개). 핸드셰이크 뒤에 보내야 버려지지 않는다.
+        await info("show_detail", 3);
         await info("thread_num", BOT_ENGINE.threads);
         for (const [k, v] of botInfoPairs(opts.nodes, size)) await info(k, v);
         await info("timeout_turn", 600_000);
