@@ -36,6 +36,7 @@ const CONFIGS = [
   { id: "A", label: "nbest6 · 20만 (지금)", nbest: 6, nodes: 200_000 },
   { id: "D", label: "nbest3 · 20만", nbest: 3, nodes: 200_000 },
   { id: "C", label: "nbest1 · 20만", nbest: 1, nodes: 200_000 },
+  { id: "E", label: "nbest6 · 50만", nbest: 6, nodes: 500_000 },
   { id: "B", label: "nbest6 · 100만", nbest: 6, nodes: 1_000_000 },
   { id: "R", label: "기준: nbest1 · 400만", nbest: 1, nodes: 4_000_000 },
 ] as const;
@@ -88,7 +89,12 @@ if (existsSync(outPath))
     }
   }
 
-const queue = picked.filter((p) => !done.has(`${p.g}:${p.i}`));
+// 설정을 나중에 더하면 이미 한 국면에도 빠진 설정만 돌린다.
+const complete = (p: { g: number; i: number }) => {
+  const row = done.get(`${p.g}:${p.i}`);
+  return !!row && CONFIGS.every((c) => row.res[c.id]);
+};
+const queue = picked.filter((p) => !complete(p));
 console.log(
   `국면 ${picked.length}개(후보 ${cand.length}) · 남은 ${queue.length} · 엔진 ${nEngines}`,
 );
@@ -102,8 +108,16 @@ async function work(q: Querier): Promise<void> {
     const cells = gameCells(rif, idx.get(p.g)!);
     const pre = cells.subarray(0, p.i);
     const played = cells[p.i]!;
-    const row: Row = { g: p.g, i: p.i, r: p.r, played, res: {}, child: {} };
+    const row: Row = done.get(`${p.g}:${p.i}`) ?? {
+      g: p.g,
+      i: p.i,
+      r: p.r,
+      played,
+      res: {},
+      child: {},
+    };
     for (const c of CONFIGS) {
+      if (row.res[c.id]) continue;
       const rec = await q.search(pre, c.nodes, c.nbest);
       row.res[c.id] = rec;
       if (!rec.c.some((x) => x[0] === played) && !row.child[c.nodes])
