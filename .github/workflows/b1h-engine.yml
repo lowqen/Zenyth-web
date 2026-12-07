@@ -152,7 +152,7 @@ jobs:
             pnpm exec tsx scripts/b1h/isa-check.ts --engine dl/b1h-linux-avx512vnni/pbrain-rapfi --compare isa-golden.json \
               | tee -a "$GITHUB_STEP_SUMMARY"
           else echo "avx512vnni: 이 러너에서 못 돌림 — 서버가 띄울 때 확인" | tee -a "$GITHUB_STEP_SUMMARY"; fi
-          node bench/sprt/history-probe.mjs dl/b1h-linux-sse/pbrain-rapfi --cwd dl/b1h-linux-sse --nodes 3000,20000 \
+          node bench/sprt/history-probe.mjs "$PWD/dl/b1h-linux-sse/pbrain-rapfi" --cwd "$PWD/dl/b1h-linux-sse" --nodes 3000,20000 \
             | tee probe.txt | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           grep -q "판정: 이력 무관" probe.txt
