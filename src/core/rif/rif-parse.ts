@@ -33,6 +33,35 @@ export interface RifTournament {
   readonly rated: boolean;
 }
 
+/** 대회의 덧붙임 칸(`extras` 를 켰을 때만). */
+export interface RifTournamentExtra {
+  readonly month: number;
+  /** `start` · `end` 그대로(`yyyy-mm-dd`, 모르면 `0000-00-00` 이나 빈 글). */
+  readonly start: string;
+  readonly end: string;
+  readonly rule: number;
+  /** 0 보통 · 1 통신 · 2 속기(없으면 0). */
+  readonly type: number;
+}
+
+/**
+ * 판마다의 덧붙임 칸 — `extras` 를 켰을 때만 모은다(B1h 기보 분석, docs/봇-대국-설계.md §5). 앱의 변환기는 쓰지
+ * 않아 메모리를 늘리지 않는다. 인덱스는 `GameColumns` 와 같다.
+ */
+export interface GameExtras {
+  /** 한 판의 소비 시간 합계(분). 없으면 -1. */
+  btime: number[];
+  wtime: number[];
+  opening: number[];
+  /** 개시 교환 기록(`swap`) · 제시한 5수 후보(`alt`) · 라운드 — 글 그대로. */
+  swap: string[];
+  alt: string[];
+  round: string[];
+  /** 선수 id → 같은 사람의 여러 id 를 묶는 표시 id(`disp_id`). rating.renju.net 의 WHR 은 이것으로 선수를 센다. */
+  playerDisp: Map<number, string>;
+  tournaments: Map<number, RifTournamentExtra>;
+}
+
 /** 대국 열 — 한 판이 한 칸(인덱스). 수순은 `moves[moveStart[i] .. + moveLen[i]]`(보드 인덱스). */
 export class GameColumns {
   count = 0;
@@ -144,10 +173,14 @@ export interface RifParseResult {
   readonly date: string;
   readonly countries: ReadonlyMap<number, string>;
   readonly rules: ReadonlyMap<number, string>;
+  /** 규칙 id → 분류(1 렌주 · 2 오목 · 3 섞음). */
+  readonly ruleCategories: ReadonlyMap<number, number>;
   readonly openings: ReadonlyMap<number, string>;
   readonly players: ReadonlyMap<number, RifPlayer>;
   readonly tournaments: ReadonlyMap<number, RifTournament>;
   readonly games: GameColumns;
+  /** `extras` 를 켰을 때만. */
+  readonly extras?: GameExtras;
   /** 까닭별로 버린 판 수 — `empty_moves` · `bad_moves` · `dup_or_bad_id` · `bad_bresult`. */
   readonly skipped: Readonly<Record<string, number>>;
 }
@@ -196,6 +229,12 @@ const A_RULE = ascii(' rule="');
 const A_BLACK = ascii(' black="');
 const A_WHITE = ascii(' white="');
 const A_BRESULT = ascii(' bresult="');
+const A_BTIME = ascii(' btime="');
+const A_WTIME = ascii(' wtime="');
+const A_OPENING = ascii(' opening="');
+const A_SWAP = ascii(' swap="');
+const A_ALT = ascii(' alt="');
+const A_ROUND = ascii(' round="');
 /** 여는 태그를 가를 만큼(`<game ` · `<!--`)은 모여야 판단한다. */
 const LOOKAHEAD = 8;
 
@@ -217,10 +256,12 @@ export class RifStreamParser {
   private date = "";
   private readonly countries = new Map<number, string>();
   private readonly rules = new Map<number, string>();
+  private readonly ruleCategories = new Map<number, number>();
   private readonly openings = new Map<number, string>();
   private readonly players = new Map<number, RifPlayer>();
   private readonly tournaments = new Map<number, RifTournament>();
   private readonly games: GameColumns;
+  private readonly extras: GameExtras | null;
   /** 받은 판의 id — 비트 하나씩(15만 개면 수십 KB). `Set` 은 같은 일에 몇 MB 를 쓴다. */
   private seen = new Uint8Array(1 << 15);
   private readonly skipped: Record<string, number> = {};
@@ -232,8 +273,20 @@ export class RifStreamParser {
    * `expectedBytes` — 파일 크기를 주면 대국 열의 용량을 미리 잡는다. RenjuNet `.rif` 는 판 하나에
    * ~275바이트, 수순은 파일의 ~10% 다(2026-07-31 판 실측: 43.6MB → 158,245판 · 수 4,426,757).
    */
-  constructor(size = DEFAULT_SIZE, expectedBytes = 0) {
+  constructor(size = DEFAULT_SIZE, expectedBytes = 0, opts: { extras?: boolean } = {}) {
     this.size = size;
+    this.extras = opts.extras
+      ? {
+          btime: [],
+          wtime: [],
+          opening: [],
+          swap: [],
+          alt: [],
+          round: [],
+          playerDisp: new Map(),
+          tournaments: new Map(),
+        }
+      : null;
     this.cells = new Uint8Array(size * size);
     this.taken = new Uint8Array(size * size);
     this.games = expectedBytes
@@ -289,10 +342,12 @@ export class RifStreamParser {
       date: this.date,
       countries: this.countries,
       rules: this.rules,
+      ruleCategories: this.ruleCategories,
       openings: this.openings,
       players: this.players,
       tournaments: this.tournaments,
       games: this.games.trim(),
+      ...(this.extras ? { extras: this.extras } : {}),
       skipped: { ...this.skipped },
     };
   }
@@ -369,7 +424,10 @@ export class RifStreamParser {
         if (id >= 0) this.countries.set(id, a.abbr ?? a.name ?? "");
         break;
       case "rule":
-        if (id >= 0) this.rules.set(id, a.name ?? "");
+        if (id >= 0) {
+          this.rules.set(id, a.name ?? "");
+          this.ruleCategories.set(id, int(a.category, 0));
+        }
         break;
       case "opening":
         if (id >= 0) this.openings.set(id, a.abbr ?? "");
@@ -381,6 +439,7 @@ export class RifStreamParser {
             surname: a.surname ?? "",
             country: int(a.country),
           });
+        if (id >= 0) this.extras?.playerDisp.set(id, a.disp_id ?? String(id));
         break;
       case "tournament":
         if (id >= 0)
@@ -388,6 +447,14 @@ export class RifStreamParser {
             name: a.name ?? "",
             year: int(a.year, 0),
             rated: a.rated === "1",
+          });
+        if (id >= 0)
+          this.extras?.tournaments.set(id, {
+            month: int(a.month, 0),
+            start: a.start ?? "",
+            end: a.end ?? "",
+            rule: int(a.rule),
+            type: int(a.type, 0),
           });
         break;
     }
@@ -414,6 +481,15 @@ export class RifStreamParser {
       i++;
     }
     return digits ? (neg ? -n : n) : def;
+  }
+
+  /** 여는 태그 [from, to) 의 글 속성(ASCII — 판 태그의 swap · alt · round). 없으면 빈 글. */
+  private attrStr(p: Uint8Array, from: number, to: number): string {
+    const at = this.find(p, from, to);
+    if (at < 0) return "";
+    const i = at + p.length;
+    const q = this.buf.indexOf(QUOTE, i);
+    return q < 0 || q > to ? "" : String.fromCharCode(...this.buf.subarray(i, q));
   }
 
   /** `bresult` — "1" 흑승 · "0" 백승 · "0.5" 무, 그 밖은 -1. */
@@ -452,6 +528,15 @@ export class RifStreamParser {
       this.cells,
       n,
     );
+    const x = this.extras;
+    if (x) {
+      x.btime.push(this.attrInt(A_BTIME, start, tagEnd));
+      x.wtime.push(this.attrInt(A_WTIME, start, tagEnd));
+      x.opening.push(this.attrInt(A_OPENING, start, tagEnd));
+      x.swap.push(this.attrStr(A_SWAP, start, tagEnd));
+      x.alt.push(this.attrStr(A_ALT, start, tagEnd));
+      x.round.push(this.attrStr(A_ROUND, start, tagEnd));
+    }
   }
 
   /** 작업 버퍼 [from, to) 의 `"h8 h9 …"` → `this.cells`. 수 개수, 비었으면 0, 틀렸으면 -1. */

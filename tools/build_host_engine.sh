@@ -4,7 +4,7 @@
 #
 #   OUT_DIR=engines/test RAPFI_PATCHES="tools/patches/x.patch" bash tools/build_host_engine.sh
 #
-# 만드는 것:  $OUT_DIR/pbrain-rapfi  +  config.toml · 가중치(엔진은 cwd 에서 찾는다 — 러너의 --a-cwd 로 그 폴더를 준다)
+# 만드는 것:  $OUT_DIR/pbrain-rapfi(윈도 MSYS2 에서는 .exe)  +  config.toml · 가중치(엔진은 cwd 에서 찾는다 — 러너의 --a-cwd 로 그 폴더를 준다)
 #
 # tools/build_engine_wasm.sh [7/7] 의 호스트 빌드와 같은 소스 · 같은 옵션(-DNO_COMMAND_MODULES=ON -DENABLE_LTO=ON,
 # ISA 자동 감지)이다. 다른 점은 패치를 얹을 수 있고, 빌드 디렉터리를 패치 묶음마다 따로 둔다는 것뿐이다 —
@@ -70,9 +70,11 @@ cmake --build "$BUILD" -j"$JOBS" > "$BUILD/build.log" 2>&1 \
     exit 1
   }
 
+EXE=pbrain-rapfi
+[ -f "$BUILD/pbrain-rapfi.exe" ] && EXE=pbrain-rapfi.exe
 rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR"
-cp "$BUILD/pbrain-rapfi" "$OUT_DIR/"
+cp "$BUILD/$EXE" "$OUT_DIR/"
 cp "$WORK/rapfi/Networks/config-example/config.toml" "$OUT_DIR/"
 cp "$WORK/rapfi/Networks/mix9svq/"*.bin.lz4 "$OUT_DIR/"
 cp "$WORK/rapfi/Networks/classical/"*.bin "$OUT_DIR/"
@@ -85,7 +87,7 @@ cp "$WORK/rapfi/Networks/classical/"*.bin "$OUT_DIR/"
 } > "$OUT_DIR/ENGINE_VERSION.txt"
 
 # 확인 — BENCH 해시(1 스레드 결정적). 결과 불변 패치면 기준과 같아야 한다(e240ab16).
-( cd "$OUT_DIR" && printf 'BENCH\nEND\n' | ./pbrain-rapfi > bench.txt 2>&1 ) || true
+( cd "$OUT_DIR" && printf 'BENCH\nEND\n' | "./$EXE" > bench.txt 2>&1 ) || true
 echo "  . $(grep -oE "Hash: [0-9a-f]+" "$OUT_DIR/bench.txt" | tail -1 || echo "Hash: 없음") · $(grep -oE "Nodes: [0-9]+" "$OUT_DIR/bench.txt" | tail -1 || true)"
 echo "  . $OUT_DIR"
 ls -l "$OUT_DIR" | sed "s/^/    /"

@@ -1,0 +1,228 @@
+name: B1h 엔진 (1387d113 + 배포 패치, 리눅스 · 윈도) · ISA 동치 검사
+
+# B1h(RenjuNet 기보 채점, docs/봇-대국-설계.md §5 · §8)의 기준 엔진을 빌드한다. 앱 WASM 과 같은 소스(upstream 1387d113
+# + 배포 패치 11개)이고, 임대 서버의 CPU 가 무엇이든 같은 값을 내야 이어 돌리기 · 서버 여러 대 · 결과 합치기가 성립한다.
+#
+#   linux     sse · avx2 · avx512vnni 를 clang 으로, 정적 링크(서버 이미지의 glibc 와 무관하게)
+#   windows   sse 하나(MSYS2 CLANG64, 정적) — 개발 PC 의 로컬 시험용
+#   isa       sse 로 국면 64개의 기준 답(isa-golden.json)을 만들고, 이 러너가 돌릴 수 있는 다른 빌드를 견준다
+#             (러너에 AVX-512 VNNI 가 없으면 그 빌드는 임대 서버가 띄울 때 같은 검사로 확인한다). 이력 탐침도 돈다.
+#   wincheck  윈도 빌드를 같은 기준 답과 견준다
+#   release   모두 통과하면 b1h-engine-<실행 번호> 릴리스로 올린다(바이너리 · 가중치 · 기준 답 · SHA256SUMS)
+#
+# 기보 원본은 쓰지 않는다(고정 개시에서 엔진이 늘인 국면만).
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "검사를 통과하면 릴리스로 올린다"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+env:
+  RAPFI_PATCHES: >-
+    tools/patches/p2-2-keep-evaluators-on-rebuild.patch tools/patches/a1-q15mulr.patch
+    tools/patches/p4-1-periodic-node-stats.patch tools/patches/a3-starblock-multi.patch
+    tools/patches/a4-policy-cache.patch tools/patches/w8-export-fs.patch
+    tools/patches/db1-atomic-nonblocking-save.patch tools/patches/db2-usedatabase-guard.patch
+    tools/patches/db4-async-save.patch tools/patches/db5-compact-record-table.patch
+    tools/patches/db6-differential-save-journal.patch
+
+jobs:
+  linux:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - isa: sse
+            flags: "-DUSE_SSE=ON -DUSE_AVX2=OFF -DUSE_AVX512=OFF -DUSE_VNNI=OFF -DUSE_BMI2=OFF"
+          - isa: avx2
+            flags: "-DUSE_SSE=ON -DUSE_AVX2=ON -DUSE_AVX512=OFF -DUSE_VNNI=OFF -DUSE_BMI2=ON"
+          - isa: avx512vnni
+            flags: "-DUSE_SSE=ON -DUSE_AVX2=ON -DUSE_AVX512=ON -DUSE_VNNI=ON -DUSE_BMI2=ON"
+    env:
+      WORK: ${{ github.workspace }}/../rapfi-wasm-work
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 시스템 도구
+        run: sudo apt-get update -qq && sudo apt-get install -y ninja-build clang
+
+      - name: rapfi 소스 캐시 복원
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.WORK }}/rapfi
+          key: rapfi-1387d113-v1
+
+      - name: 네이티브 빌드 (${{ matrix.isa }}, 정적)
+        env:
+          OUT_DIR: engines/linux-${{ matrix.isa }}
+          CC: clang
+          CXX: clang++
+          HOST_CMAKE_FLAGS: ${{ matrix.flags }} -DCMAKE_EXE_LINKER_FLAGS=-static
+        run: bash tools/build_host_engine.sh
+
+      - name: 정적 링크 확인
+        run: |
+          file engines/linux-${{ matrix.isa }}/pbrain-rapfi | tee /dev/stderr | grep -q "statically linked"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: b1h-linux-${{ matrix.isa }}
+          path: engines/linux-${{ matrix.isa }}
+          retention-days: 7
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: C:\msys64\usr\bin\bash.exe --login -eo pipefail "{0}"
+    env:
+      MSYSTEM: CLANG64
+      CHERE_INVOKING: "1"
+      MSYS2_PATH_TYPE: inherit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: MSYS2 CLANG64 도구
+        run: pacman -S --noconfirm --needed mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-cmake mingw-w64-clang-x86_64-ninja > /dev/null
+
+      - name: 네이티브 빌드 (sse, 정적)
+        env:
+          OUT_DIR: engines/windows-sse
+          HOST_CMAKE_FLAGS: "-DUSE_SSE=ON -DUSE_AVX2=OFF -DUSE_AVX512=OFF -DUSE_VNNI=OFF -DUSE_BMI2=OFF"
+        run: |
+          export WORK="$(cygpath -u "$GITHUB_WORKSPACE")/../rapfi-wasm-work"
+          export CC=clang CXX=clang++
+          bash tools/build_host_engine.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: b1h-windows-sse
+          path: engines/windows-sse
+          retention-days: 7
+
+  isa:
+    needs: [linux, windows]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: 의존성(잠금 파일 그대로)
+        run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: b1h-linux-*
+          path: dl
+
+      - name: 기준 답(sse) · 다른 빌드 견주기 · 이력 탐침
+        run: |
+          chmod +x dl/*/pbrain-rapfi
+          flags="$(grep -m1 '^flags' /proc/cpuinfo)"
+          echo "CPU: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)"
+          {
+            echo "### B1h ISA 동치 검사"
+            echo "CPU:$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          pnpm exec tsx scripts/b1h/isa-check.ts --engine dl/b1h-linux-sse/pbrain-rapfi --out isa-golden.json \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          has() { for f in "$@"; do echo "$flags" | grep -qw "$f" || return 1; done; }
+          if has avx2 bmi2; then
+            pnpm exec tsx scripts/b1h/isa-check.ts --engine dl/b1h-linux-avx2/pbrain-rapfi --compare isa-golden.json \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          else echo "avx2: 이 러너에서 못 돌림 — 서버가 띄울 때 확인" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          if has avx512f avx512bw avx512vl avx512_vnni; then
+            pnpm exec tsx scripts/b1h/isa-check.ts --engine dl/b1h-linux-avx512vnni/pbrain-rapfi --compare isa-golden.json \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          else echo "avx512vnni: 이 러너에서 못 돌림 — 서버가 띄울 때 확인" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          node bench/sprt/history-probe.mjs dl/b1h-linux-sse/pbrain-rapfi --cwd dl/b1h-linux-sse --nodes 3000,20000 \
+            | tee probe.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -q "판정: 이력 무관" probe.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: b1h-isa-golden
+          path: isa-golden.json
+          retention-days: 7
+
+  wincheck:
+    needs: isa
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: 의존성(잠금 파일 그대로)
+        shell: bash
+        run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: b1h-*
+          path: dl
+      - name: 윈도 빌드를 기준 답과 견주기
+        shell: bash
+        run: |
+          pnpm exec tsx scripts/b1h/isa-check.ts --engine dl/b1h-windows-sse/pbrain-rapfi.exe \
+            --compare dl/b1h-isa-golden/isa-golden.json | tee -a "$GITHUB_STEP_SUMMARY"
+
+  release:
+    needs: [isa, wincheck]
+    if: inputs.release
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: b1h-*
+          path: dl
+      - name: 묶기
+        run: |
+          mkdir -p rel
+          for isa in sse avx2 avx512vnni; do
+            cp dl/b1h-linux-$isa/pbrain-rapfi rel/pbrain-rapfi-linux-$isa
+            chmod +x rel/pbrain-rapfi-linux-$isa
+          done
+          cp dl/b1h-windows-sse/pbrain-rapfi.exe rel/pbrain-rapfi-windows-sse.exe
+          # 가중치 · 설정은 빌드마다 같다(Networks 커밋 고정) — 하나만 싣는다.
+          tar -C dl/b1h-linux-sse -czf rel/b1h-weights.tar.gz config.toml $(cd dl/b1h-linux-sse && ls *.bin.lz4 *.bin)
+          cp dl/b1h-linux-sse/ENGINE_VERSION.txt rel/
+          cp dl/b1h-isa-golden/isa-golden.json rel/
+          (cd rel && sha256sum * > SHA256SUMS)
+          cat rel/SHA256SUMS
+      - name: 릴리스 발행
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="b1h-engine-${{ github.run_number }}"
+          {
+            echo "B1h 기준 엔진 — upstream 1387d113 + 배포 패치 11개, 리눅스 정적(clang) sse · avx2 · avx512vnni, 윈도 sse."
+            echo
+            echo "ISA 동치 검사 기준 답: isa-golden.json (sse). 실행 ${{ github.run_id }}."
+            echo
+            echo '```'
+            cat rel/ENGINE_VERSION.txt
+            echo '```'
+          } > notes.md
+          gh release create "$TAG" -R "${{ github.repository }}" --target "${{ github.sha }}" \
+            --title "B1h 엔진 $TAG" --notes-file notes.md rel/*
+          gh release view "$TAG" -R "${{ github.repository }}" --json assets -q '.assets[] | "\(.name)  \(.size)"'

@@ -81,3 +81,6 @@ pnpm-debug.log*
 # joseki:facts 가 네이티브 엔진용으로 고쳐 쓰는 config.toml, CI 가 받는 엔진 폴더
 /content/joseki/.engine/
 /.rapfi/
+
+# B1h 작업 폴더 — 기보 분석 중간 파일 · WHR 도구 · 가상 환경(docs/봇-대국-설계.md §5)
+/work/
