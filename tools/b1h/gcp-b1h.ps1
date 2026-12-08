@@ -110,6 +110,10 @@ function R2-List([string]$Prefix) {
     $r = Invoke-WebRequest -Uri (Get-R2Url 'GET' '' 3600 @{ 'list-type' = '2'; prefix = $Prefix }) -TimeoutSec 60
     return @(([xml]$r.Content).ListBucketResult.Contents | Where-Object { $_ } | ForEach-Object { $_.Key })
 }
+function R2-ListFull([string]$Prefix) {
+    $r = Invoke-WebRequest -Uri (Get-R2Url 'GET' '' 3600 @{ 'list-type' = '2'; prefix = $Prefix }) -TimeoutSec 60
+    return @(([xml]$r.Content).ListBucketResult.Contents | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Key = $_.Key; Size = [long]$_.Size; At = [DateTime]::Parse($_.LastModified).ToUniversalTime() } })
+}
 function R2-Delete([string]$Key) { Invoke-WebRequest -Method Delete -Uri (Get-R2Url 'DELETE' $Key) -TimeoutSec 60 | Out-Null }
 
 # ── gcloud ───────────────────────────────────────────────────────────
@@ -458,6 +462,11 @@ function Cmd-Status {
         elseif ($x.Vm -and $x.Vm.status -eq 'TERMINATED') { $stopped += $p }
         Say $line
     }
+    try {
+        $ck = @(R2-ListFull "$($Cfg.R2Prefix)/$($st.run)/" | Where-Object { $_.Key -like '*-out.tar.gz' } | Sort-Object Key)
+        $txt = if ($ck.Count) { ($ck | ForEach-Object { '{0} {1:N1}MB({2:N0}분 전)' -f (($_.Key -split '/')[-1] -replace '-out.tar.gz', ''), ($_.Size / 1MB), (([DateTime]::UtcNow - $_.At).TotalMinutes) }) -join ' · ' } else { '아직 없음(채점 시작 16분 뒤부터)' }
+        Say "   R2 체크포인트: $txt" DarkCyan
+    } catch { Say "   R2 체크포인트: 조회 실패" DarkYellow }
     Say ("   비용 상한(VM 이 있던 시간 × 시간당) 약 `${0:N2} / 예산 `${1}" -f $cost, $st.budget) Cyan
     Save-State $st
     return @{ State = $st; Done = $done; Stopped = $stopped }
