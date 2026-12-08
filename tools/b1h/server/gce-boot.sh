@@ -29,6 +29,15 @@ if [ ! -x /opt/node/bin/node ]; then
   rm -f /tmp/node.tar.xz
 fi
 export PATH="/opt/node/bin:$PATH"
+# 옛 배포판(0.43.01, clang 빌드)은 libatomic.so.1 이 있어야 켜진다. Ubuntu 기본 이미지에는 없다(2026-12-08 소형 시험).
+if ! ldconfig -p | grep -q 'libatomic.so.1'; then
+  export DEBIAN_FRONTEND=noninteractive
+  for i in 1 2 3; do
+    apt-get -o DPkg::Lock::Timeout=180 install -y -q libatomic1 > /dev/null 2>&1 && break
+    apt-get -o DPkg::Lock::Timeout=180 update -q > /dev/null 2>&1
+  done
+  ldconfig -p | grep -q 'libatomic.so.1' || log "libatomic1 설치 실패"
+fi
 
 md b1h-watchdog > "$B/watchdog.sh"
 B1H_DEADLINE="$(md b1h-deadline)"

@@ -49,6 +49,16 @@
     RamPerVcpuGB   = 2        # highcpu
     DiskIpUsd      = 0.006
 
+    # --- 대체 (배치의 VM 을 자리가 없어 못 만들면 이 순서로, 할당량 안에서 잃은 vCPU 만큼까지) ---
+    Fallbacks = @(
+        @{ Region = 'australia-southeast1'; Type = 'c3d-highcpu-30' }
+        @{ Region = 'australia-southeast1'; Type = 'c3d-highcpu-30' }
+        @{ Region = 'us-east1'; Type = 'c3d-highcpu-30' }
+        @{ Region = 'us-east1'; Type = 'c3d-highcpu-16' }
+        @{ Region = 'us-central1'; Type = 'c3d-highcpu-8' }
+        @{ Region = 'us-east1'; Type = 'c3d-highcpu-4' }
+    )
+
     # --- 배치 (-Layout). VM 하나가 파트 하나, 청크는 vCPU 비율로 나눈다 -----
     Layouts = @{
         'syd+us'   = @(

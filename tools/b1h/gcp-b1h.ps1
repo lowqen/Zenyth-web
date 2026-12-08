@@ -8,6 +8,7 @@ B1h GCP 실행기 (Compute Engine Spot, c3d) — vast-b1h.ps1 과 같은 흐름(
   pwsh tools/b1h/gcp-b1h.ps1 status                        진행 · 남은 시간 · 비용
   pwsh tools/b1h/gcp-b1h.ps1 watch                         1분마다 상태, Spot 회수로 꺼진 VM 은 다시 켬, 10분마다 받아 옴
   pwsh tools/b1h/gcp-b1h.ps1 pull [-All]                   끝난 청크(-All 은 도는 청크까지)를 work/b1h/<Out> 으로
+  pwsh tools/b1h/gcp-b1h.ps1 log [-Part 0] [-Tail 60]      R2 에 올라온 서버 로그 끝부분
   pwsh tools/b1h/gcp-b1h.ps1 down -Yes                     전부 받아 온 뒤 VM · 디스크 삭제 · R2 의 b1h/<실행 id>/ 삭제
   pwsh tools/b1h/gcp-b1h.ps1 pack                          올릴 묶음만 만들어 크기 확인
 
@@ -21,14 +22,16 @@ B1h GCP 실행기 (Compute Engine Spot, c3d) — vast-b1h.ps1 과 같은 흐름(
   · 원본 기보는 SSH 로 VM 디스크에만 올리고(R2 에는 올리지 않는다), VM 과 함께 지운다. R2 에는 파생 결과만 오간다.
 #>
 param(
-    [Parameter(Position = 0)][ValidateSet('setup', 'estimate', 'up', 'status', 'watch', 'pull', 'down', 'clean', 'pack', 'help')][string]$Command = 'help',
+    [Parameter(Position = 0)][ValidateSet('setup', 'estimate', 'up', 'status', 'watch', 'pull', 'log', 'down', 'clean', 'pack', 'help')][string]$Command = 'help',
     [string]$Layout = 'auto',
     [string]$Plan,
     [string]$Out,
     [switch]$Yes,
     [switch]$All,
     [string]$Rif,
-    [int]$WatchSec = 60
+    [int]$WatchSec = 60,
+    [int]$Part = 0,
+    [int]$Tail = 60
 )
 $ErrorActionPreference = 'Stop'
 $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -236,7 +239,7 @@ function Build-Package($plan) {
     Copy-Item $PlanPath (Join-Path $stage 'plan.json')
     Copy-Item $rifPath (Join-Path $stage 'renjunet.rif')
     $old = Old-EngineDir
-    foreach ($f in 'pbrain-rapfi-linux-clang-sse', 'pbrain-rapfi-linux-clang-avx2', 'pbrain-rapfi-linux-clang-avx512vnni', 'config.toml', 'mix9svqrenju_bs15_black.bin.lz4', 'mix9svqrenju_bs15_white.bin.lz4', 'model210901.bin') {
+    foreach ($f in 'pbrain-rapfi-linux-clang-sse', 'pbrain-rapfi-linux-clang-avx2', 'pbrain-rapfi-linux-clang-avx512vnni', 'config.toml', 'mix9svqfreestyle_bsmix.bin.lz4', 'mix9svqstandard_bs15.bin.lz4', 'mix9svqrenju_bs15_black.bin.lz4', 'mix9svqrenju_bs15_white.bin.lz4', 'model210901.bin') {
         Copy-Item (Join-Path $old $f) (Join-Path $stage "old\$f")
     }
     if (Test-Path $OutDir) {
@@ -341,18 +344,42 @@ function Cmd-Up {
     $created = Now
     $deadline = $created + [long]($s.CapHours * 3600)
     $tt = [DateTimeOffset]::FromUnixTimeSeconds($deadline + 60 * $Cfg.HardStopExtraMin).ToString('yyyy-MM-ddTHH:mm:ssZ')
-    $weights = ($entries | ForEach-Object { Type-Cpu $_.Type }) -join ','
-    $state = @{ run = $run; layout = $name; plan = $PlanName; out = $OutName; created = $created; deadline = $deadline; hardStop = $tt; budget = $Cfg.BudgetUsd; weights = $weights; parts = @() }
-    $k = 0
-    foreach ($e in $entries) {
-        $p = @{ k = $k; run = $run; name = "$($Cfg.Label)-$run-p$k"; type = $e.Type; region = $e.Region; zone = ''; cpu = (Type-Cpu $e.Type); dph = (Vm-Dph $e.Region $e.Type); uploaded = $false; restarts = 0 }
-        if (Create-Vm $p $e.Region $tt $deadline) { Ok "p$k $($p.name) · $($p.type) · $($p.zone) · `$$('{0:N3}' -f $p.dph)/h" }
-        else { Warn "p$k 를 만들지 못했습니다 — 이 파트의 청크는 남습니다(나중에 같은 계획으로 다시 up 하면 이어서)" }
-        $state.parts += $p
-        $k++
+    $state = @{ run = $run; layout = $name; plan = $PlanName; out = $OutName; created = $created; deadline = $deadline; hardStop = $tt; budget = $Cfg.BudgetUsd; parts = @() }
+    $made = [Collections.ArrayList]::new()
+    $seq = @{ n = 0 }
+    $usedFb = @{}
+    $try = {
+        param($region, $type)
+        $p = @{ k = -1; run = $run; name = "$($Cfg.Label)-$run-p$($seq.n)"; type = $type; region = $region; zone = ''; cpu = (Type-Cpu $type); dph = (Vm-Dph $region $type); uploaded = $false; restarts = 0 }
+        $seq.n++
+        if (Create-Vm $p $region $tt $deadline) { [void]$made.Add($p); Ok "$($p.name) · $type · $($p.zone) · `$$('{0:N3}' -f $p.dph)/h"; return $true }
+        return $false
     }
-    $state.parts = @($state.parts | Where-Object { $_.zone })
-    if (-not $state.parts.Count) { Fail 'VM 을 하나도 만들지 못했습니다' }
+    foreach ($e in $entries) {
+        if (& $try $e.Region $e.Type) { continue }
+        # 자리가 없으면 대체(설정의 Fallbacks 순서, 할당량 안에서 잃은 vCPU 만큼까지)
+        $lost = Type-Cpu $e.Type
+        Warn "$($e.Region) $($e.Type) 를 만들지 못했습니다 — 대체를 찾습니다 (잃은 $lost vCPU)"
+        for ($i = 0; $i -lt $Cfg.Fallbacks.Count -and $lost -ge 8; $i++) {
+            if ($usedFb[$i]) { continue }
+            $f = $Cfg.Fallbacks[$i]
+            $fc = Type-Cpu $f.Type
+            if ($fc -gt $lost) { continue }
+            $set = @($made | ForEach-Object { @{ Region = $_.region; Type = $_.type } }) + @($f)
+            if (Quota-Problems $set) { continue }
+            $usedFb[$i] = $true
+            if (& $try $f.Region $f.Type) { $lost -= $fc }
+        }
+        if ($lost -ge 8) { Warn "대체하지 못한 $lost vCPU 만큼 느려집니다(청크는 만든 VM 끼리 나눕니다)" }
+    }
+    if (-not $made.Count) { Fail 'VM 을 하나도 만들지 못했습니다' }
+    # 파트 번호 · 청크 비율은 실제로 만든 VM 기준
+    for ($i = 0; $i -lt $made.Count; $i++) { $made[$i].k = $i }
+    $state.parts = @($made)
+    $weights = ($made | ForEach-Object { $_.cpu }) -join ','
+    $state.weights = $weights
+    $dphAll = ($made | Measure-Object -Property dph -Sum).Sum
+    Say ("만든 VM {0}대 · {1} vCPU · 시간당 `${2:N2} · 청크 비율 {3}" -f $made.Count, (($made | Measure-Object -Property cpu -Sum).Sum), $dphAll, $weights) Cyan
     Save-State $state
 
     $t0 = Now
@@ -366,7 +393,7 @@ function Cmd-Up {
             $ip = Vm-Ip $vm
             if (-not $ip -or (Ssh-Run $ip 'true').Code -ne 0) { Say "   p$($p.k): SSH 대기" DarkGray; continue }
             $conf = @(
-                "export REPO='$($Cfg.Repo)'", "export TAG='$($Cfg.ReleaseTag)'", "export PART='$($p.k)'", "export PARTS='$($entries.Count)'",
+                "export REPO='$($Cfg.Repo)'", "export TAG='$($Cfg.ReleaseTag)'", "export PART='$($p.k)'", "export PARTS='$($state.parts.Count)'",
                 "export WEIGHTS='$weights'", "export DPH='$($p.dph)'", "export CREATED='$created'", "export B1H_DEADLINE='$deadline'", "export AUTO_DESTROY=1",
                 "export OUT_PUT='$(Get-R2Url 'PUT' "$($Cfg.R2Prefix)/$run/p$($p.k)-out.tar.gz" 604800)'",
                 "export STATUS_PUT='$(Get-R2Url 'PUT' "$($Cfg.R2Prefix)/$run/p$($p.k)-status.json" 604800)'",
@@ -520,6 +547,15 @@ function Cmd-Watch {
     }
 }
 
+function Cmd-Log {
+    $st = Load-State
+    if (-not $st) { Fail '실행 기록이 없습니다' }
+    $tmp = Join-Path $Work "gcp-p$Part-log.txt"
+    if (-not (R2-Get "$($Cfg.R2Prefix)/$($st.run)/p$Part-log.txt" $tmp)) { Fail "p$Part 로그가 R2 에 아직 없습니다" }
+    Get-Content $tmp -Tail $Tail -Encoding utf8 | Out-Host
+    Remove-Item $tmp
+}
+
 function Cmd-Clean($st) {
     $keys = R2-List "$($Cfg.R2Prefix)/$($st.run)/"
     foreach ($k in $keys) { R2-Delete $k }
@@ -558,6 +594,7 @@ switch ($Command) {
     'status' { Cmd-Status | Out-Null }
     'watch' { Cmd-Watch }
     'pull' { Cmd-Pull }
+    'log' { Cmd-Log }
     'down' { Cmd-Down }
     'clean' { $st = Load-State; if ($st) { Cmd-Clean $st } }
     'pack' { Build-Package (Get-Plan) | Out-Null }

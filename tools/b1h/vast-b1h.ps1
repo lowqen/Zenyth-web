@@ -243,7 +243,7 @@ function Build-Package($plan) {
     Copy-Item $PlanPath (Join-Path $stage 'plan.json')
     Copy-Item $rifPath (Join-Path $stage 'renjunet.rif')
     $old = Old-EngineDir
-    foreach ($f in 'pbrain-rapfi-linux-clang-sse', 'pbrain-rapfi-linux-clang-avx2', 'pbrain-rapfi-linux-clang-avx512vnni', 'config.toml', 'mix9svqrenju_bs15_black.bin.lz4', 'mix9svqrenju_bs15_white.bin.lz4', 'model210901.bin') {
+    foreach ($f in 'pbrain-rapfi-linux-clang-sse', 'pbrain-rapfi-linux-clang-avx2', 'pbrain-rapfi-linux-clang-avx512vnni', 'config.toml', 'mix9svqfreestyle_bsmix.bin.lz4', 'mix9svqstandard_bs15.bin.lz4', 'mix9svqrenju_bs15_black.bin.lz4', 'mix9svqrenju_bs15_white.bin.lz4', 'model210901.bin') {
         Copy-Item (Join-Path $old $f) (Join-Path $stage "old\$f")
     }
     if (Test-Path $OutDir) { Copy-Item -Recurse $OutDir (Join-Path $stage 'out') }

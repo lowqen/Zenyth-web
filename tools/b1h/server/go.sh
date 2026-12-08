@@ -59,6 +59,10 @@ O="$B/old"
 mkdir -p "$O"
 cp "$P/old/pbrain-rapfi-linux-clang-$ISA" "$P/old/config.toml" "$P/old/"*.bin* "$O/" || fail "옛 엔진 파일 없음"
 chmod +x "$O/pbrain-rapfi-linux-clang-$ISA"
+# 옛 엔진도 채점 전에 한 번 띄워 본다 — 표본 국면에서 죽으면 그 판 전체가 실패로 남는다.
+node "$P/b1h-probe.mjs" "$O/pbrain-rapfi-linux-clang-$ISA" --cwd "$O" --nodes 3000 > "$B/probe-old.txt" 2>&1
+tee -a "$B/go.log" < "$B/probe-old.txt" > /dev/null
+grep -q "판정:" "$B/probe-old.txt" || fail "옛 엔진(0.43.01)이 돌지 않음"
 
 RIF="/dev/shm/b1h/renjunet.rif"
 [ -f "$RIF" ] || RIF="$P/renjunet.rif"
