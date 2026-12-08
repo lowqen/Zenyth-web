@@ -3,7 +3,7 @@
  *
  *   pnpm exec tsx scripts/b1h/bundle.ts [--out work/b1h/deploy]
  *
- * 만드는 것: b1h-run.mjs · b1h-isa.mjs · b1h-probe.mjs · openings-balanced.json · server/*.sh(tools/b1h/server 복사)
+ * 만드는 것: b1h-run.mjs · b1h-isa.mjs · b1h-probe.mjs · b1h-nps.mjs · openings-balanced.json · server/*.sh(tools/b1h/server 복사)
  * 기보 · 계획 · 엔진은 넣지 않는다(`tools/b1h/vast-b1h.ps1 up` 이 따로 싣는다).
  */
 import { build } from "esbuild";
@@ -37,6 +37,11 @@ await build({
   ...common,
   entryPoints: [join(REPO, "scripts/b1h/isa-check.ts")],
   outfile: join(out, "b1h-isa.mjs"),
+});
+await build({
+  ...common,
+  entryPoints: [join(REPO, "scripts/b1h/nps-bench.ts")],
+  outfile: join(out, "b1h-nps.mjs"),
 });
 await build({
   ...common,

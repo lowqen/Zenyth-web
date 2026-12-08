@@ -38,6 +38,7 @@ const CONFIGS = [
   { id: "C", label: "nbest1 · 20만", nbest: 1, nodes: 200_000 },
   { id: "E", label: "nbest6 · 50만", nbest: 6, nodes: 500_000 },
   { id: "B", label: "nbest6 · 100만", nbest: 6, nodes: 1_000_000 },
+  { id: "M", label: "nbest6 · 200만", nbest: 6, nodes: 2_000_000 },
   { id: "R", label: "기준: nbest1 · 400만", nbest: 1, nodes: 4_000_000 },
 ] as const;
 
