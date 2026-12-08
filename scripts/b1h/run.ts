@@ -3,7 +3,11 @@
  *
  *   pnpm exec tsx scripts/b1h/run.ts --rif ../renjunet_v10_20261205.rif --plan work/b1h/plan.json \
  *     --engine work/b1h/engine/pbrain-rapfi [--old-engine <0.43.01 pbrain>] --out work/b1h/out \
- *     [--engines 2] [--per-worker 16] [--part 0/1] [--budget-usd 6.5 --dph 0.8 --spent-usd 0] [--deadline <unix 초>]
+ *     [--engines 2] [--per-worker 16] [--part 0/1 [--weights 60,16]] [--budget-usd 6.5 --dph 0.8 --spent-usd 0]
+ *     [--deadline <unix 초>]
+ *
+ * 파트: 청크를 파트 수로 나눠 서버마다 하나씩 맡는다. `--weights` 를 주면 서버 크기(vCPU) 비율로 나눠
+ * 크기가 다른 서버가 비슷한 때 끝난다(`partOwners`). 없으면 청크 id 를 파트 수로 나눈 나머지.
  *
  * 구조: 이 프로세스(지휘)가 워커 프로세스 ⌈W / per-worker⌉ 개를 띄우고, 워커마다 엔진 슬롯 여러 개를 몬다.
  * 지휘는 끝나지 않은 청크를 워커가 달라고 할 때마다 하나씩 준다. W 는 `--engines` → cgroup 할당량 → 코어 수.
@@ -86,7 +90,11 @@ async function conductor(): Promise<void> {
   const deadline = Number(opt("deadline", "0"));
   const statusPath = opt("status", join(outDir, "status.json"))!;
 
-  const mine = plan.chunks.filter((c) => c.id % parts === part);
+  const weights = opt("weights")?.split(",").map(Number);
+  if (weights && (weights.length !== parts || weights.some((w) => !(w > 0))))
+    throw new Error(`--weights 는 파트 수(${parts})만큼의 양수여야 해요`);
+  const owner = partOwners(plan.chunks.length, parts, weights);
+  const mine = plan.chunks.filter((c) => owner[c.id] === part);
   const queue = mine.filter((c) => !existsSync(doneFile(c.id)));
   const totalPos = mine.reduce((s, c) => s + chunkPositions(plan, c.id), 0);
   const donePos0 = mine
@@ -104,6 +112,7 @@ async function conductor(): Promise<void> {
         quota,
         workers: nWorkers,
         part: `${part}/${parts}`,
+        weights: weights ?? null,
         engine: await fileSha(enginePath),
         oldEngine: oldEnginePath ? await fileSha(oldEnginePath) : null,
       },
@@ -207,6 +216,20 @@ async function conductor(): Promise<void> {
   );
   console.log(allDone ? "B1h 채점 끝" : `B1h 채점 멈춤(${stopReason || "워커 종료"})`);
   process.exit(allDone ? 0 : 3);
+}
+
+/** 청크마다 맡을 파트. 가중치가 있으면 (맡은 수 + 1) ÷ 가중치가 가장 작은 파트에 차례로 준다 — 계획의 청크 순서가
+ * 이미 판 id 해시로 섞여 있어 어느 파트든 고른 표본이 된다. */
+export function partOwners(n: number, parts: number, weights?: number[]): number[] {
+  if (!weights) return Array.from({ length: n }, (_, id) => id % parts);
+  const cnt = new Array<number>(parts).fill(0);
+  return Array.from({ length: n }, () => {
+    let best = 0;
+    for (let p = 1; p < parts; p++)
+      if ((cnt[p]! + 1) / weights[p]! < (cnt[best]! + 1) / weights[best]!) best = p;
+    cnt[best]!++;
+    return best;
+  });
 }
 
 function chunkPositions(plan: B1hPlan, id: number): number {

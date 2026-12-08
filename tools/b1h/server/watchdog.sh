@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # =====================================================================
-# B1h 서버 감시 — 인스턴스가 켜질 때 onstart 가 띄운다(vast-b1h.ps1 이 이 파일을 onstart 에 그대로 싣는다).
+# B1h 서버 감시 — 인스턴스가 켜질 때 띄운다. Vast 는 onstart(vast-b1h.ps1 이 이 파일을 그대로 싣는다),
+# GCP 는 부팅마다 도는 gce-boot.sh(gcp-b1h.ps1 이 메타데이터로 싣는다).
 # PC 가 꺼져도 과금이 쌓이지 않게 서버가 스스로 지운다(KataGomo vast/server/watchdog.sh 와 같은 생각).
+# GCP 는 VM 의 서비스 계정(인스턴스 · 디스크 삭제 권한만)으로 자기 VM 을 지우고(부팅 디스크도 같이 사라진다),
+# 그게 안 되면 끈다(디스크 요금만 남는다).
 #
 #   GO 가 B1H_GO_MIN 분 안에 안 생김(업로드 실패)        → 삭제
 #   마감 B1H_DEADLINE(유닉스 초, 예산에서 계산)에 닿음    → 마지막 업로드 뒤 삭제
@@ -33,6 +36,17 @@ upload_logs() {
   cat "$B"/watchdog.log "$B"/go.log 2> /dev/null | tail -c 2000000 > "$B/log-upload.txt"
   curl -fsS -m 60 --retry 2 -T "$B/log-upload.txt" "$LOG_PUT" > /dev/null 2>&1 || true
 }
+MD=http://metadata.google.internal/computeMetadata/v1
+is_gce() { curl -fsS -m 3 -H "Metadata-Flavor: Google" "$MD/instance/id" > /dev/null 2>&1; }
+gce_delete() {
+  local tok proj zone name
+  tok="$(curl -fsS -m 10 -H "Metadata-Flavor: Google" "$MD/instance/service-accounts/default/token" | grep -o '"access_token" *: *"[^"]*"' | cut -d'"' -f4)"
+  proj="$(curl -fsS -m 10 -H "Metadata-Flavor: Google" "$MD/project/project-id")"
+  zone="$(curl -fsS -m 10 -H "Metadata-Flavor: Google" "$MD/instance/zone" | awk -F/ '{print $NF}')"
+  name="$(curl -fsS -m 10 -H "Metadata-Flavor: Google" "$MD/instance/name")"
+  [ -n "$tok" ] && [ -n "$proj" ] && [ -n "$zone" ] && [ -n "$name" ] || return 1
+  curl -fsS -m 30 -X DELETE -H "Authorization: Bearer $tok" "https://compute.googleapis.com/compute/v1/projects/$proj/zones/$zone/instances/$name" > /dev/null
+}
 destroy_self() {
   local id key
   id="$(instance_id)"
@@ -41,6 +55,20 @@ destroy_self() {
   # 원본 기보 · 중간 파일은 인스턴스와 함께 사라진다. 혹시 몰라 먼저 지운다.
   rm -rf /dev/shm/b1h "$B/pkg/renjunet.rif" 2> /dev/null
   upload_logs
+  if is_gce; then
+    touch "$B/DESTROYING"
+    for _ in 1 2 3; do
+      if gce_delete; then
+        log "GCP 삭제 요청 완료"
+        sleep 300
+        exit 0
+      fi
+      sleep 20
+    done
+    log "GCP 삭제 실패 — VM 을 끈다(디스크는 PC 의 down 이 지운다)"
+    shutdown -h now
+    exit 0
+  fi
   if [ -n "$id" ] && [ -n "$key" ]; then
     curl -fsS -m 20 -X DELETE -H "Authorization: Bearer $key" \
       "https://console.vast.ai/api/v0/instances/$id/" > /dev/null 2>&1 && {

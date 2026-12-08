@@ -75,7 +75,7 @@ mkdir -p "$B/out"
 CK=$!
 log "채점 시작 · 파트 $PART/$PARTS · 마감 $(date -u -d "@$((B1H_DEADLINE - 900))" +%H:%M)Z · 지금까지 \$$SPENT"
 node "$P/b1h-run.mjs" --rif "$RIF" --plan "$P/plan.json" --engine "$EXE" \
-  --old-engine "$O/pbrain-rapfi-linux-clang-$ISA" --out "$B/out" --part "$PART/$PARTS" \
+  --old-engine "$O/pbrain-rapfi-linux-clang-$ISA" --out "$B/out" --part "$PART/$PARTS" ${WEIGHTS:+--weights "$WEIGHTS"} \
   --deadline "$((B1H_DEADLINE - 900))" --dph "$DPH" --spent-usd "$SPENT" --status-sec 30 2>&1 | tee -a "$B/go.log"
 code="${PIPESTATUS[0]}"
 kill "$CK" 2> /dev/null
