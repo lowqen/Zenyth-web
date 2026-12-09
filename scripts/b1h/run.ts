@@ -8,6 +8,8 @@
  *
  * 파트: 청크를 파트 수로 나눠 서버마다 하나씩 맡는다. `--weights` 를 주면 서버 크기(vCPU) 비율로 나눠
  * 크기가 다른 서버가 비슷한 때 끝난다(`partOwners`). 없으면 청크 id 를 파트 수로 나눈 나머지.
+ * `--chunks-file` 을 주면 파트 나누기 대신 그 파일의 청크를 적힌 순서대로 맡는다(도우미 서버).
+ * `out/skip.txt` 에 적힌 청크는 다른 서버가 맡았다는 뜻이라 주지 않고 끝난 것으로 센다(돌면서 다시 읽는다).
  *
  * 구조: 이 프로세스(지휘)가 워커 프로세스 ⌈W / per-worker⌉ 개를 띄우고, 워커마다 엔진 슬롯 여러 개를 몬다.
  * 지휘는 끝나지 않은 청크를 워커가 달라고 할 때마다 하나씩 준다. W 는 `--engines` → cgroup 할당량 → 코어 수.
@@ -27,6 +29,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -93,9 +96,37 @@ async function conductor(): Promise<void> {
   const weights = opt("weights")?.split(",").map(Number);
   if (weights && (weights.length !== parts || weights.some((w) => !(w > 0))))
     throw new Error(`--weights 는 파트 수(${parts})만큼의 양수여야 해요`);
-  const owner = partOwners(plan.chunks.length, parts, weights);
-  const mine = plan.chunks.filter((c) => owner[c.id] === part);
-  const queue = mine.filter((c) => !existsSync(doneFile(c.id)));
+  // 도우미 서버: `--chunks-file` 의 청크를 그 순서대로 맡는다(파트 나누기 대신). 느린 파트의 남은 청크를
+  // 뒤에서부터 받아, 원래 파트와 가운데서 만난다(gcp-b1h.ps1 boost).
+  const chunksFile = opt("chunks-file");
+  const mine = chunksFile
+    ? readFileSync(resolve(chunksFile), "utf8")
+        .split(/[\s,]+/)
+        .filter(Boolean)
+        .map((s) => plan.chunks[Number(s)]!)
+    : ((owner) => plan.chunks.filter((c) => owner[c.id] === part))(
+        partOwners(plan.chunks.length, parts, weights),
+      );
+  if (mine.some((c) => !c)) throw new Error("--chunks-file 에 계획에 없는 청크가 있어요");
+  // skip.txt: 다른 서버가 이미 맡은 청크(watch 가 적어 둔다). 주지 않고, 끝난 것으로 센다.
+  const skipPath = join(outDir, "skip.txt");
+  let skipAt = -1;
+  let skipSet = new Set<number>();
+  const skipped = (): Set<number> => {
+    try {
+      const t = statSync(skipPath).mtimeMs;
+      if (t !== skipAt) {
+        skipAt = t;
+        skipSet = new Set(readFileSync(skipPath, "utf8").split(/\s+/).filter(Boolean).map(Number));
+      }
+    } catch {
+      skipSet = new Set();
+      skipAt = -1;
+    }
+    return skipSet;
+  };
+  const settled = (id: number) => existsSync(doneFile(id)) || skipped().has(id);
+  const queue = mine.filter((c) => !settled(c.id));
   const totalPos = mine.reduce((s, c) => s + chunkPositions(plan, c.id), 0);
   const donePos0 = mine
     .filter((c) => existsSync(doneFile(c.id)))
@@ -142,7 +173,8 @@ async function conductor(): Promise<void> {
     child.on("message", (m: FromWorker) => {
       const st = perW.get(child)!;
       if (m.t === "need") {
-        const c = stopping ? undefined : queue.shift();
+        let c = stopping ? undefined : queue.shift();
+        while (c && settled(c.id)) c = queue.shift();
         child.send((c ? { t: "chunk", id: c.id, games: c.games } : { t: "nomore" }) as ToWorker);
       } else if (m.t === "prog") {
         Object.assign(st, { ...m, fails: st.fails });
@@ -161,18 +193,26 @@ async function conductor(): Promise<void> {
       for (const k of Object.keys(s) as (keyof typeof s)[]) s[k] += v[k];
     Object.assign(agg, s);
     const el = (Date.now() - t0) / 1000;
-    const donePos = donePos0 + s.pos;
+    // 다른 서버가 끝내 준 청크(.done 을 받아 옴)와 맡은 청크(skip.txt)도 반영한다.
+    let doneChunkPos = 0;
+    let skipPos = 0;
+    for (const c of mine) {
+      if (existsSync(doneFile(c.id))) doneChunkPos += chunkPositions(plan, c.id);
+      else if (skipped().has(c.id)) skipPos += chunkPositions(plan, c.id);
+    }
+    const livePos = totalPos - skipPos;
+    const donePos = Math.min(livePos, Math.max(donePos0 + s.pos, doneChunkPos));
     const rate = s.pos / Math.max(1, el);
-    const left = totalPos - donePos;
+    const left = livePos - donePos;
     const cost = spent + (el / 3600) * dph;
     const st = {
       at: new Date().toISOString(),
       elapsedSec: Math.round(el),
       chunksLeft: queue.length,
       chunksDone: mine.filter((c) => existsSync(doneFile(c.id))).length,
-      chunksTotal: mine.length,
+      chunksTotal: mine.filter((c) => existsSync(doneFile(c.id)) || !skipped().has(c.id)).length,
       positionsDone: donePos,
-      positionsTotal: totalPos,
+      positionsTotal: livePos,
       games: s.games,
       fullSearches: s.full,
       nodes: s.nodes,
@@ -209,7 +249,7 @@ async function conductor(): Promise<void> {
   const codes = await Promise.all(exited);
   clearInterval(timer);
   status(true);
-  const allDone = mine.every((c) => existsSync(doneFile(c.id)));
+  const allDone = mine.every((c) => settled(c.id));
   writeFileSync(
     join(outDir, `summary-part${part}.json`),
     JSON.stringify({ ...agg, allDone, stopReason, workerCodes: codes }, null, 1),

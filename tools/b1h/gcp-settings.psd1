@@ -45,6 +45,9 @@
         'australia-southeast1' = @{ Zones = @('australia-southeast1-c'); Core = 0.00404; Ram = 0.00054 }
         'us-central1'          = @{ Zones = @('us-central1-a', 'us-central1-b', 'us-central1-c', 'us-central1-f'); Core = 0.00709; Ram = 0.00095 }
         'us-east1'             = @{ Zones = @('us-east1-b', 'us-east1-c', 'us-east1-d'); Core = 0.00709; Ram = 0.00095 }
+        # 2026-12-09 C3D 128 승인(us-west1 리전 CPUS 는 100). europe-west4 는 2.6배 비싸 마지막 수단
+        'us-west1'             = @{ Zones = @('us-west1-a', 'us-west1-c'); Core = 0.00709; Ram = 0.00095 }
+        'europe-west4'         = @{ Zones = @('europe-west4-a', 'europe-west4-b', 'europe-west4-c'); Core = 0.01862; Ram = 0.00249 }
     }
     RamPerVcpuGB   = 2        # highcpu
     DiskIpUsd      = 0.006
@@ -55,6 +58,22 @@
         @{ Region = 'australia-southeast1'; Type = 'c3d-highcpu-30' }
         @{ Region = 'us-east1'; Type = 'c3d-highcpu-30' }
         @{ Region = 'us-east1'; Type = 'c3d-highcpu-16' }
+        @{ Region = 'us-central1'; Type = 'c3d-highcpu-8' }
+        @{ Region = 'us-east1'; Type = 'c3d-highcpu-4' }
+    )
+
+    # --- 도우미 (boost). 끝난 파트가 비운 할당량에 이 순서로 띄운다(같은 줄은 자리가 남는 만큼 여러 대) ---
+    Boost = @(
+        @{ Region = 'us-central1'; Type = 'c3d-highcpu-60' }
+        @{ Region = 'us-east1'; Type = 'c3d-highcpu-60' }
+        @{ Region = 'us-west1'; Type = 'c3d-highcpu-60' }
+        @{ Region = 'australia-southeast1'; Type = 'c3d-highcpu-60' }
+        @{ Region = 'us-central1'; Type = 'c3d-highcpu-30' }
+        @{ Region = 'us-east1'; Type = 'c3d-highcpu-30' }
+        @{ Region = 'us-west1'; Type = 'c3d-highcpu-30' }
+        @{ Region = 'us-central1'; Type = 'c3d-highcpu-16' }
+        @{ Region = 'us-east1'; Type = 'c3d-highcpu-16' }
+        @{ Region = 'us-west1'; Type = 'c3d-highcpu-16' }
         @{ Region = 'us-central1'; Type = 'c3d-highcpu-8' }
         @{ Region = 'us-east1'; Type = 'c3d-highcpu-4' }
     )
