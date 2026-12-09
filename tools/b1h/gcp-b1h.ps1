@@ -201,10 +201,24 @@ function Pick-Layout {
 
 # ── SSH ──────────────────────────────────────────────────────────────
 function Vm-Ip($vm) { try { return [string]$vm.networkInterfaces[0].accessConfigs[0].natIP } catch { return $null } }
-function Ssh-Args([string]$ip) { @('-i', $KeyPath, '-o', 'StrictHostKeyChecking=no', '-o', "UserKnownHostsFile=$Known", '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=30', '-o', 'BatchMode=yes', '-o', 'LogLevel=ERROR', "$($Cfg.SshUser)@$ip") }
-function Ssh-Run([string]$ip, [string]$cmd) {
-    $o = & $SshExe @(Ssh-Args $ip) $cmd 2>&1
-    return @{ Code = $LASTEXITCODE; Out = ($o -join "`n") }
+# -n: 대화형 창에서 돌릴 때 Windows ssh 가 콘솔 입력을 기다리며 멈추지 않게 stdin 을 막는다.
+function Ssh-Args([string]$ip) { @('-n', '-i', $KeyPath, '-o', 'StrictHostKeyChecking=no', '-o', "UserKnownHostsFile=$Known", '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=4', '-o', 'BatchMode=yes', '-o', 'LogLevel=ERROR', "$($Cfg.SshUser)@$ip") }
+# 시간 제한이 있는 ssh. 넘기면 죽이고 Code 124 를 돌려준다(watch 가 한 VM 때문에 멈추지 않게).
+function Ssh-Run([string]$ip, [string]$cmd, [int]$TimeoutSec = 900) {
+    $psi = [Diagnostics.ProcessStartInfo]::new($SshExe)
+    foreach ($a in @(Ssh-Args $ip) + @($cmd)) { $psi.ArgumentList.Add($a) }
+    $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+    $psi.UseShellExecute = $false
+    $psi.StandardOutputEncoding = [Text.Encoding]::UTF8; $psi.StandardErrorEncoding = [Text.Encoding]::UTF8
+    $pr = [Diagnostics.Process]::Start($psi)
+    $pr.StandardInput.Close()
+    $out = $pr.StandardOutput.ReadToEndAsync(); $err = $pr.StandardError.ReadToEndAsync()
+    if (-not $pr.WaitForExit($TimeoutSec * 1000)) {
+        try { $pr.Kill($true) } catch {}
+        return @{ Code = 124; Out = "ssh 시간 초과(${TimeoutSec}초)" }
+    }
+    $pr.WaitForExit()
+    return @{ Code = $pr.ExitCode; Out = (($out.Result + $err.Result) -replace "`r", '').TrimEnd() }
 }
 function Ssh-Fetch([string]$ip, [string]$cmd, [string]$file) {
     $a = (Ssh-Args $ip) + @($cmd)
@@ -213,7 +227,7 @@ function Ssh-Fetch([string]$ip, [string]$cmd, [string]$file) {
     return $p.ExitCode -eq 0
 }
 function Scp-Put([string]$ip, [string]$local, [string]$remote) {
-    & $ScpExe -i $KeyPath -o StrictHostKeyChecking=no -o "UserKnownHostsFile=$Known" -o ConnectTimeout=15 -o BatchMode=yes -o LogLevel=ERROR -q $local "$($Cfg.SshUser)@${ip}:$remote"
+    $null | & $ScpExe -i $KeyPath -o StrictHostKeyChecking=no -o "UserKnownHostsFile=$Known" -o ConnectTimeout=15 -o BatchMode=yes -o LogLevel=ERROR -q $local "$($Cfg.SshUser)@${ip}:$remote"
     return $LASTEXITCODE -eq 0
 }
 
@@ -428,7 +442,7 @@ function Part-Status($p, $st) {
     $vm = Get-Vm $p
     $s = $null; $p.lastLog = ''
     if ($vm -and $vm.status -eq 'RUNNING' -and (Vm-Ip $vm)) {
-        $r = Ssh-Run (Vm-Ip $vm) 'sudo sh -c "cat /root/b1h/out/status.json 2>/dev/null; echo; echo @@; tail -n 2 /root/b1h/go.log 2>/dev/null; echo @@; cat /root/b1h/FINISHED 2>/dev/null"'
+        $r = Ssh-Run (Vm-Ip $vm) 'sudo sh -c "cat /root/b1h/out/status.json 2>/dev/null; echo; echo @@; tail -n 2 /root/b1h/go.log 2>/dev/null; echo @@; cat /root/b1h/FINISHED 2>/dev/null"' 90
         if ($r.Code -eq 0) {
             $x = $r.Out -split '@@'
             try { $s = $x[0] | ConvertFrom-Json } catch {}
