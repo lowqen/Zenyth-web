@@ -457,7 +457,9 @@ function Cmd-Status {
         if ($s) {
             $line += (" · 국면 {0:N0}/{1:N0} ({2:P1}) · 엔진당 {3:N0} nps · 남은 {4}" -f $s.positionsDone, $s.positionsTotal, ($s.positionsDone / [Math]::Max(1, $s.positionsTotal)), $s.npsPerEngine, $(if ($s.etaSec) { Fmt-H ($s.etaSec / 3600.0) } else { '?' }))
         } elseif ($p.lastLog) { $line += " · $($p.lastLog -replace "`n", ' / ')" }
-        $final = ($s -and $s.final) -or (-not $x.Vm)
+        # status.json 의 final 은 "채점 프로세스가 끝났다" 일 뿐이다 — Spot 회수로 멈춰도 true 가 된다.
+        # 다 끝났는지는 청크 수로 본다(다 끝난 VM 은 스스로 지워지므로 -not Vm 도 끝).
+        $final = (-not $x.Vm) -or ($s -and $s.final -and $s.chunksTotal -and $s.chunksDone -ge $s.chunksTotal)
         if ($final) { $done++ }
         elseif ($x.Vm -and $x.Vm.status -eq 'TERMINATED') { $stopped += $p }
         Say $line
