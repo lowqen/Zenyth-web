@@ -75,6 +75,7 @@
         @{ Region = 'us-east1'; Type = 'c3d-highcpu-16' }
         @{ Region = 'us-west1'; Type = 'c3d-highcpu-16' }
         @{ Region = 'us-central1'; Type = 'c3d-highcpu-8' }
+        @{ Region = 'australia-southeast1'; Type = 'c3d-highcpu-8' }
         @{ Region = 'us-east1'; Type = 'c3d-highcpu-4' }
     )
 

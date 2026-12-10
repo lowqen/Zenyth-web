@@ -700,6 +700,8 @@ function Cmd-Boost {
     if (-not $st) { Fail '실행 기록이 없습니다' }
     $plan = Get-Plan
     if ((Now) -ge $st.deadline - 3 * 3600) { Say '마감 3시간 전부터는 도우미를 띄우지 않습니다' DarkYellow; return }
+    # watch 가 10분마다 부르므로 할당량은 매번 새로 읽는다(실행 중에 늘어날 수 있다)
+    $script:QuotaCache = $null
     $q = Get-Quotas
     # 할당량: 꺼진(회수된) VM 도 다시 켤 자리가 있어야 하므로 상태와 무관하게 센다
     $live = @(); $info = @{}
@@ -729,13 +731,13 @@ function Cmd-Boost {
         $donors += [pscustomobject]@{ P = $p; Left = [double]$s.positionsTotal - [double]$s.positionsDone; Base = $rate; Rate = $rate; Hs = [Collections.ArrayList]::new() }
     }
     if (-not $donors.Count) { Ok '도울 파트가 없습니다'; return }
-    # 띄울 VM: 설정의 Boost 순서로, 할당량(전체 · 리전 CPUS · 리전 C3D) 안에서
+    # 띄울 VM: 설정의 Boost 순서로, 할당량(전체 · 리전 C3D) 안에서.
+    #  리전 CPUS 한도는 C3D 를 세지 않는다(C3D 만 돌 때 사용량 0) — 그래서 보지 않는다.
     $picks = @()
     foreach ($c in $Cfg.Boost) {
         $cpu = Type-Cpu $c.Type
         $r = $c.Region
         while ($free -ge $cpu) {
-            if ([int]$useR[$r] + $cpu -gt $q.cpus[$r]) { break }
             if ([int]$useR[$r] + $cpu -gt $q.c3d[$r]) { break }
             $picks += [pscustomobject]@{ Region = $r; Type = $c.Type }
             $useR[$r] = [int]$useR[$r] + $cpu; $free -= $cpu
