@@ -472,7 +472,8 @@ function Part-Status($p, $st) {
     }
     if (-not $s) {
         $tmp = Join-Path $Work "gcp-p$($p.k)-status.json"
-        if (R2-Get "$($Cfg.R2Prefix)/$($st.run)/p$($p.k)-status.json" $tmp) { $s = Get-Content $tmp -Raw | ConvertFrom-Json; Remove-Item $tmp }
+        # 서버가 쓰는 도중의 잘린 파일일 수 있다: 그러면 이번 회차는 상태 없이 넘어간다
+        if (R2-Get "$($Cfg.R2Prefix)/$($st.run)/p$($p.k)-status.json" $tmp) { try { $s = Get-Content $tmp -Raw | ConvertFrom-Json } catch {}; Remove-Item $tmp -ErrorAction SilentlyContinue }
     }
     return @{ Vm = $vm; S = $s }
 }
@@ -588,7 +589,8 @@ function Cmd-Watch {
     $lastPull = 0
     $lastSync = 0
     while ($true) {
-        $x = Cmd-Status
+        # 한 회차의 일시 오류(ssh · R2 · 잘린 JSON)로 watch 가 꺼지지 않게 한다
+        try { $x = Cmd-Status } catch { Warn "상태 확인 실패, 1분 뒤 다시: $_"; Start-Sleep -Seconds 60; continue }
         if (-not $x) { return }
         $st = $x.State
         foreach ($p in $x.Stopped) {
@@ -600,7 +602,7 @@ function Cmd-Watch {
         Save-State $st
         if (@($st.parts | Where-Object { $null -ne $_.donor }).Count -and (Now) - $lastSync -ge 300) { try { Sync-Groups $st } catch { Warn "동기화 실패: $_" }; $lastSync = Now }
         if ((Now) - $lastPull -ge 600) {
-            Cmd-Pull; $lastPull = Now
+            try { Cmd-Pull } catch { Warn "받기 실패, 다음 회차에 다시: $_" }; $lastPull = Now
             # -AutoBoost: 끝난 파트가 비운 자리에 도우미를 띄운다(10분마다 확인)
             if ($AutoBoost -and $x.Done -lt $st.parts.Count) { $script:Yes = [switch]$true; try { Cmd-Boost } catch { Warn "도우미 띄우기 실패: $_" } }
         }
