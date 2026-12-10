@@ -7,6 +7,8 @@ B1h GCP 실행기 (Compute Engine Spot, c3d) — vast-b1h.ps1 과 같은 흐름(
   pwsh tools/b1h/gcp-b1h.ps1 up -Layout auto -Yes          VM 을 만들고 묶음을 올려 채점 시작 (-Yes 없으면 계획만)
   pwsh tools/b1h/gcp-b1h.ps1 status                        진행 · 남은 시간 · 비용
   pwsh tools/b1h/gcp-b1h.ps1 watch                         1분마다 상태, Spot 회수로 꺼진 VM 은 다시 켬, 10분마다 받아 옴
+  pwsh tools/b1h/gcp-b1h.ps1 boost [-Yes] [-Preview]       끝난 파트 자리에 도우미 VM (-Preview: -Yes 와 같이 써서 목록만 계산)
+  pwsh tools/b1h/gcp-b1h.ps1 sync [-Yes]                   도우미 skip.txt · 청크 넘기기 한 번 (-Yes 없으면 계산만)
   pwsh tools/b1h/gcp-b1h.ps1 pull [-All]                   끝난 청크(-All 은 도는 청크까지)를 work/b1h/<Out> 으로
   pwsh tools/b1h/gcp-b1h.ps1 log [-Part 0] [-Tail 60]      R2 에 올라온 서버 로그 끝부분
   pwsh tools/b1h/gcp-b1h.ps1 down -Yes                     전부 받아 온 뒤 VM · 디스크 삭제 · R2 의 b1h/<실행 id>/ 삭제
@@ -22,7 +24,7 @@ B1h GCP 실행기 (Compute Engine Spot, c3d) — vast-b1h.ps1 과 같은 흐름(
   · 원본 기보는 SSH 로 VM 디스크에만 올리고(R2 에는 올리지 않는다), VM 과 함께 지운다. R2 에는 파생 결과만 오간다.
 #>
 param(
-    [Parameter(Position = 0)][ValidateSet('setup', 'estimate', 'up', 'boost', 'status', 'watch', 'pull', 'log', 'down', 'clean', 'pack', 'help')][string]$Command = 'help',
+    [Parameter(Position = 0)][ValidateSet('setup', 'estimate', 'up', 'boost', 'sync', 'status', 'watch', 'pull', 'log', 'down', 'clean', 'pack', 'help')][string]$Command = 'help',
     [string]$Layout = 'auto',
     [string]$Plan,
     [string]$Out,
@@ -32,7 +34,8 @@ param(
     [int]$WatchSec = 60,
     [int]$Part = 0,
     [int]$Tail = 60,
-    [switch]$AutoBoost
+    [switch]$AutoBoost,
+    [switch]$Preview
 )
 $ErrorActionPreference = 'Stop'
 $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -133,7 +136,17 @@ function GcJson {
     if ($LASTEXITCODE) { return $null }
     return ($o -join "`n") | ConvertFrom-Json
 }
-function Get-Vm($p) { return GcJson compute instances describe $p.name --zone $p.zone }
+# VM 조회: "없음"(지워짐)과 일시 오류를 가른다. 일시 오류를 없음으로 보면 끝난 파트로 세거나 할당량을 잘못 센다.
+function Get-Vm($p) {
+    for ($t = 1; ; $t++) {
+        $err = $null
+        $o = & gcloud compute instances describe $p.name --zone $p.zone --project $Project --format=json 2>&1 | ForEach-Object { if ($_ -is [Management.Automation.ErrorRecord]) { $err += "$_`n" } else { $_ } }
+        if (-not $LASTEXITCODE) { return ($o -join "`n") | ConvertFrom-Json }
+        if ($err -match 'was not found|notFound') { return $null }
+        if ($t -ge 3) { throw "p$($p.k) VM 조회 실패: $($err.Trim())" }
+        Start-Sleep -Seconds 5
+    }
+}
 function Token { return (& gcloud auth print-access-token 2>$null | Select-Object -First 1).Trim() }
 
 # ── 일의 양 · 값 ─────────────────────────────────────────────────────
@@ -358,7 +371,7 @@ function Upload-Parts($state, $left, [string]$pkg) {
         if ((Now) - $t0 -gt 1200) { Warn "20분 안에 시작하지 못한 VM: $(($left | ForEach-Object { "p$($_.k)" }) -join ', ') — 서버가 $($Cfg.GoWaitMin)분 뒤 스스로 지웁니다"; break }
         Start-Sleep -Seconds 15
         foreach ($p in @($left)) {
-            $vm = Get-Vm $p
+            $vm = try { Get-Vm $p } catch { $null }
             if (-not $vm -or $vm.status -ne 'RUNNING') { Say "   p$($p.k): $($vm.status)" DarkGray; continue }
             $ip = Vm-Ip $vm
             if (-not $ip -or (Ssh-Run $ip 'true' 60).Code -ne 0) { Say "   p$($p.k): SSH 대기" DarkGray; continue }
@@ -544,7 +557,7 @@ function Cmd-Pull {
         New-Item -ItemType Directory -Force $tmp | Out-Null
         $tgz = Join-Path $Work "gcp-pull-p$($p.k).tar.gz"
         $got = $false
-        $vm = Get-Vm $p
+        $vm = try { Get-Vm $p } catch { Warn "$_"; $null }
         $ip = if ($vm -and $vm.status -eq 'RUNNING') { Vm-Ip $vm } else { $null }
         if ($ip) {
             $have = @(Get-ChildItem $OutDir -Filter 'chunk-*.done' -ErrorAction SilentlyContinue | ForEach-Object { $_.BaseName })
@@ -632,6 +645,10 @@ function Cmd-Clean($st) {
 #   · 도우미가 끝낸 청크를 원래 파트에 넣어 주고(원래 파트는 받은 청크를 건너뛴다),
 #   · 다른 서버가 시작했거나 끝낸 청크를 도우미의 skip.txt 에 적는다(도우미는 그 청크를 주지 않는다).
 #  원래 파트의 채점기는 바꾸지 않는다. 만나는 곳에서 청크 한두 개를 두 번 돌 수 있지만 값이 같고, 받기에서 판 id 로 한 번만 남긴다.
+#  배정은 "모든 묶음이 같은 시각에 끝나게"가 목표다(끝나는 시각은 가장 늦은 묶음이 정한다):
+#   · 남은 일은 실제로 끝난 청크로 세고, 큰 VM 부터 그때 가장 늦을 묶음에 준다.
+#   · 새 도우미는 [원래 몫 | 새 도우미들 | 기존 도우미 몫] 중 자기 칸 끝에서 내려가 모두가 동시에 만나게 한다.
+#   · 목록 뒤에 다른 늦은 묶음의 청크를 이어 붙여, 자기 묶음이 끝나도 지워졌다 다시 뜨지 않고 바로 옮겨 간다.
 function Part-Owners([int]$n, [int]$parts, [double[]]$w) {
     $cnt = New-Object double[] $parts
     $own = New-Object int[] $n
@@ -643,7 +660,7 @@ function Part-Owners([int]$n, [int]$parts, [double[]]$w) {
     return , $own
 }
 function Out-Files($p) {
-    $vm = Get-Vm $p
+    $vm = try { Get-Vm $p } catch { $null }
     if (-not $vm -or $vm.status -ne 'RUNNING') { return $null }
     $ip = Vm-Ip $vm
     $r = Ssh-Run $ip 'sudo ls /root/b1h/out' 90
@@ -654,32 +671,54 @@ function Out-Files($p) {
     }
     return $o
 }
-function Sync-Groups($st) {
-    foreach ($g in @($st.parts | Where-Object { $null -ne $_.donor } | Group-Object { $_.donor })) {
-        $donor = $st.parts | Where-Object { $_.k -eq [int]$g.Name } | Select-Object -First 1
-        $members = @($donor) + @($g.Group)
-        $files = @{}
-        foreach ($m in $members) { $files[$m.k] = Out-Files $m }
-        $d = $files[$donor.k]
-        foreach ($h in $g.Group) {
-            $hf = $files[$h.k]
-            if (-not $hf) { continue }
-            # 도우미 skip.txt: 다른 서버가 시작했거나 끝낸 청크 (잠깐 연결이 안 되는 서버 몫도 잊지 않게 지난 값에 더한다)
-            $skip = [Collections.Generic.HashSet[int]]::new()
-            foreach ($m in $members) {
-                if ($m.k -eq $h.k -or -not $files[$m.k]) { continue }
-                $skip.UnionWith($files[$m.k].started); $skip.UnionWith($files[$m.k].done)
-            }
-            foreach ($x in @($h.skipKeep)) { if ($null -ne $x) { [void]$skip.Add([int]$x) } }
-            $skip.ExceptWith($hf.done)
-            $h.skipKeep = @($skip)
+#  느린 도우미(SlowCpu 미만): 청크 하나에 몇 시간이 걸려 막판 꼬리가 된다. 그래서
+#   · 이미 잡은 청크만 마치고 물러나게 하고(나머지 목록을 skip 에 넣는다 → 다 끝나면 스스로 지워진다),
+#   · 그들이 잡은 청크는 다른 서버의 skip 에 넣지 않는다(빠른 서버가 같이 돌아 먼저 끝난 쪽을 쓴다).
+$SlowCpu = 16
+function Chunk-Pos($plan, [int]$id) { [Math]::Round($plan.positions * $plan.chunks[$id].games.Count / $plan.games) }
+function Orig-Owners($st, $plan) { Part-Owners $plan.chunks.Count @($st.parts | Where-Object { $null -eq $_.chunks }).Count ([double[]]($st.weights -split ',')) }
+function Sync-Groups($st, [switch]$DryRun) {
+    $hs = @($st.parts | Where-Object { $null -ne $_.donor })
+    if (-not $hs.Count) { return }
+    $own = Orig-Owners $st (Get-Plan)
+    $files = @{}
+    foreach ($p in $st.parts) { $files[$p.k] = Out-Files $p }
+    # 느린 도우미가 잡고 아직 못 끝낸 청크 (어디서도 끝나지 않은 것)
+    $doneAny = [Collections.Generic.HashSet[int]]::new()
+    foreach ($f in $files.Values) { if ($f) { $doneAny.UnionWith($f.done) } }
+    $slowHeld = [Collections.Generic.HashSet[int]]::new()
+    foreach ($p in $hs) { $f = $files[$p.k]; if ($f -and $p.cpu -lt $SlowCpu) { $slowHeld.UnionWith($f.started) } }
+    $slowHeld.ExceptWith($doneAny)
+    foreach ($h in $hs) {
+        $hf = $files[$h.k]
+        if (-not $hf) { continue }
+        # 도우미 skip.txt: 다른 서버가 시작했거나 끝낸 청크 (잠깐 연결이 안 되는 서버 몫도 잊지 않게 지난 값에 더한다)
+        $skip = [Collections.Generic.HashSet[int]]::new()
+        foreach ($p in $st.parts) {
+            if ($p.k -eq $h.k -or -not $files[$p.k]) { continue }
+            $skip.UnionWith($files[$p.k].started); $skip.UnionWith($files[$p.k].done)
+        }
+        foreach ($x in @($h.skipKeep)) { if ($null -ne $x) { [void]$skip.Add([int]$x) } }
+        $skip.ExceptWith($slowHeld)
+        $retire = $h.cpu -lt $SlowCpu
+        if ($retire) { foreach ($c in @($h.chunks)) { if (-not $hf.started.Contains([int]$c)) { [void]$skip.Add([int]$c) } } }
+        $skip.ExceptWith($hf.done); $skip.ExceptWith($hf.started)
+        $h.skipKeep = @($skip)
+        $open = @(@($h.chunks) | Where-Object { -not $skip.Contains([int]$_) -and -not $hf.done.Contains([int]$_) -and -not $hf.started.Contains([int]$_) }).Count
+        if ($DryRun) { Say ("   p{0}({1}코어{2}): skip {3}개 · 아직 안 잡은 몫 {4}개 · 돌리는 중 {5}개" -f $h.k, $h.cpu, $(if ($retire) { ', 물러남' } else { '' }), $skip.Count, $open, (@($hf.started | Where-Object { -not $hf.done.Contains($_) }).Count)) }
+        else {
             $txt = (@($skip) | Sort-Object) -join ' '
             $r = Ssh-Run $hf.ip "sudo sh -c 'echo $txt > /root/b1h/out/skip.tmp && mv /root/b1h/out/skip.tmp /root/b1h/out/skip.txt'" 60
             if ($r.Code) { Warn "p$($h.k): skip.txt 쓰기 실패" }
-            # 도우미가 끝낸 청크를 원래 파트에 (원래 파트가 아직 손대지 않은 것만, 덮어쓰지 않게 mv -n)
+        }
+        # 도우미가 끝낸 청크를 그 청크의 원래 파트에 (원래 파트가 아직 손대지 않은 것만, 덮어쓰지 않게 mv -n)
+        foreach ($gg in @($hf.done | Group-Object { $own[$_] })) {
+            $donor = $st.parts | Where-Object { $_.k -eq [int]$gg.Name } | Select-Object -First 1
+            $d = if ($donor) { $files[$donor.k] } else { $null }
             if (-not $d) { continue }
-            $give = @($hf.done | Where-Object { -not $d.started.Contains($_) -and -not $d.done.Contains($_) } | Sort-Object)
+            $give = @($gg.Group | Where-Object { -not $d.started.Contains($_) -and -not $d.done.Contains($_) } | Sort-Object)
             if (-not $give.Count) { continue }
+            if ($DryRun) { Say "   p$($h.k) → p$($donor.k): 넘길 청크 $($give.Count)개" DarkCyan; continue }
             $names = foreach ($x in $give) { 'chunk-{0:D4}.jsonl' -f $x; 'chunk-{0:D4}.done' -f $x }
             $list = Join-Path $Work "sync-p$($h.k).list"
             $tgz = Join-Path $Work "sync-p$($h.k).tar.gz"
@@ -693,7 +732,7 @@ function Sync-Groups($st) {
             if ($ok) { Say "   p$($h.k) → p$($donor.k): 끝낸 청크 $($give.Count)개 넘김" DarkCyan } else { Warn "p$($h.k) → p$($donor.k): 청크 넘기기 실패(다음 회차에 다시)" }
         }
     }
-    Save-State $st
+    if (-not $DryRun) { Save-State $st }
 }
 function Cmd-Boost {
     $st = Load-State
@@ -718,24 +757,36 @@ function Cmd-Boost {
     $rateAll = 0.0; $cpuAll = 0
     foreach ($p in $live) { $s = $info[$p.k].S; if ($s -and $s.posPerSec -gt 0 -and $info[$p.k].Vm.status -eq 'RUNNING') { $rateAll += $s.posPerSec; $cpuAll += $p.cpu } }
     $perCpu = if ($cpuAll) { $rateAll / $cpuAll } else { 3.8 / 60 }
-    # 도울 파트: 원래 파트 중 아직 남은 것
+    # 남은 일은 원래 파트 혼자의 status 가 아니라 실제로 끝난 청크로 센다(도우미가 넘겨준 몫이 status 에 안 잡힌다).
+    $own = Orig-Owners $st $plan
+    $files = @{}
+    foreach ($p in $live) { if ($info[$p.k].Vm.status -eq 'RUNNING') { $files[$p.k] = Out-Files $p } }
+    $doneAll = [Collections.Generic.HashSet[int]]::new()
+    Get-ChildItem $OutDir -Filter 'chunk-*.done' -ErrorAction SilentlyContinue | ForEach-Object { if ($_.Name -match '^chunk-(\d+)\.') { [void]$doneAll.Add([int]$Matches[1]) } }
+    foreach ($f in $files.Values) { if ($f) { $doneAll.UnionWith($f.done) } }
+    # 손댄 청크: 끝났거나, 빠른 서버가 돌리는 중인 것 (느린 도우미가 잡은 청크는 새 도우미도 맡을 수 있다)
+    $touched = [Collections.Generic.HashSet[int]]::new($doneAll)
+    foreach ($p in $live) { $f = $files[$p.k]; if ($f -and $p.cpu -ge $SlowCpu) { $touched.UnionWith($f.started) } }
+    # 도울 묶음: 원래 파트가 아직 살아 있는 것. 속도 = 원래 파트 + 그 묶음의 빠른 도우미
     $donors = @()
     foreach ($p in $live) {
         if ($null -ne $p.donor) { continue }
-        $s = $info[$p.k].S
-        if (-not $s -or ($s.chunksTotal -and $s.chunksDone -ge $s.chunksTotal)) { continue }
-        $rate = $p.cpu * $perCpu
-        # 2시간 안에 끝날 파트는 돕지 않는다(도우미가 부팅 · 검사에 15분쯤 쓴다)
-        if (([double]$s.positionsTotal - [double]$s.positionsDone) / $rate -lt 7200) { continue }
-        foreach ($h in @($live | Where-Object { $_.donor -eq $p.k })) { $rate += $h.cpu * $perCpu }
-        $donors += [pscustomobject]@{ P = $p; Left = [double]$s.positionsTotal - [double]$s.positionsDone; Base = $rate; Rate = $rate; Hs = [Collections.ArrayList]::new() }
+        $left = 0.0
+        for ($i = 0; $i -lt $own.Count; $i++) { if ($own[$i] -eq $p.k -and -not $doneAll.Contains($i)) { $left += Chunk-Pos $plan $i } }
+        if ($left -le 0) { continue }
+        $base = $p.cpu * $perCpu
+        $hrate = 0.0; foreach ($h in @($live | Where-Object { $_.donor -eq $p.k -and $_.cpu -ge $SlowCpu })) { $hrate += $h.cpu * $perCpu }
+        # 1시간 안에 끝날 묶음은 돕지 않는다(도우미가 부팅 · 검사에 15~20분 쓴다)
+        if ($left / ($base + $hrate) -lt 3600) { continue }
+        $donors += [pscustomobject]@{ P = $p; Left = $left; Base = $base; Old = $hrate; Rate = $base + $hrate; Hs = [Collections.ArrayList]::new() }
     }
-    if (-not $donors.Count) { Ok '도울 파트가 없습니다'; return }
+    if (-not $donors.Count) { Ok '도울 묶음이 없습니다(모두 1시간 안에 끝남)'; return }
     # 띄울 VM: 설정의 Boost 순서로, 할당량(전체 · 리전 C3D) 안에서.
     #  리전 CPUS 한도는 C3D 를 세지 않는다(C3D 만 돌 때 사용량 0) — 그래서 보지 않는다.
     $picks = @()
     foreach ($c in $Cfg.Boost) {
         $cpu = Type-Cpu $c.Type
+        if ($cpu -lt $SlowCpu) { continue }
         $r = $c.Region
         while ($free -ge $cpu) {
             if ([int]$useR[$r] + $cpu -gt $q.c3d[$r]) { break }
@@ -744,49 +795,49 @@ function Cmd-Boost {
         }
     }
     if (-not $picks.Count) { Ok "남는 자리($free vCPU)에 띄울 수 있는 VM 이 없습니다"; return }
-    # 배정: 큰 VM 부터, 그때 가장 늦게 끝날 파트로
+    # 배정: 큰 VM 부터, 그때 가장 늦게 끝날 묶음으로
     foreach ($pk in @($picks | Sort-Object { Type-Cpu $_.Type } -Descending)) {
         $d = $donors | Sort-Object { $_.Left / $_.Rate } -Descending | Select-Object -First 1
         [void]$d.Hs.Add($pk); $d.Rate += (Type-Cpu $pk.Type) * $perCpu
     }
     $dphAdd = ($picks | ForEach-Object { Vm-Dph $_.Region $_.Type } | Measure-Object -Sum).Sum
-    foreach ($d in $donors) {
+    foreach ($d in ($donors | Sort-Object { $_.P.k })) {
         $tag = if ($d.Hs.Count) { '+ ' + (($d.Hs | ForEach-Object { "$($_.Region) $($_.Type)" }) -join ', ') } else { '그대로' }
-        Say ("   p{0}: 남은 국면 {1:N0} · 지금 {2} → {3} · {4}" -f $d.P.k, $d.Left, (Fmt-H ($d.Left / $d.Base / 3600)), (Fmt-H ($d.Left / $d.Rate / 3600)), $tag)
+        Say ("   p{0} 묶음: 남은 국면 {1:N0} · 지금 {2} → {3} · {4}" -f $d.P.k, $d.Left, (Fmt-H ($d.Left / ($d.Base + $d.Old) / 3600)), (Fmt-H ($d.Left / $d.Rate / 3600)), $tag)
     }
     Say ("도우미 {0}대 · {1} vCPU · 시간당 `${2:N2} 추가 (같은 일을 나눠 맡으므로 총비용은 거의 그대로)" -f $picks.Count, (($picks | ForEach-Object { Type-Cpu $_.Type } | Measure-Object -Sum).Sum), $dphAdd) Cyan
     if (-not $Yes) { Say '띄우려면 -Yes 를 붙여 다시 실행하세요 (지금은 아무것도 만들지 않았습니다)' Yellow; return }
 
     $nextK = [int](($st.parts | ForEach-Object { $_.k } | Measure-Object -Maximum).Maximum) + 1
-    $own = Part-Owners $plan.chunks.Count @($st.parts | Where-Object { $null -eq $_.chunks }).Count ([double[]]($st.weights -split ','))
+    # 묶음마다 아직 아무도 손대지 않은 청크, 원래 순서로
+    $Ls = @{}
+    foreach ($d in $donors) { $Ls[$d.P.k] = @(for ($i = 0; $i -lt $own.Count; $i++) { if ($own[$i] -eq $d.P.k -and -not $touched.Contains($i)) { $i } }) }
     $new = @()
     foreach ($d in @($donors | Where-Object { $_.Hs.Count })) {
         $dp = $d.P
-        # 원래 파트(와 이미 붙은 도우미)가 아직 손대지 않은 청크, 원래 순서로
-        $touched = [Collections.Generic.HashSet[int]]::new()
-        foreach ($m in @($dp) + @($live | Where-Object { $_.donor -eq $dp.k })) {
-            $f = Out-Files $m
-            if ($f) { $touched.UnionWith($f.started); $touched.UnionWith($f.done) }
-            elseif ($m.k -eq $dp.k) {
-                Warn "p$($dp.k) 에 접속하지 못해 로컬에 받은 결과로 손댄 청크를 셉니다"
-                Get-ChildItem $OutDir -Filter 'chunk-*' -ErrorAction SilentlyContinue | ForEach-Object { if ($_.Name -match '^chunk-(\d+)\.') { [void]$touched.Add([int]$Matches[1]) } }
-            }
-        }
-        $L = @(for ($i = 0; $i -lt $own.Count; $i++) { if ($own[$i] -eq $dp.k -and -not $touched.Contains($i)) { $i } })
-        # 나누기: 원래 쪽이 앞몫, 새 도우미가 차례로 뒷몫. 도우미는 자기 몫의 끝에서 앞으로 돈다(끝나면 앞사람 몫으로 이어 간다).
-        $rates = @($d.Base) + @($d.Hs | ForEach-Object { (Type-Cpu $_.Type) * $perCpu })
-        $sum = ($rates | Measure-Object -Sum).Sum
-        $acc = $rates[0]
+        $L = $Ls[$dp.k]
+        # 나누기(만나는 곳이 동시에 끝나게): 원래 파트는 앞에서 올라가고, 기존 도우미는 맨 뒤에서 내려온다.
+        #  새 도우미 j 는 그 사이 [원래 몫 | 새1 | 새2 | … | 기존 도우미 몫] 의 자기 칸 끝에서 내려간다.
+        #  (기존 도우미와 같은 곳에서 출발하면 같은 방향으로 나란히 가며 계속 부딪힌다)
+        $sum = $d.Rate
+        $acc = $d.Base
         for ($j = 0; $j -lt $d.Hs.Count; $j++) {
-            $acc += $rates[$j + 1]
+            $pk = $d.Hs[$j]
+            $acc += (Type-Cpu $pk.Type) * $perCpu
             $end = [Math]::Min($L.Count, [int][Math]::Round($L.Count * $acc / $sum))
             $mine = @(for ($i = $end - 1; $i -ge 0; $i--) { $L[$i] })
-            $pk = $d.Hs[$j]
+            # 자기 묶음을 다 돌면 다른 늦은 묶음의 남은 청크로 이어 간다(뒤에서부터) — 끝나고 놀거나 지워졌다 다시 뜨지 않게
+            $seen = [Collections.Generic.HashSet[int]]::new([int[]]$mine)
+            foreach ($o in @($donors | Where-Object { $_.P.k -ne $dp.k } | Sort-Object { $_.Left / $_.Rate } -Descending)) {
+                $Lo = $Ls[$o.P.k]
+                for ($i = $Lo.Count - 1; $i -ge 0; $i--) { if ($seen.Add([int]$Lo[$i])) { $mine += $Lo[$i] } }
+            }
             $p = @{ k = $nextK; run = $st.run; name = "$($Cfg.Label)-$($st.run)-p$nextK"; type = $pk.Type; region = $pk.Region; zone = ''; cpu = (Type-Cpu $pk.Type); dph = (Vm-Dph $pk.Region $pk.Type); uploaded = $false; restarts = 0; donor = $dp.k; chunks = $mine; created = (Now); skipKeep = @() }
             $nextK++
             if (-not $mine.Count) { Warn "p$($dp.k) 에 넘길 청크가 없습니다"; continue }
+            if ($Preview) { Say ("   (미리 보기) p{0} {1} → p{2}: 첫 청크 {3} · 자기 묶음 {4}개 · 전체 목록 {5}개" -f $p.k, $p.type, $dp.k, $mine[0], $end, $mine.Count) DarkGray; continue }
             if (-not (Create-Vm $p $pk.Region $st.hardStop $st.deadline)) { Warn "$($pk.Region) $($pk.Type) 를 만들지 못했습니다"; continue }
-            Ok "$($p.name) · $($p.type) · $($p.zone) · p$($dp.k) 의 청크 $($mine.Count)개를 뒤에서부터"
+            Ok "$($p.name) · $($p.type) · $($p.zone) · p$($dp.k) 의 청크 $end 개를 가운데서부터(다 돌면 다른 묶음으로 이어 감)"
             $st.parts = @($st.parts) + @($p)
             $new += $p
             Save-State $st
@@ -830,6 +881,7 @@ switch ($Command) {
     'estimate' { Cmd-Estimate }
     'up' { Cmd-Up }
     'boost' { Cmd-Boost }
+    'sync' { $st = Load-State; if ($st) { Sync-Groups $st -DryRun:(-not $Yes) } }
     'status' { Cmd-Status | Out-Null }
     'watch' { Cmd-Watch }
     'pull' { Cmd-Pull }
@@ -837,5 +889,5 @@ switch ($Command) {
     'down' { Cmd-Down }
     'clean' { $st = Load-State; if ($st) { Cmd-Clean $st } }
     'pack' { Build-Package (Get-Plan) | Out-Null }
-    default { (Get-Content $PSCommandPath -TotalCount 22) -join "`n" | Out-Host }
+    default { (Get-Content $PSCommandPath -TotalCount 24) -join "`n" | Out-Host }
 }

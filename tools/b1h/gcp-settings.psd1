@@ -74,9 +74,10 @@
         @{ Region = 'us-central1'; Type = 'c3d-highcpu-16' }
         @{ Region = 'us-east1'; Type = 'c3d-highcpu-16' }
         @{ Region = 'us-west1'; Type = 'c3d-highcpu-16' }
-        @{ Region = 'us-central1'; Type = 'c3d-highcpu-8' }
-        @{ Region = 'australia-southeast1'; Type = 'c3d-highcpu-8' }
-        @{ Region = 'us-east1'; Type = 'c3d-highcpu-4' }
+        # 16코어 미만은 청크 하나에 몇 시간이 걸려 막판 꼬리가 되므로 쓰지 않는다. 미국이 차면 유럽(2.6배 비싸지만 양이 작다)
+        @{ Region = 'europe-west4'; Type = 'c3d-highcpu-60' }
+        @{ Region = 'europe-west4'; Type = 'c3d-highcpu-30' }
+        @{ Region = 'europe-west4'; Type = 'c3d-highcpu-16' }
     )
 
     # --- 배치 (-Layout). VM 하나가 파트 하나, 청크는 vCPU 비율로 나눈다 -----
