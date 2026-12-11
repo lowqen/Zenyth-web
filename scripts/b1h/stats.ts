@@ -209,6 +209,10 @@ const bands = rowsOfBand.map((rows, b) => {
     outside: { rate: rnd(out.length / rows.length), meanLoss: rnd(meanLossOf(out)) },
     meanLoss: rnd(meanLossOf(rows)),
     lossHist: hist[b]!.map((x) => rnd(x / rows.length, 4)),
+    /** 초반(5~14수) · 중반(15~29수) · 끝(30수~)의 구간별 수 — B2 가 봇의 단계별 손실을 사람 레이팅으로 바꾸는 데 쓴다. */
+    phaseHist: range(3).map((h) =>
+      histOf(rows.filter((i) => (P.ply[i]! < 15 ? 0 : P.ply[i]! < 30 ? 1 : 2) === h)),
+    ),
   };
 });
 

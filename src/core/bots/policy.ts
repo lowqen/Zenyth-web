@@ -6,7 +6,7 @@ import { BLACK, EMPTY, Grid, colorToMove, opponentOf, type Color } from "./grid"
 import { heuristicCandidates } from "./heuristic";
 import type { Rng } from "./rng";
 import { classifyThreat, lapseProbability, type ThreatClass, type ThreatInfo } from "./salience";
-import { applyStyle, pick, reganWeights, type StyleFeatures } from "./select";
+import { applyStyle, pick, reganWeights, skillAtPly, type StyleFeatures } from "./select";
 import {
   RENJU,
   fivePoints,
@@ -25,13 +25,18 @@ import { valuesWithVision } from "./vision";
  *   3. 후보: L 은 모양 점수, M · H 는 엔진(`YXNBEST`, 노드 상한).
  *   4. 지각 실수: 상대의 마지막 수가 위협을 만들었고(모양 또는 평가 급변) 판당 한도가 남았으면 확률로 «못 본 판»을
  *      엔진에 다시 묻는다(마지막 수 자리에 PASS). 봇의 4 를 막은 수는 놓치지 않는다.
- *   5. 승리 수순 시야 → Regan 선택 → 스타일 가중.
+ *   5. 승리 수순 시야 → Regan 선택(M · H 는 수 번호에 따라 s · c 를 조절) → 스타일 가중.
  *
  * 무작위는 모두 `rng` 하나에서 정해진 순서로 뽑는다. 같은 씨앗 + 같은 엔진 응답이면 같은 수다.
  * (WASM 엔진 응답 자체는 같은 노드에서도 갈릴 수 있다 — `scripts/joseki-facts.ts` 머리말의 측정.)
  */
 export interface BotGameState {
   lapsesUsed: number;
+  /**
+   * 이 판의 승리 수순 시야(정수). 정의의 `vcfVision` 이 3.4 면 판마다 40% 로 4, 아니면 3 이다(§4.4 «계단 없애기»).
+   * 첫 엔진 수에서 정해 판이 끝날 때까지 쓴다.
+   */
+  vision?: number | null;
   /** 지난 수에서 봇이 고른 수의 값(봇 쪽). 간접 위협(평가 급변)을 재는 데 쓴다. */
   lastValue: number | null;
 }
@@ -50,7 +55,7 @@ export interface BotDecision {
   move: Move;
   reason: DecisionReason;
   lapse: ThreatClass | null;
-  /** 고른 수의 값(봇 쪽, 시야 처리 뒤). 모르면 null. */
+  /** 고른 수의 값(봇 쪽, 시야 처리 뒤). 모르면 null(M · H 가 모양 점수로 고른 때도). */
   value: number | null;
   /** 사람처럼 기다릴 시간. 화면이 엔진 시간과 별개로 쓴다. */
   thinkMs: number;
@@ -68,6 +73,8 @@ export interface ChooseArgs {
   state: BotGameState;
   rule?: FiveRule;
   size?: number;
+  /** 수 번호 곡선(`skillAtPly`). 끄는 것은 아레나의 대조군뿐이다. */
+  plyCurve?: boolean;
 }
 
 const THREAT_WEIGHT: Record<Threat["kind"], number> = {
@@ -147,6 +154,8 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
   // 2. 상대의 4.
   const oppFive = fivePoints(grid, opp, rule);
   let lapseClass: ThreatClass | null = null;
+  /** 상대의 4 를 막을 자리가 모두 금수 — 무엇을 두어도 진다(엔진의 `-M0`). */
+  let dead = false;
   if (oppFive.length > 0) {
     const fours = threats.filter((t) => t.kind === "four" || t.kind === "openFour");
     const info: ThreatInfo = {
@@ -171,17 +180,19 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
           threats.length,
         );
       }
-      // 막을 자리가 모두 금수면 진 판이다 — 아래에서 평소처럼 고른다.
+      dead = true;
     }
   }
 
   // 3. 후보. 엔진 후보는 진짜 판에 대고 검증한다 — 버려진 YXBOARD 같은 사고로 엔진이 다른 판을 읽었으면
   // 돌이 있는 칸이 올 수 있다(한 번 다시 묻고, 그래도 없으면 모양 점수로).
+  // 이미 진 판(`dead`)은 엔진에 묻지 않는다: 생각 없이 구석 칸 `0,0` 만 내고 값도 주지 않는다(네이티브 실측).
+  let shapeOnly = bot.tier === "L" || dead;
   const playable = (c: Candidate, ban: readonly Move[]) =>
     !isPass(c.move) && grid.isEmpty(c.move.x, c.move.y) && !isForbidden(c.move, ban);
   const realCandidates = async (): Promise<Candidate[]> => {
     const ban = await forbidden();
-    if (bot.tier === "L") return heuristicCandidates(grid, me, { forbidden: ban });
+    if (shapeOnly) return heuristicCandidates(grid, me, { forbidden: ban });
     for (let attempt = 0; attempt < 2; attempt++) {
       const r = await engine.search(placementsFor(moves), {
         nodes: skill.nodes,
@@ -190,6 +201,7 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
       const c = candidatesOf(r).filter((x) => playable(x, ban));
       if (c.length > 0) return c;
     }
+    shapeOnly = true;
     return heuristicCandidates(grid, me, { forbidden: ban });
   };
   const blindCandidates = async (real: readonly Candidate[] | null): Promise<Candidate[]> => {
@@ -214,7 +226,7 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
   if (lapseClass === null) {
     cands = await realCandidates();
     // 4. 지각 실수(4 가 아닌 위협).
-    if (bot.tier !== "L" || threats.length > 0) {
+    if (!dead && (bot.tier !== "L" || threats.length > 0)) {
       const bestRaw = cands.length > 0 ? Math.max(...cands.map(rawValue)) : null;
       const swing =
         bot.tier === "M" && state.lastValue !== null && bestRaw !== null
@@ -226,6 +238,7 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
         if (blind.length > 0) {
           lapseClass = info.cls;
           cands = blind;
+          shapeOnly = bot.tier === "L";
         }
       }
     }
@@ -250,18 +263,26 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
   }
 
   // 5. 시야 → Regan → 스타일.
-  const values = valuesWithVision(cands, bot.tier === "L" ? null : skill.vcfVision);
-  let weights = reganWeights(values, skill.s, skill.c);
+  if (state.vision === undefined) {
+    const v = skill.vcfVision;
+    state.vision =
+      v === null || Number.isInteger(v) ? v : Math.floor(v) + (rng.next() < v % 1 ? 1 : 0);
+  }
+  const values = valuesWithVision(cands, bot.tier === "L" ? null : state.vision);
+  // 모양 점수는 눈금이 엔진과 달라 수 번호 곡선을 곱하지 않는다(L 구간).
+  const { s, c } =
+    bot.tier === "L" || a.plyCurve === false ? skill : skillAtPly(skill.s, skill.c, moves.length);
+  let weights = reganWeights(values, s, c);
   weights = applyStyle(weights, values, styleFeatures(grid, cands, me, rule), bot.style);
   const i = pick(weights, rng);
   const chosen = cands[i]!;
-  state.lastValue = lapseClass === null && bot.tier !== "L" ? clampEv(rawValue(chosen)) : null;
+  state.lastValue = lapseClass === null && !shapeOnly ? clampEv(rawValue(chosen)) : null;
   return done(
     {
       move: chosen.move,
       reason: lapseClass === null ? "select" : "lapse",
       lapse: lapseClass,
-      value: values[i]!,
+      value: shapeOnly && bot.tier !== "L" ? null : values[i]!,
       considered: cands.map((c, k) => ({ move: c.move, value: values[k]!, weight: weights[k]! })),
     },
     threats.length,

@@ -37,9 +37,10 @@ export interface BotSkill {
   nodes: number;
   /** 엔진 후보 수(M · H). */
   nbest: number;
+  /** Regan 선택의 s · c. M · H 는 돌 20개일 때의 값이고 수 번호 곡선(`select.ts` 의 `skillAtPly`)을 곱한다. */
   s: number;
   c: number;
-  /** 승리 수순 시야(공격하는 쪽의 수). `null` 이면 다 본다. */
+  /** 승리 수순 시야(공격하는 쪽의 수). 소수면 판마다 위 · 아래 정수로 뽑는다. `null` 이면 다 본다. */
   vcfVision: number | null;
   lapse: LapseParams;
 }

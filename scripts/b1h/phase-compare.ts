@@ -1,7 +1,7 @@
 /**
  * B2 앞의 결정 자료 — 봇의 s · c 를 국면 단계(초반 · 중반 · 끝)별로 나눌 값어치가 있는가(docs/봇-대국-설계.md §3.5).
  *
- *   pnpm exec tsx scripts/b1h/phase-compare.ts --in work/b1h/agg
+ *   pnpm exec tsx scripts/b1h/phase-compare.ts --in work/b1h/agg --out content/bots/regan-curve.json
  *
  * ln s · ln c 를 레이팅과 국면 특징의 1차식으로 두고(특징을 더한 모형끼리) 떼어 둔 선수의 로그우도를 견준다.
  * 후보를 두 가지로 본다.
@@ -10,6 +10,7 @@
  * 이 모형의 1순위는 s · c 와 상관없이 늘 엔진 최선이라 «1순위 일치율»은 모형끼리 같다. 그래서 단계마다 «최선을 둘 확률»과
  * 큰 실수 비율이 실제와 맞는지, 어긋난 만큼이 레이팅으로 몇 점인지를 본다.
  */
+import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { EV_SCALE } from "../../src/core/bots/values";
 import { bandOf, sum } from "./bands";
@@ -365,6 +366,29 @@ for (const vision of [false, true]) {
         })
         .join(" · "),
   );
+
+  // 봇이 쓰는 곡선: 시야 처리한 후보로 맞춘 «레이팅 + 수 번호» 모형.
+  if (vision && opt("out", "")) {
+    const { beta, k } = full[6]!;
+    const part = (o: number) => ({
+      rating: Array.from(beta.slice(o, o + 3), (v) => Number(v.toFixed(3))),
+      ply: Array.from(beta.slice(o + 3, o + 5), (v) => Number(v.toFixed(3))),
+    });
+    const out = {
+      form: "ln y = r0 + r1·x + r2·x² + p0·L + p1·L², x = (레이팅 − 2200) / 400, L = ln(판 위 돌 수 / 20), 돌 수는 5~60 으로 묶음",
+      source:
+        "scripts/b1h/phase-compare.ts — human-stats.json 과 같은 기보 · 채점, 승패 수순이 붙은 후보는 뺌",
+      positions: d.n,
+      s: part(0),
+      c: part(k),
+      /** 수 번호를 넣지 않은 같은 자료의 맞춤 — B2 의 «곡선 끈 봇» 대조군. */
+      flat: {
+        s: Array.from(full[1]!.beta.slice(0, 3), (v) => Number(v.toFixed(3))),
+        c: Array.from(full[1]!.beta.slice(3, 6), (v) => Number(v.toFixed(3))),
+      },
+    };
+    writeFileSync(resolve(opt("out", "")), JSON.stringify(out, null, 2) + "\n");
+  }
 
   // 단계마다 실제와 모형의 최선 비율 · 큰 실수 비율 · 레이팅 환산
   const NB = EDGES.length - 1;

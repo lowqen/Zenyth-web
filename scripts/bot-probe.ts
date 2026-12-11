@@ -148,6 +148,33 @@ async function main() {
       `3·3 금수 자리 (${ban.map(label).join(" ") || "없음"})`,
     );
 
+    // 6-2. 막을 자리가 금수라 이미 진 판: 엔진은 값 없이 구석 칸을 내고, 봇은 모양 점수로 둔다.
+    const lostFf = [
+      m(2, 7),
+      m(3, 7),
+      m(7, 5),
+      m(4, 7),
+      m(7, 6),
+      m(5, 7),
+      m(8, 6),
+      m(14, 14),
+      m(9, 5),
+      m(6, 7),
+    ];
+    const m0 = await port.search(placementsFor(lostFf), { nodes: 3000, nbest: 6 });
+    const dead = await chooseMove({
+      moves: lostFf,
+      bot: bot({}),
+      rng: seededRng(3),
+      engine: port,
+      state: newBotGameState(),
+    });
+    const corner = (p: Move) => (p.x === 0 || p.x === 14) && (p.y === 0 || p.y === 14);
+    check(
+      m0.best !== null && corner(m0.best) && !corner(dead.move),
+      `-M0 판: 엔진 ${m0.candidates.map((c) => `${label(c.move)}:M${c.mate}`).join(" ") || "후보 없음"} · 최선 ${m0.best ? label(m0.best) : "없음"} → 봇 ${label(dead.move)}`,
+    );
+
     // 7. 재현성: 같은 국면 40번(좌표 직후 다음 명령 — ZSYNC 가 없으면 10% 남짓 갈렸다).
     const seen = new Map<string, number>();
     for (let k = 0; k < 40; k++) {

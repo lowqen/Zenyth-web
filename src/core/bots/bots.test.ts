@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import reganCurve from "../../../content/bots/regan-curve.json";
 import { PASS, type Move } from "../model/move";
 import { NO_LAPSE, botIssues, parseBot, type BotDefinition } from "./definition";
 import { blindPlacements, placementsFor, type BotPlacement, type EnginePort } from "./engine-port";
@@ -7,7 +8,7 @@ import { heuristicCandidates } from "./heuristic";
 import { chooseMove, newBotGameState } from "./policy";
 import { seededRng } from "./rng";
 import { classifyThreat, lapseProbability } from "./salience";
-import { reganWeights } from "./select";
+import { PLY_CURVE, reganWeights, skillAtPly } from "./select";
 import { fivePoints, threatsAt } from "./shapes";
 import { attackerMoves, mateSign, parseEval, rawValue, type Candidate } from "./values";
 import { valuesWithVision } from "./vision";
@@ -148,6 +149,20 @@ describe("값 · 시야 · 선택", () => {
     expect(w[2]!).toBeLessThan(w[1]!);
   });
 
+  it("수 번호 곡선 — 돌 20개에서 1배, 수가 쌓일수록 s · c 가 작아지고 양 끝은 묶인다", () => {
+    expect(PLY_CURVE.s).toEqual(reganCurve.s.ply);
+    expect(PLY_CURVE.c).toEqual(reganCurve.c.ply);
+    expect(skillAtPly(0.4, 0.5, 20)).toEqual({ s: 0.4, c: 0.5 });
+    for (let n = PLY_CURVE.from; n < PLY_CURVE.to; n++) {
+      const a = skillAtPly(0.4, 0.5, n);
+      const b = skillAtPly(0.4, 0.5, n + 1);
+      expect(b.s).toBeLessThan(a.s);
+      expect(b.c).toBeLessThan(a.c);
+    }
+    expect(skillAtPly(0.4, 0.5, 2)).toEqual(skillAtPly(0.4, 0.5, 5));
+    expect(skillAtPly(0.4, 0.5, 200)).toEqual(skillAtPly(0.4, 0.5, 60));
+  });
+
   it("못 볼 확률 — 대각선 · 두 줄이면 커진다", () => {
     const lapse = {
       ...NO_LAPSE,
@@ -211,7 +226,7 @@ describe("봇의 한 수", () => {
     expect(d.move).toEqual(m(2, 7));
   });
 
-  it("막을 자리가 흑의 금수면 다른 수를 고른다", async () => {
+  it("막을 자리가 모두 흑의 금수면 엔진에 묻지 않고 모양 점수로 고른다", async () => {
     // 10수 → 흑 차례. 백 3~6 열린 4 의 두 막을 자리를 엔진이 금수라고 한다(가짜)
     const moves = [
       m(14, 14),
@@ -236,7 +251,69 @@ describe("봇의 한 수", () => {
       engine: eng,
       state: newBotGameState(),
     });
-    expect(d.move).toEqual(m(10, 10));
+    expect(eng.calls.length).toBe(0);
+    expect([m(2, 7), m(7, 7), ...moves]).not.toContainEqual(d.move);
+    expect(d.reason).toBe("select");
+  });
+
+  it("-M0(이미 진 판)의 구석 칸은 두지 않고 모양 점수로 고른다", async () => {
+    // 흑 차례. 백 3~6 의 4 를 막을 (7,7) 이 3·3 금수라 엔진은 생각 없이 (0,0) 을 낸다.
+    const moves = [
+      [2, 7],
+      [3, 7],
+      [7, 5],
+      [4, 7],
+      [7, 6],
+      [5, 7],
+      [8, 6],
+      [14, 14],
+      [9, 5],
+      [6, 7],
+    ].map(([x, y]) => m(x!, y!));
+    // 앱 · 아레나의 상세 모드에서는 값 없이 (0,0) 만 온다.
+    for (const answer of [[], [{ move: m(0, 0), ev: null, mate: 0 }]]) {
+      const eng = new FakeEngine(() => answer, [m(7, 7)]);
+      for (let seed = 0; seed < 20; seed++) {
+        const d = await chooseMove({
+          moves,
+          bot: bot(),
+          rng: seededRng(seed),
+          engine: eng,
+          state: newBotGameState(),
+        });
+        expect(d.move).not.toEqual(m(0, 0));
+        expect(d.move).not.toEqual(m(7, 7));
+        expect(moves).not.toContainEqual(d.move);
+        // 모양 점수는 엔진 값이 아니라 남기지 않는다(다음 수의 급변 계산이 틀어진다).
+        expect(d.value).toBeNull();
+        expect(d.state.lastValue).toBeNull();
+      }
+      expect(eng.calls.length).toBe(0);
+    }
+  });
+
+  it("M 은 수 번호 곡선을 쓰고 L 은 쓰지 않는다", async () => {
+    const moves = Array.from({ length: 40 }, (_, i) => m((i * 2) % 15, Math.floor(i / 8) * 3));
+    const eng = new FakeEngine(() => [
+      { move: m(1, 1), ev: 100, mate: null },
+      { move: m(3, 1), ev: 0, mate: null },
+    ]);
+    const at = async (tier: "L" | "M") =>
+      (
+        await chooseMove({
+          moves,
+          bot: bot({ tier }),
+          rng: seededRng(1),
+          engine: eng,
+          state: newBotGameState(),
+        })
+      ).considered;
+    const k = skillAtPly(0.3, 1.2, 40);
+    const M = await at("M");
+    expect(M.map((x) => x.weight)).toEqual(reganWeights([100, 0], k.s, k.c));
+    const L = await at("L");
+    const v = L.map((x) => x.value);
+    expect(L.map((x) => x.weight)).toEqual(reganWeights(v, 0.3, 1.2));
   });
 
   it("같은 씨앗 · 같은 엔진 응답이면 같은 수", async () => {
