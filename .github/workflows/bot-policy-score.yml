@@ -1,8 +1,8 @@
 name: 봇 선택 확률 채점
 
-# 끝난 «봇 아레나» 실행의 국면에서, 앵커가 고를 수 있는 수를 모두 기준 엔진으로 채점한다(docs/봇-대국-설계.md §4.4).
+# 끝난 «봇 아레나» 실행의 국면에서, 노드 단계마다 봇이 고를 수 있는 수를 모두 기준 엔진으로 채점한다(docs/봇-대국-설계.md §4.4).
 #
-#   gh workflow run bot-policy-score.yml -f run=<봇 아레나 실행 번호>
+#   gh workflow run bot-policy-score.yml -f run=<봇 아레나 실행 번호> -f levels=200x8,60000x6 [-f prior=<앞선 채점 실행 번호>]
 #   gh run download <run id> -D work/arena/policy --pattern 'policy-*'
 on:
   workflow_dispatch:
@@ -10,6 +10,14 @@ on:
       run:
         description: "국면을 가져올 봇 아레나 실행 번호"
         required: true
+        type: string
+      levels:
+        description: "노드 단계(노드x후보 수, 쉼표로)"
+        required: true
+        type: string
+      prior:
+        description: "채점을 다시 쓸 앞선 실행 번호(없으면 비움)"
+        default: ""
         type: string
       parts:
         description: "작업 수 (1~20)"
@@ -26,6 +34,8 @@ permissions:
 
 env:
   RUN: ${{ inputs.run }}
+  LEVELS: ${{ inputs.levels }}
+  PRIOR: ${{ inputs.prior }}
   PARTS: ${{ inputs.parts }}
   SCORE_NODES: ${{ inputs.score_nodes }}
 
@@ -45,6 +55,8 @@ jobs:
         name: 입력 확인
         run: |
           [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::실행 번호는 숫자예요: $RUN"; exit 1; }
+          [[ "$LEVELS" =~ ^[0-9]+x[0-9]+(,[0-9]+x[0-9]+)*$ ]] || { echo "::error::단계는 200x8,600x8 꼴이에요: $LEVELS"; exit 1; }
+          [[ "$PRIOR" =~ ^[0-9]*$ ]] || { echo "::error::실행 번호는 숫자예요: $PRIOR"; exit 1; }
           [[ "$PARTS" =~ ^[0-9]+$ ]] && (( PARTS >= 1 && PARTS <= 20 )) || { echo "::error::작업 수는 1~20: $PARTS"; exit 1; }
           [[ "$SCORE_NODES" =~ ^[0-9]+$ ]] || { echo "::error::채점 노드는 숫자예요: $SCORE_NODES"; exit 1; }
           echo "parts=[$(seq -s, 0 $((PARTS - 1)))]" >> "$GITHUB_OUTPUT"
@@ -66,11 +78,14 @@ jobs:
       - uses: ./.github/actions/score-engine
 
       - name: 판 받기
-        run: gh run download "$RUN" -D work/arena/games --pattern 'arena-*'
+        run: |
+          gh run download "$RUN" -D work/arena/games --pattern 'arena-*'
+          if [ -n "$PRIOR" ]; then gh run download "$PRIOR" -D work/arena/prior --pattern 'policy-*'; fi
 
       - name: 채점
         run: |
           pnpm exec tsx scripts/arena/policy-score.ts --in work/arena/games --part "$PART/$PARTS" \
+            --levels "$LEVELS" ${PRIOR:+--prior work/arena/prior} \
             --out work/arena/policy --score work/score-engine/pbrain-rapfi --score-nodes "$SCORE_NODES" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 

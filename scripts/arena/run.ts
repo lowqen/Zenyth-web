@@ -1,7 +1,7 @@
 /**
  * 아레나 실행 — 대진표(`plans.ts`)의 한 몫을 엔진 여러 개로 나눠 두고, 바라면 봇이 둔 수를 기준 엔진으로 채점한다.
  *
- *   pnpm exec tsx scripts/arena/run.ts --plan curve-check --part 0/16 --engines 4 --out work/arena/curve-check
+ *   pnpm exec tsx scripts/arena/run.ts --plan ladder --part 0/8 --engines 4 --out work/arena/ladder
  *   … --score <네이티브 pbrain 1387d113> [--score-nodes 3000000]     채점만 더(판은 파일에서 읽는다)
  *   … --native <pbrain>                                             WASM 대신 네이티브로(개발 PC 에서 흐름만 볼 때)
  *

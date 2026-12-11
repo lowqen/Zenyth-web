@@ -27,9 +27,6 @@ function match(a: string, b: string, pairs: number, from: number): GameSpec[] {
   }).flat();
 }
 
-/** §4.4 «수 번호 곡선 확인»의 앵커. */
-export const CURVE_CHECK = [1200, 1700, 2300] as const;
-
 /** 세기 순서대로(공칭). 경계 1000 은 모양 점수와 엔진 두 방식으로 둔다(§4.4 «계단 없애기»). */
 export const LADDER = [
   "250L",
@@ -76,14 +73,12 @@ function ladder(names: readonly string[], reach: number, pairs: number, from: nu
 
 export function plan(name: string): GameSpec[] {
   switch (name) {
-    case "curve-check":
-      return CURVE_CHECK.flatMap((r, k) => match(`${r}`, `${r}-flat`, 150, k * 1000));
     case "ladder":
       return ladder(LADDER, 2, 40, 100_000);
     case "boundary":
       return ladder(BOUNDARY, 3, 40, 200_000);
     case "smoke":
-      return CURVE_CHECK.flatMap((r, k) => match(`${r}`, `${r}-flat`, 1, 900_000 + k * 10));
+      return ladder(["700L", "1000", "1700", "2300"], 1, 1, 900_000);
     default:
       throw new Error(`모르는 대진표: ${name}`);
   }

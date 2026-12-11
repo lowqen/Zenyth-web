@@ -50,11 +50,10 @@ export async function playGame(g: GameSpec, engine: EnginePort): Promise<GameRes
     try {
       d = await chooseMove({
         moves,
-        bot: side.bot,
+        bot: side,
         rng: rngs[k]!,
         engine,
         state: states[k]!,
-        plyCurve: side.plyCurve,
       });
     } catch (e) {
       // 남은 칸이 모두 금수면 비김으로 끝낸다.

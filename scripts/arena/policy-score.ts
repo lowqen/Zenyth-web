@@ -1,12 +1,14 @@
 /**
- * 끝난 아레나 판의 국면에서 앵커마다 «고를 수 있는 수»를 모두 채점한다. `policy-check.ts` 가 여기에 선택 확률을 곱한다.
+ * 끝난 아레나 판의 국면에서 노드 단계마다 봇이 «고를 수 있는 수»를 모두 채점한다. `fit-skill.ts` 가 여기에 s · c 를 맞춘다.
  *
  *   pnpm exec tsx scripts/arena/policy-score.ts --in <games·scores 폴더> --part 0/18 --out work/arena/policy \
- *     --score <네이티브 pbrain 1387d113> [--engines 4] [--score-nodes 3000000]
+ *     --levels 200x8,60000x6 --score <네이티브 pbrain 1387d113> [--prior <앞선 policy 폴더>] [--engines 4] \
+ *     [--score-nodes 3000000]
  *
- * 1. 배포 WASM 에 앵커의 노드 · 후보 수로 물어 후보를 얻는다(앱 · 아레나와 같은 길).
+ * 1. 배포 WASM 에 단계(노드 x 후보 수)마다 물어 후보를 얻는다(앱 · 아레나와 같은 길).
  * 2. 기준 엔진의 본 채점 후보 6개에 없는 수는 둔 뒤 국면을 채점한다(`run.ts` 채점과 같은 순서).
- * 곡선을 켠 봇과 끈 봇은 노드 · 후보 수가 같아 같은 자료를 쓴다. 끝난 국면은 한 줄씩 붙여 이어 돈다.
+ *    `--prior` 의 채점에 있는 수는 다시 채점하지 않는다.
+ * 끝난 국면은 한 줄씩 붙여 이어 돈다.
  */
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -19,10 +21,9 @@ import { fromKey, isPass, moveKey, sameMove } from "../../src/core/model/move";
 import { type PosRec, type SearchRec } from "../b1h/common";
 import { querier } from "../b1h/query";
 import { nativePort } from "../bot-native-port";
-import { anchor } from "./anchors";
 import type { GameResult } from "./game";
 import { bestValue } from "./loss";
-import { CURVE_CHECK, pairOf } from "./plans";
+import { pairOf } from "./plans";
 import { WASM_FILE, pool, readLines, sha, wasmEngine } from "./pool";
 
 const SIZE = 15;
@@ -40,23 +41,23 @@ const out = resolve(opt("out") ?? "work/arena/policy");
 const exe = resolve(opt("score")!);
 mkdirSync(out, { recursive: true });
 
-/** 한 국면: 앵커마다의 후보와, 본 채점 후보 밖인 수의 둔 뒤 채점. */
+/** 한 국면: 노드 단계마다의 후보와, 본 채점 후보 밖인 수의 둔 뒤 채점. */
 export interface PolicyRec {
   id: number;
   i: number;
-  /** 앵커 → 후보 [칸, ev, mate]. */
+  /** 단계(`노드x후보 수`) → 후보 [칸, ev, mate]. */
   a: Record<string, SearchRec["c"]>;
   /** 칸 → 둔 뒤 국면의 채점. */
   ch: Record<string, SearchRec>;
 }
 
 /** 아티팩트를 받은 그대로의 하위 폴더도 읽는다. */
-const read = <T>(prefix: string): T[] =>
-  (readdirSync(src, { recursive: true }) as string[])
+const read = <T>(prefix: string, from = src): T[] =>
+  (readdirSync(from, { recursive: true }) as string[])
     .filter((f) => f.split(/[\\/]/).pop()!.startsWith(prefix) && f.endsWith(".jsonl"))
     .sort()
     .flatMap((f) =>
-      readFileSync(join(src, f), "utf8")
+      readFileSync(join(from, f), "utf8")
         .split("\n")
         .filter(Boolean)
         .map((l) => JSON.parse(l) as T),
@@ -82,7 +83,13 @@ const minutes = () => ((Date.now() - t0) / 60_000).toFixed(1);
 
 type Ask = Pick<PolicyRec, "id" | "i" | "a">;
 const asked = new Map(readLines<Ask>(askFile).map((r) => [key(r), r]));
-const bots = CURVE_CHECK.map((r) => ({ r, skill: anchor(r).bot.skill }));
+const levels = opt("levels")!
+  .split(",")
+  .map((name) => {
+    const m = /^(\d+)x(\d+)$/.exec(name);
+    if (!m) throw new Error(`단계는 200x8 꼴이에요: ${name}`);
+    return { name, nodes: Number(m[1]), nbest: Number(m[2]) };
+  });
 await pool(
   slots,
   jobs.filter((j) => !asked.has(key({ id: j.id, i: j.p.i }))),
@@ -93,12 +100,9 @@ await pool(
     const grid = Grid.fromMoves(moves, SIZE);
     const ban = j.p.i % 2 === 0 ? await port.forbidden(moves) : [];
     const rec: Ask = { id: j.id, i: j.p.i, a: {} };
-    for (const { r, skill } of bots) {
-      const res = await port.search(placementsFor(moves), {
-        nodes: skill.nodes,
-        nbest: skill.nbest,
-      });
-      rec.a[r] = candidatesOf(res)
+    for (const { name, nodes, nbest } of levels) {
+      const res = await port.search(placementsFor(moves), { nodes, nbest });
+      rec.a[name] = candidatesOf(res)
         .filter(
           ({ move: m }) => !isPass(m) && grid.isEmpty(m.x, m.y) && !ban.some((b) => sameMove(b, m)),
         )
@@ -111,6 +115,9 @@ await pool(
 console.log(`후보 ${jobs.length}국면 · ${minutes()}분`);
 
 const done = new Set(readLines<PolicyRec>(outFile).map(key));
+const prior = new Map(
+  opt("prior") ? read<PolicyRec>("policy-", resolve(opt("prior")!)).map((r) => [key(r), r.ch]) : [],
+);
 let children = 0;
 await pool(
   slots,
@@ -122,7 +129,9 @@ await pool(
     const known = new Set(j.p.f!.c.map((c) => c[0]));
     for (const cell of new Set(Object.values(rec.a).flatMap((c) => c.map((x) => x[0])))) {
       if (known.has(cell)) continue;
-      if (cell === j.moves[j.p.i] && j.p.ch) rec.ch[cell] = j.p.ch;
+      const old = prior.get(key(rec))?.[cell];
+      if (old) rec.ch[cell] = old;
+      else if (cell === j.moves[j.p.i] && j.p.ch) rec.ch[cell] = j.p.ch;
       else {
         rec.ch[cell] = await q.search([...j.moves.slice(0, j.p.i), cell], nodes, 1);
         children++;
@@ -136,6 +145,7 @@ writeFileSync(
   JSON.stringify({
     bot: sha(join(ROOT, WASM_FILE)),
     score: sha(exe),
+    levels: levels.map((l) => l.name),
     nodes,
   }) + "\n",
 );

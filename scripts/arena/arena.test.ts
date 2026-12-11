@@ -9,7 +9,6 @@ import { fitElo, type Pairing } from "./elo";
 import { playGame } from "./game";
 import { moveLoss } from "./loss";
 import { pairOf, plan } from "./plans";
-import { choiceProbs } from "./policy-loss";
 
 describe("Bradley-Terry", () => {
   it("정한 레이팅 차이와 흑 이점을 되찾는다", () => {
@@ -58,23 +57,12 @@ describe("Bradley-Terry", () => {
 
 describe("앵커 · 대진표", () => {
   it("공칭 레이팅이 오르면 노드는 늘고 s 는 줄어든다(기보 구간 밖에서도)", () => {
-    const bots = [1000, 1200, 1600, 1700, 1990, 2300, 2800].map((r) => anchor(r).bot.skill);
+    const bots = [1000, 1200, 1600, 1700, 1990, 2300, 2800].map((r) => anchor(r).skill);
     for (let i = 1; i < bots.length; i++) {
       expect(bots[i]!.nodes).toBeGreaterThan(bots[i - 1]!.nodes);
       expect(bots[i]!.s).toBeLessThan(bots[i - 1]!.s);
     }
     expect(ratingCurve([0.1, -0.5, 0], 1000)).toBeCloseTo(Math.exp(0.1 + 1.5));
-  });
-
-  it("곡선 확인은 900판이고, 쌍은 개시가 같고 색만 바뀐다", () => {
-    const g = plan("curve-check");
-    expect(g.length).toBe(900);
-    expect(new Set(g.map((x) => x.id)).size).toBe(900);
-    for (let k = 0; k < g.length; k += 2) {
-      expect(pairOf(g[k]!.id)).toBe(pairOf(g[k + 1]!.id));
-      expect(g[k]!.opening).toEqual(g[k + 1]!.opening);
-      expect(g[k]!.black).toBe(g[k + 1]!.white);
-    }
   });
 });
 
@@ -107,7 +95,7 @@ describe("한 판", () => {
       search: () => Promise.resolve({ candidates: [], best: null }),
       forbidden: () => Promise.resolve(all),
     };
-    const spec = { ...plan("curve-check")[0]!, opening: [112, 97, 110, 81] };
+    const spec = { ...plan("smoke")[2]!, opening: [112, 97, 110, 81] };
     const r = await playGame(spec, stuck);
     expect([r.score, r.moves.length]).toEqual([0.5, 4]);
   });
@@ -157,33 +145,9 @@ describe("채점 → 손실", () => {
   });
 });
 
-describe("선택 확률 채점", () => {
-  const cands = [
-    { move: { x: 7, y: 7 }, ev: 100, mate: null },
-    { move: { x: 8, y: 7 }, ev: 20, mate: null },
-    { move: { x: 9, y: 7 }, ev: null, mate: 9 },
-  ];
-  it("확률의 합은 1 이고, 소수 시야는 두 정수 시야를 섞은 값이다", () => {
-    const a = anchor(1700);
-    const at = (vcfVision: number) =>
-      choiceProbs({ ...a, bot: { ...a.bot, skill: { ...a.bot.skill, vcfVision } } }, cands, 10);
-    const [lo, hi, mid] = [at(4), at(5), at(4.25)];
-    expect(mid.reduce((x, y) => x + y, 0)).toBeCloseTo(1, 10);
-    expect(hi[2]!).toBeGreaterThan(lo[2]!);
-    mid.forEach((x, i) => expect(x).toBeCloseTo(0.75 * lo[i]! + 0.25 * hi[i]!, 10));
-  });
-  it("곡선은 초반에 최선을 덜, 끝에 더 고르게 한다(대조군은 수 번호와 무관)", () => {
-    const two = cands.slice(0, 2);
-    const on = [10, 40].map((n) => choiceProbs(anchor(2300), two, n)[0]!);
-    const off = [10, 40].map((n) => choiceProbs(anchor(2300, true), two, n)[0]!);
-    expect(on[1]!).toBeGreaterThan(on[0]!);
-    expect(off[1]!).toBe(off[0]!);
-  });
-});
-
 describe("L 앵커 · 사다리", () => {
   it("공칭 레이팅이 낮을수록 s 와 지각 실수가 크다", () => {
-    const k = [250, 400, 700, 1000].map((r) => shapeAnchor(r).bot.skill);
+    const k = [250, 400, 700, 1000].map((r) => shapeAnchor(r).skill);
     for (let i = 1; i < k.length; i++) {
       expect(k[i]!.s).toBeLessThan(k[i - 1]!.s);
       expect(k[i]!.lapse.rates.openThree).toBeLessThan(k[i - 1]!.lapse.rates.openThree);

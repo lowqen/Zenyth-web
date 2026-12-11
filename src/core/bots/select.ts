@@ -16,27 +16,6 @@ export function reganWeights(values: readonly number[], s: number, c: number): n
   });
 }
 
-/**
- * 수가 쌓일수록 사람은 작은 차이를 더 잘 알아보고(s 가 작아짐) 큰 실수의 꼬리는 길어진다(c 가 작아짐). RenjuNet 85만
- * 국면에서 맞춘 배율이고 레이팅과 거의 무관해서 모든 봇이 같이 쓴다(§3.5, `scripts/b1h/phase-compare.ts`).
- * ln 배율 = a·L + b·L², L = ln(판 위 돌 수 / 20). 정의의 s · c 는 돌 20개일 때의 값이다.
- * 값은 `content/bots/regan-curve.json` 과 같아야 한다(시험이 대조한다). 바꾸면 봇 레이팅을 다시 잰다.
- */
-export const PLY_CURVE = {
-  at: 20,
-  from: 5,
-  to: 60,
-  s: [-0.883, -0.3],
-  c: [-0.446, -0.143],
-} as const;
-
-/** 돌 `stones` 개인 판에서 쓸 s · c. 자료가 얇은 양 끝(5 미만 · 60 초과)은 끝값으로 묶는다. */
-export function skillAtPly(s: number, c: number, stones: number): { s: number; c: number } {
-  const l = Math.log(Math.min(PLY_CURVE.to, Math.max(PLY_CURVE.from, stones)) / PLY_CURVE.at);
-  const k = ([a, b]: readonly [number, number]) => Math.exp(a * l + b * l * l);
-  return { s: s * k(PLY_CURVE.s), c: c * k(PLY_CURVE.c) };
-}
-
 export interface StyleFeatures {
   /** 이 수가 만드는 내 위협의 세기(0~1 남짓). */
   attack: number;

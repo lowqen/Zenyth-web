@@ -6,7 +6,7 @@ import { BLACK, EMPTY, Grid, colorToMove, opponentOf, type Color } from "./grid"
 import { heuristicCandidates } from "./heuristic";
 import type { Rng } from "./rng";
 import { classifyThreat, lapseProbability, type ThreatClass, type ThreatInfo } from "./salience";
-import { applyStyle, pick, reganWeights, skillAtPly, type StyleFeatures } from "./select";
+import { applyStyle, pick, reganWeights, type StyleFeatures } from "./select";
 import {
   RENJU,
   fivePoints,
@@ -25,7 +25,7 @@ import { valuesWithVision } from "./vision";
  *   3. 후보: L 은 모양 점수, M · H 는 엔진(`YXNBEST`, 노드 상한).
  *   4. 지각 실수: 상대의 마지막 수가 위협을 만들었고(모양 또는 평가 급변) 판당 한도가 남았으면 확률로 «못 본 판»을
  *      엔진에 다시 묻는다(마지막 수 자리에 PASS). 봇의 4 를 막은 수는 놓치지 않는다.
- *   5. 승리 수순 시야 → Regan 선택(M · H 는 수 번호에 따라 s · c 를 조절) → 스타일 가중.
+ *   5. 승리 수순 시야 → Regan 선택 → 스타일 가중.
  *
  * 무작위는 모두 `rng` 하나에서 정해진 순서로 뽑는다. 같은 씨앗 + 같은 엔진 응답이면 같은 수다.
  * (WASM 엔진 응답 자체는 같은 노드에서도 갈릴 수 있다 — `scripts/joseki-facts.ts` 머리말의 측정.)
@@ -81,8 +81,6 @@ export interface ChooseArgs {
   state: BotGameState;
   rule?: FiveRule;
   size?: number;
-  /** 수 번호 곡선(`skillAtPly`). 끄는 것은 아레나의 대조군뿐이다. */
-  plyCurve?: boolean;
 }
 
 const THREAT_WEIGHT: Record<Threat["kind"], number> = {
@@ -277,10 +275,7 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
       v === null || Number.isInteger(v) ? v : Math.floor(v) + (rng.next() < v % 1 ? 1 : 0);
   }
   const values = valuesWithVision(cands, bot.tier === "L" ? null : state.vision);
-  // 모양 점수는 눈금이 엔진과 달라 수 번호 곡선을 곱하지 않는다(L 구간).
-  const { s, c } =
-    bot.tier === "L" || a.plyCurve === false ? skill : skillAtPly(skill.s, skill.c, moves.length);
-  let weights = reganWeights(values, s, c);
+  let weights = reganWeights(values, skill.s, skill.c);
   weights = applyStyle(weights, values, styleFeatures(grid, cands, me, rule), bot.style);
   const i = pick(weights, rng);
   const chosen = cands[i]!;

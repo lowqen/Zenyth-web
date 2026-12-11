@@ -15,8 +15,6 @@ import { fileURLToPath } from "node:url";
 import { NO_LAPSE, parseBot, type BotDefinition } from "../../src/core/bots/definition";
 
 interface Curve {
-  s: { rating: number[]; ply: number[] };
-  c: { rating: number[]; ply: number[] };
   flat: { s: number[]; c: number[] };
 }
 const curve = JSON.parse(
@@ -36,12 +34,6 @@ export function ratingCurve(k: readonly number[], r: number): number {
   return Math.exp(x >= x0 ? at(x) : at(x0) + (k[1]! + 2 * k[2]! * x0) * (x - x0));
 }
 
-export interface ArenaBot {
-  bot: BotDefinition;
-  /** 끄면 수 번호 곡선 없이 둔다(대조군). */
-  plyCurve: boolean;
-}
-
 const base = (id: string, r: number) => ({
   id: `anchor-${id.toLowerCase()}`,
   version: 1,
@@ -57,10 +49,10 @@ const base = (id: string, r: number) => ({
 });
 
 /** L 구간 앵커(모양 점수). 1000 위도 만들 수 있다 — 경계에서 M 과 견주려고. */
-export function shapeAnchor(r: number): ArenaBot {
+export function shapeAnchor(r: number): BotDefinition {
   const x = (1000 - r) / 750;
   const clip = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-  const bot = parseBot({
+  return parseBot({
     ...base(`${r}L`, r),
     tier: "L",
     skill: {
@@ -86,22 +78,21 @@ export function shapeAnchor(r: number): ArenaBot {
       },
     },
   });
-  return { bot, plyCurve: false };
 }
 
-/** 공칭 레이팅 `r` 의 M · H 앵커. `flat` 은 수 번호를 넣지 않고 맞춘 s · c 를 쓰는 대조군이다. */
-export function anchor(r: number, flat = false): ArenaBot {
+/** 공칭 레이팅 `r` 의 M · H 앵커. */
+export function anchor(r: number): BotDefinition {
   const tier = r < 2000 ? "M" : "H";
   const indirect = tier === "M" ? 0.3 * ((2000 - r) / 1000) : 0;
-  const bot = parseBot({
-    ...base(`${r}${flat ? "-flat" : ""}`, r),
+  return parseBot({
+    ...base(`${r}`, r),
     tier,
     skill: {
       theta: r / 1000,
       nodes: Math.round(1000 * 10 ** ((r - 1000) / 1000)),
       nbest: tier === "M" ? 8 : 6,
-      s: ratingCurve(flat ? curve.flat.s : curve.s.rating, r),
-      c: ratingCurve(flat ? curve.flat.c : curve.c.rating, r),
+      s: ratingCurve(curve.flat.s, r),
+      c: ratingCurve(curve.flat.c, r),
       // 1000 아래(경계 메우기)에서도 바로 이기는 수는 본다.
       vcfVision: Math.max(1, 2 + (r - 1000) / 150),
       lapse: {
@@ -112,12 +103,11 @@ export function anchor(r: number, flat = false): ArenaBot {
       },
     },
   });
-  return { bot, plyCurve: !flat };
 }
 
-/** 봇 이름(`1700` · `1700-flat` · 모양 점수는 `700L`) → 정의. */
-export function arenaBot(name: string): ArenaBot {
-  const m = /^(\d+)(L|-flat)?$/.exec(name);
+/** 봇 이름(`1700` · 모양 점수는 `700L`) → 정의. */
+export function arenaBot(name: string): BotDefinition {
+  const m = /^(\d+)(L)?$/.exec(name);
   if (!m) throw new Error(`모르는 봇: ${name}`);
-  return m[2] === "L" ? shapeAnchor(Number(m[1])) : anchor(Number(m[1]), m[2] !== undefined);
+  return m[2] ? shapeAnchor(Number(m[1])) : anchor(Number(m[1]));
 }

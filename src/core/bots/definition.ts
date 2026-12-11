@@ -37,7 +37,7 @@ export interface BotSkill {
   nodes: number;
   /** 엔진 후보 수(M · H). */
   nbest: number;
-  /** Regan 선택의 s · c. M · H 는 돌 20개일 때의 값이고 수 번호 곡선(`select.ts` 의 `skillAtPly`)을 곱한다. */
+  /** Regan 선택의 s · c. M · H 는 노드 수에 맞춰 정한 값이다(§3.5) — 사람 기보의 값을 그대로 쓰면 탐색 실수가 두 번 든다. */
   s: number;
   c: number;
   /** 승리 수순 시야(공격하는 쪽의 수). 소수면 판마다 위 · 아래 정수로 뽑는다. `null` 이면 다 본다. */

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import reganCurve from "../../../content/bots/regan-curve.json";
 import { PASS, type Move } from "../model/move";
 import { NO_LAPSE, botIssues, parseBot, type BotDefinition } from "./definition";
 import { blindPlacements, placementsFor, type BotPlacement, type EnginePort } from "./engine-port";
@@ -8,7 +7,7 @@ import { heuristicCandidates } from "./heuristic";
 import { chooseMove, newBotGameState } from "./policy";
 import { seededRng } from "./rng";
 import { classifyThreat, lapseProbability } from "./salience";
-import { PLY_CURVE, reganWeights, skillAtPly } from "./select";
+import { reganWeights } from "./select";
 import { fivePoints, threatsAt } from "./shapes";
 import { attackerMoves, mateSign, parseEval, rawValue, type Candidate } from "./values";
 import { valuesWithVision } from "./vision";
@@ -147,20 +146,6 @@ describe("값 · 시야 · 선택", () => {
     expect(w[0]).toBe(1);
     expect(w[1]!).toBeLessThan(1);
     expect(w[2]!).toBeLessThan(w[1]!);
-  });
-
-  it("수 번호 곡선 — 돌 20개에서 1배, 수가 쌓일수록 s · c 가 작아지고 양 끝은 묶인다", () => {
-    expect(PLY_CURVE.s).toEqual(reganCurve.s.ply);
-    expect(PLY_CURVE.c).toEqual(reganCurve.c.ply);
-    expect(skillAtPly(0.4, 0.5, 20)).toEqual({ s: 0.4, c: 0.5 });
-    for (let n = PLY_CURVE.from; n < PLY_CURVE.to; n++) {
-      const a = skillAtPly(0.4, 0.5, n);
-      const b = skillAtPly(0.4, 0.5, n + 1);
-      expect(b.s).toBeLessThan(a.s);
-      expect(b.c).toBeLessThan(a.c);
-    }
-    expect(skillAtPly(0.4, 0.5, 2)).toEqual(skillAtPly(0.4, 0.5, 5));
-    expect(skillAtPly(0.4, 0.5, 200)).toEqual(skillAtPly(0.4, 0.5, 60));
   });
 
   it("못 볼 확률 — 대각선 · 두 줄이면 커진다", () => {
@@ -308,9 +293,8 @@ describe("봇의 한 수", () => {
           state: newBotGameState(),
         })
       ).considered;
-    const k = skillAtPly(0.3, 1.2, 40);
     const M = await at("M");
-    expect(M.map((x) => x.weight)).toEqual(reganWeights([100, 0], k.s, k.c));
+    expect(M.map((x) => x.weight)).toEqual(reganWeights([100, 0], 0.3, 1.2));
     const L = await at("L");
     const v = L.map((x) => x.value);
     expect(L.map((x) => x.weight)).toEqual(reganWeights(v, 0.3, 1.2));

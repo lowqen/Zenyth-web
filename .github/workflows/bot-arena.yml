@@ -2,8 +2,8 @@ name: 봇 아레나
 
 # 봇끼리 대국하고(배포 WASM, Node), 둔 수를 B1h 와 같은 기준 엔진으로 채점한다(docs/봇-대국-설계.md §4.4).
 #
-#   gh workflow run bot-arena.yml -f plan=curve-check
-#   gh run download <run id> -D work/arena/curve-check --pattern 'arena-*'
+#   gh workflow run bot-arena.yml -f plan=ladder -f score_nodes=0
+#   gh run download <run id> -D work/arena/ladder --pattern 'arena-*'
 #
 # 기보 원본은 쓰지 않는다(균형 개시에서 봇이 둔 판만). 대진은 쌍 단위로 작업에 나눠, 어느 러너가 돌려도 같은 판이 나온다.
 on:
@@ -11,7 +11,7 @@ on:
     inputs:
       plan:
         description: "대진표 (scripts/arena/plans.ts)"
-        default: "curve-check"
+        default: "ladder"
         type: string
       parts:
         description: "작업 수 (1~20)"
