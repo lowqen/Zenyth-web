@@ -1,0 +1,95 @@
+name: 봇 아레나
+
+# 봇끼리 대국하고(배포 WASM, Node), 둔 수를 B1h 와 같은 기준 엔진으로 채점한다(docs/봇-대국-설계.md §4.4).
+#
+#   gh workflow run bot-arena.yml -f plan=curve-check
+#   gh run download <run id> -D work/arena/curve-check --pattern 'arena-*'
+#
+# 기보 원본은 쓰지 않는다(균형 개시에서 봇이 둔 판만). 대진은 쌍 단위로 작업에 나눠, 어느 러너가 돌려도 같은 판이 나온다.
+on:
+  workflow_dispatch:
+    inputs:
+      plan:
+        description: "대진표 (scripts/arena/plans.ts)"
+        default: "curve-check"
+        type: string
+      parts:
+        description: "작업 수 (1~20)"
+        default: "18"
+        type: string
+      score_nodes:
+        description: "채점 노드 (0 이면 대국만)"
+        default: "3000000"
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  PLAN: ${{ inputs.plan }}
+  PARTS: ${{ inputs.parts }}
+  SCORE_NODES: ${{ inputs.score_nodes }}
+
+jobs:
+  split:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - id: p
+        name: 입력 확인
+        run: |
+          [[ "$PLAN" =~ ^[a-z0-9-]+$ ]] || { echo "::error::대진표 이름이 이상해요: $PLAN"; exit 1; }
+          [[ "$PARTS" =~ ^[0-9]+$ ]] && (( PARTS >= 1 && PARTS <= 20 )) || { echo "::error::작업 수는 1~20: $PARTS"; exit 1; }
+          [[ "$SCORE_NODES" =~ ^[0-9]+$ ]] || { echo "::error::채점 노드는 숫자예요: $SCORE_NODES"; exit 1; }
+          echo "parts=[$(seq -s, 0 $((PARTS - 1)))]" >> "$GITHUB_OUTPUT"
+
+  play:
+    needs: split
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.split.outputs.parts) }}
+    env:
+      PART: ${{ matrix.part }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+
+      - name: 엔진 받기
+        run: |
+          gh release download engine-1387d113-a6 --dir public/engine --pattern rapfi.data
+          mkdir -p work/score-engine && cd work/score-engine
+          flags="$(grep -m1 '^flags' /proc/cpuinfo)"
+          grep -qw avx2 <<< "$flags" || { echo "::error::AVX2 가 없는 러너예요"; exit 1; }
+          isa=avx2
+          if grep -qw avx512f <<< "$flags" && grep -qw avx512bw <<< "$flags" && grep -qw avx512vl <<< "$flags" \
+            && grep -qw avx512_vnni <<< "$flags"; then isa=avx512vnni; fi
+          gh release download b1h-engine-3 --pattern "pbrain-rapfi-linux-$isa" --pattern b1h-weights.tar.gz --pattern SHA256SUMS
+          sha256sum --check --ignore-missing SHA256SUMS
+          tar xzf b1h-weights.tar.gz
+          mv "pbrain-rapfi-linux-$isa" pbrain-rapfi && chmod +x pbrain-rapfi
+          echo "CPU:$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2) · 채점 엔진 $isa" | tee -a "$GITHUB_STEP_SUMMARY"
+          ls
+
+      - name: 대국
+        run: |
+          pnpm exec tsx scripts/arena/run.ts --plan "$PLAN" --part "$PART/$PARTS" --out work/arena \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: 채점
+        if: inputs.score_nodes != '0'
+        run: |
+          pnpm exec tsx scripts/arena/run.ts --plan "$PLAN" --part "$PART/$PARTS" --out work/arena \
+            --score work/score-engine/pbrain-rapfi --score-nodes "$SCORE_NODES" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: arena-${{ matrix.part }}
+          path: work/arena
+          retention-days: 30
