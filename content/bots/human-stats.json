@@ -1,0 +1,2058 @@
+{
+  "version": 1,
+  "source": {
+    "rif": {
+      "file": "renjunet_v10_20261205.rif",
+      "date": "2026-12-05",
+      "sha256": "980e55fadc749b98e33f2f93e6fb55bbd29edb9a4deb5ab442e2a34227e0373a"
+    },
+    "credit": "RenjuNet 공개 기보에서 계산한 파생 통계(사용 허락 2026-12-06)",
+    "created": "2026-12-11",
+    "whr": {
+      "tool": "wind23/whr_renju",
+      "w2": 19.3,
+      "players": 5584,
+      "games": 134721,
+      "officialAsOf": "2026-12-06",
+      "officialMatch": "1402/1402"
+    },
+    "engine": {
+      "sha256": "9d6c48a2b7871e25f3f3277e8c50ebe8a240f2d2a8eb9e61bd99e133bbf9a416",
+      "nodes": 3000000,
+      "nbest": 6,
+      "quickNodes": 10000,
+      "threads": 1,
+      "hashKb": 16384,
+      "cautionFactor": 3,
+      "vcThread": 0
+    }
+  },
+  "scoring": {
+    "gamesScored": 105855,
+    "positionsScored": 3044222,
+    "positionsUsed": 1139985,
+    "excluded": { "decided": 1307067, "forced": 305395, "sigma": 291775, "noValue": 0 },
+    "rules": {
+      "decidedLogit": 2.944,
+      "forcedSecondLoss": 2,
+      "maxSigma": 80,
+      "clampEv": 1000,
+      "minPly": 5,
+      "bookMin": 30
+    },
+    "lossUnit": "승률 로짓(ev / 200)",
+    "childOffset": 0.0444
+  },
+  "lossEdges": [0, 0.000001, 0.1, 0.25, 0.5, 0.8, 1.25, 2, 3, 5],
+  "bands": [
+    {
+      "from": null,
+      "to": 1500,
+      "rating": 1421,
+      "positions": 1025,
+      "players": 12,
+      "regan": {
+        "s": 1.7424,
+        "c": 0.3789,
+        "seLnS": 0.159,
+        "seLnC": 0.1821,
+        "n": 561,
+        "ll": -1.611
+      },
+      "check": {
+        "actual": { "best": 0.344, "meanLoss": 0.827, "lossOverTau": 0.446 },
+        "model": { "best": 0.347, "meanLoss": 0.814, "lossOverTau": 0.436 }
+      },
+      "outside": { "rate": 0.453, "meanLoss": 3.397 },
+      "meanLoss": 1.99,
+      "lossHist": [0.1893, 0.0351, 0.0361, 0.0576, 0.0878, 0.0985, 0.0956, 0.1034, 0.1883, 0.1083]
+    },
+    {
+      "from": 1500,
+      "to": 1600,
+      "rating": 1553,
+      "positions": 2167,
+      "players": 27,
+      "regan": {
+        "s": 1.0987,
+        "c": 0.4323,
+        "seLnS": 0.1735,
+        "seLnC": 0.1622,
+        "n": 1267,
+        "ll": -1.5566
+      },
+      "check": {
+        "actual": { "best": 0.38, "meanLoss": 0.708, "lossOverTau": 0.38 },
+        "model": { "best": 0.385, "meanLoss": 0.694, "lossOverTau": 0.396 }
+      },
+      "outside": { "rate": 0.415, "meanLoss": 3.287 },
+      "meanLoss": 1.779,
+      "lossHist": [0.2252, 0.0332, 0.048, 0.0771, 0.0798, 0.0854, 0.1006, 0.1048, 0.1514, 0.0946]
+    },
+    {
+      "from": 1600,
+      "to": 1700,
+      "rating": 1664,
+      "positions": 8276,
+      "players": 84,
+      "regan": {
+        "s": 1.2257,
+        "c": 0.4086,
+        "seLnS": 0.0821,
+        "seLnC": 0.0651,
+        "n": 5044,
+        "ll": -1.5908
+      },
+      "check": {
+        "actual": { "best": 0.368, "meanLoss": 0.718, "lossOverTau": 0.39 },
+        "model": { "best": 0.372, "meanLoss": 0.709, "lossOverTau": 0.402 }
+      },
+      "outside": { "rate": 0.391, "meanLoss": 3.077 },
+      "meanLoss": 1.639,
+      "lossHist": [0.2304, 0.0383, 0.0515, 0.0796, 0.0819, 0.0993, 0.0996, 0.1008, 0.1364, 0.0822]
+    },
+    {
+      "from": 1700,
+      "to": 1800,
+      "rating": 1759,
+      "positions": 17915,
+      "players": 169,
+      "regan": {
+        "s": 1.0424,
+        "c": 0.4533,
+        "seLnS": 0.0567,
+        "seLnC": 0.0388,
+        "n": 11044,
+        "ll": -1.5688
+      },
+      "check": {
+        "actual": { "best": 0.381, "meanLoss": 0.641, "lossOverTau": 0.365 },
+        "model": { "best": 0.384, "meanLoss": 0.635, "lossOverTau": 0.372 }
+      },
+      "outside": { "rate": 0.384, "meanLoss": 2.875 },
+      "meanLoss": 1.498,
+      "lossHist": [0.2452, 0.0408, 0.0565, 0.0843, 0.0852, 0.1, 0.102, 0.0899, 0.1264, 0.0696]
+    },
+    {
+      "from": 1800,
+      "to": 1900,
+      "rating": 1855,
+      "positions": 36805,
+      "players": 239,
+      "regan": {
+        "s": 0.8731,
+        "c": 0.4142,
+        "seLnS": 0.0458,
+        "seLnC": 0.0303,
+        "n": 23708,
+        "ll": -1.5679
+      },
+      "check": {
+        "actual": { "best": 0.388, "meanLoss": 0.612, "lossOverTau": 0.343 },
+        "model": { "best": 0.391, "meanLoss": 0.604, "lossOverTau": 0.352 }
+      },
+      "outside": { "rate": 0.356, "meanLoss": 2.625 },
+      "meanLoss": 1.329,
+      "lossHist": [0.2583, 0.0487, 0.0628, 0.0936, 0.0903, 0.0983, 0.1006, 0.0842, 0.1075, 0.0557]
+    },
+    {
+      "from": 1900,
+      "to": 2000,
+      "rating": 1954,
+      "positions": 58808,
+      "players": 305,
+      "regan": {
+        "s": 0.6821,
+        "c": 0.429,
+        "seLnS": 0.0344,
+        "seLnC": 0.0201,
+        "n": 39200,
+        "ll": -1.5499
+      },
+      "check": {
+        "actual": { "best": 0.406, "meanLoss": 0.522, "lossOverTau": 0.308 },
+        "model": { "best": 0.409, "meanLoss": 0.517, "lossOverTau": 0.315 }
+      },
+      "outside": { "rate": 0.333, "meanLoss": 2.316 },
+      "meanLoss": 1.12,
+      "lossHist": [0.2842, 0.0566, 0.0706, 0.1, 0.0935, 0.1015, 0.0945, 0.0736, 0.0849, 0.0406]
+    },
+    {
+      "from": 2000,
+      "to": 2100,
+      "rating": 2052,
+      "positions": 97935,
+      "players": 360,
+      "regan": {
+        "s": 0.5305,
+        "c": 0.4418,
+        "seLnS": 0.0275,
+        "seLnC": 0.0132,
+        "n": 68766,
+        "ll": -1.5237
+      },
+      "check": {
+        "actual": { "best": 0.427, "meanLoss": 0.438, "lossOverTau": 0.271 },
+        "model": { "best": 0.428, "meanLoss": 0.435, "lossOverTau": 0.274 }
+      },
+      "outside": { "rate": 0.298, "meanLoss": 2.028 },
+      "meanLoss": 0.912,
+      "lossHist": [0.3178, 0.0703, 0.0821, 0.1047, 0.0966, 0.0958, 0.0822, 0.0571, 0.0637, 0.0298]
+    },
+    {
+      "from": 2100,
+      "to": 2200,
+      "rating": 2152,
+      "positions": 137360,
+      "players": 412,
+      "regan": {
+        "s": 0.4397,
+        "c": 0.446,
+        "seLnS": 0.0233,
+        "seLnC": 0.0114,
+        "n": 100633,
+        "ll": -1.4972
+      },
+      "check": {
+        "actual": { "best": 0.44, "meanLoss": 0.393, "lossOverTau": 0.244 },
+        "model": { "best": 0.442, "meanLoss": 0.389, "lossOverTau": 0.249 }
+      },
+      "outside": { "rate": 0.267, "meanLoss": 1.886 },
+      "meanLoss": 0.792,
+      "lossHist": [0.336, 0.0805, 0.0878, 0.1117, 0.0948, 0.0904, 0.0749, 0.0478, 0.0523, 0.0236]
+    },
+    {
+      "from": 2200,
+      "to": 2300,
+      "rating": 2250,
+      "positions": 150396,
+      "players": 359,
+      "regan": {
+        "s": 0.3939,
+        "c": 0.4639,
+        "seLnS": 0.0265,
+        "seLnC": 0.0114,
+        "n": 112943,
+        "ll": -1.4762
+      },
+      "check": {
+        "actual": { "best": 0.449, "meanLoss": 0.352, "lossOverTau": 0.224 },
+        "model": { "best": 0.451, "meanLoss": 0.349, "lossOverTau": 0.228 }
+      },
+      "outside": { "rate": 0.249, "meanLoss": 1.731 },
+      "meanLoss": 0.695,
+      "lossHist": [0.3515, 0.0893, 0.0941, 0.115, 0.0954, 0.086, 0.0661, 0.0395, 0.0447, 0.0184]
+    },
+    {
+      "from": 2300,
+      "to": 2400,
+      "rating": 2352,
+      "positions": 171250,
+      "players": 317,
+      "regan": {
+        "s": 0.3614,
+        "c": 0.4736,
+        "seLnS": 0.0255,
+        "seLnC": 0.011,
+        "n": 131685,
+        "ll": -1.4589
+      },
+      "check": {
+        "actual": { "best": 0.46, "meanLoss": 0.324, "lossOverTau": 0.209 },
+        "model": { "best": 0.461, "meanLoss": 0.322, "lossOverTau": 0.213 }
+      },
+      "outside": { "rate": 0.231, "meanLoss": 1.589 },
+      "meanLoss": 0.616,
+      "lossHist": [0.3685, 0.0944, 0.0975, 0.1174, 0.0934, 0.0823, 0.0607, 0.034, 0.0373, 0.0145]
+    },
+    {
+      "from": 2400,
+      "to": 2500,
+      "rating": 2446,
+      "positions": 157550,
+      "players": 268,
+      "regan": {
+        "s": 0.3125,
+        "c": 0.4811,
+        "seLnS": 0.0207,
+        "seLnC": 0.0098,
+        "n": 123525,
+        "ll": -1.426
+      },
+      "check": {
+        "actual": { "best": 0.477, "meanLoss": 0.289, "lossOverTau": 0.187 },
+        "model": { "best": 0.478, "meanLoss": 0.287, "lossOverTau": 0.192 }
+      },
+      "outside": { "rate": 0.216, "meanLoss": 1.477 },
+      "meanLoss": 0.546,
+      "lossHist": [0.3894, 0.1028, 0.1001, 0.1176, 0.089, 0.0744, 0.054, 0.029, 0.032, 0.0117]
+    },
+    {
+      "from": 2500,
+      "to": 2600,
+      "rating": 2550,
+      "positions": 136653,
+      "players": 175,
+      "regan": {
+        "s": 0.2735,
+        "c": 0.4872,
+        "seLnS": 0.0264,
+        "seLnC": 0.0116,
+        "n": 109912,
+        "ll": -1.3897
+      },
+      "check": {
+        "actual": { "best": 0.496, "meanLoss": 0.261, "lossOverTau": 0.171 },
+        "model": { "best": 0.497, "meanLoss": 0.259, "lossOverTau": 0.175 }
+      },
+      "outside": { "rate": 0.196, "meanLoss": 1.366 },
+      "meanLoss": 0.478,
+      "lossHist": [0.4149, 0.1065, 0.1039, 0.1148, 0.0853, 0.0693, 0.0459, 0.0234, 0.0259, 0.0101]
+    },
+    {
+      "from": 2600,
+      "to": 2700,
+      "rating": 2646,
+      "positions": 92694,
+      "players": 109,
+      "regan": {
+        "s": 0.2502,
+        "c": 0.4943,
+        "seLnS": 0.0266,
+        "seLnC": 0.0099,
+        "n": 76104,
+        "ll": -1.3584
+      },
+      "check": {
+        "actual": { "best": 0.508, "meanLoss": 0.241, "lossOverTau": 0.158 },
+        "model": { "best": 0.51, "meanLoss": 0.239, "lossOverTau": 0.161 }
+      },
+      "outside": { "rate": 0.179, "meanLoss": 1.252 },
+      "meanLoss": 0.422,
+      "lossHist": [0.4328, 0.1137, 0.1064, 0.1135, 0.0812, 0.0629, 0.0407, 0.0188, 0.0217, 0.0083]
+    },
+    {
+      "from": 2700,
+      "to": 2800,
+      "rating": 2740,
+      "positions": 48843,
+      "players": 48,
+      "regan": {
+        "s": 0.2045,
+        "c": 0.4868,
+        "seLnS": 0.0609,
+        "seLnC": 0.0228,
+        "n": 40853,
+        "ll": -1.3261
+      },
+      "check": {
+        "actual": { "best": 0.526, "meanLoss": 0.207, "lossOverTau": 0.134 },
+        "model": { "best": 0.527, "meanLoss": 0.205, "lossOverTau": 0.137 }
+      },
+      "outside": { "rate": 0.164, "meanLoss": 1.114 },
+      "meanLoss": 0.355,
+      "lossHist": [0.4563, 0.1246, 0.1089, 0.1103, 0.0756, 0.054, 0.0335, 0.0132, 0.0167, 0.0069]
+    },
+    {
+      "from": 2800,
+      "to": null,
+      "rating": 2847,
+      "positions": 22308,
+      "players": 21,
+      "regan": {
+        "s": 0.2037,
+        "c": 0.525,
+        "seLnS": 0.065,
+        "seLnC": 0.0234,
+        "n": 18995,
+        "ll": -1.2826
+      },
+      "check": {
+        "actual": { "best": 0.54, "meanLoss": 0.184, "lossOverTau": 0.12 },
+        "model": { "best": 0.541, "meanLoss": 0.182, "lossOverTau": 0.123 }
+      },
+      "outside": { "rate": 0.149, "meanLoss": 0.912 },
+      "meanLoss": 0.292,
+      "lossHist": [0.4786, 0.1275, 0.1142, 0.111, 0.0687, 0.0472, 0.027, 0.0099, 0.012, 0.0039]
+    }
+  ],
+  "reganCurve": {
+    "form": "ln y = k0 + k1·x + k2·x², x = (레이팅 − 2200) / 400",
+    "s": { "coef": [-0.835, -0.6214, 0.098], "rmse": 0.109 },
+    "c": { "coef": [-0.7868, 0.0727, 0.0026], "rmse": 0.032 }
+  },
+  "phases": [
+    {
+      "name": "opening",
+      "from": 5,
+      "to": 15,
+      "bands": [
+        {
+          "from": null,
+          "to": 1800,
+          "s": 1.4339,
+          "c": 0.6049,
+          "seLnS": 0.0408,
+          "seLnC": 0.0467,
+          "n": 9000,
+          "ll": -1.5699
+        },
+        {
+          "from": 1800,
+          "to": 2100,
+          "s": 1.0719,
+          "c": 0.6099,
+          "seLnS": 0.0219,
+          "seLnC": 0.0171,
+          "n": 44167,
+          "ll": -1.5401
+        },
+        {
+          "from": 2100,
+          "to": 2400,
+          "s": 0.7549,
+          "c": 0.6684,
+          "seLnS": 0.0166,
+          "seLnC": 0.0113,
+          "n": 81523,
+          "ll": -1.4473
+        },
+        {
+          "from": 2400,
+          "to": null,
+          "s": 0.4769,
+          "c": 0.6917,
+          "seLnS": 0.0216,
+          "seLnC": 0.012,
+          "n": 80871,
+          "ll": -1.2608
+        }
+      ]
+    },
+    {
+      "name": "middle",
+      "from": 15,
+      "to": 30,
+      "bands": [
+        {
+          "from": null,
+          "to": 1800,
+          "s": 0.8432,
+          "c": 0.3503,
+          "seLnS": 0.0825,
+          "seLnC": 0.0572,
+          "n": 6019,
+          "ll": -1.5543
+        },
+        {
+          "from": 1800,
+          "to": 2100,
+          "s": 0.5743,
+          "c": 0.4414,
+          "seLnS": 0.0259,
+          "seLnC": 0.0174,
+          "n": 49886,
+          "ll": -1.5033
+        },
+        {
+          "from": 2100,
+          "to": 2400,
+          "s": 0.431,
+          "c": 0.5071,
+          "seLnS": 0.0167,
+          "seLnC": 0.0098,
+          "n": 137139,
+          "ll": -1.4369
+        },
+        {
+          "from": 2400,
+          "to": null,
+          "s": 0.3189,
+          "c": 0.5464,
+          "seLnS": 0.0198,
+          "seLnC": 0.0093,
+          "n": 143622,
+          "ll": -1.3356
+        }
+      ]
+    },
+    {
+      "name": "late",
+      "from": 30,
+      "to": 225,
+      "bands": [
+        {
+          "from": null,
+          "to": 1800,
+          "s": 0.6065,
+          "c": 0.2758,
+          "seLnS": 0.159,
+          "seLnC": 0.101,
+          "n": 2897,
+          "ll": -1.6179
+        },
+        {
+          "from": 1800,
+          "to": 2100,
+          "s": 0.2591,
+          "c": 0.2904,
+          "seLnS": 0.0509,
+          "seLnC": 0.0246,
+          "n": 37621,
+          "ll": -1.5732
+        },
+        {
+          "from": 2100,
+          "to": 2400,
+          "s": 0.1847,
+          "c": 0.3401,
+          "seLnS": 0.0261,
+          "seLnC": 0.0128,
+          "n": 126599,
+          "ll": -1.5208
+        },
+        {
+          "from": 2400,
+          "to": null,
+          "s": 0.1305,
+          "c": 0.3482,
+          "seLnS": 0.0289,
+          "seLnC": 0.0118,
+          "n": 144896,
+          "ll": -1.4868
+        }
+      ]
+    }
+  ],
+  "heldOut": {
+    "folds": 5,
+    "n": 864240,
+    "llPerMove": {
+      "uniform": -1.7414,
+      "global": -1.4566,
+      "band": -1.4479,
+      "coarseBandPhase": -1.4431
+    }
+  },
+  "validation": {
+    "method": "선수 5묶음 교차 검증. 떼어 둔 선수의 50판 · 200판 묶음마다 손실 분포(또는 s · c 우도)를 나머지 선수로 만든 레이팅대별 값에 맞춰 레이팅을 추정하고 WHR 평균과 견줌",
+    "blocks": [
+      {
+        "games": 50,
+        "n": 2174,
+        "players": 610,
+        "positionsPerBlock": 420,
+        "lossDistribution": { "bias": -21, "rmse": 155, "correlation": 0.863 },
+        "regan": { "bias": -21, "rmse": 172, "correlation": 0.838 },
+        "byRating": [
+          {
+            "from": null,
+            "to": 1800,
+            "n": 71,
+            "lossDistribution": { "bias": -68, "rmse": 183, "correlation": 0.409 }
+          },
+          {
+            "from": 1800,
+            "to": 2100,
+            "n": 421,
+            "lossDistribution": { "bias": -27, "rmse": 146, "correlation": 0.629 }
+          },
+          {
+            "from": 2100,
+            "to": 2400,
+            "n": 880,
+            "lossDistribution": { "bias": -11, "rmse": 167, "correlation": 0.402 }
+          },
+          {
+            "from": 2400,
+            "to": null,
+            "n": 802,
+            "lossDistribution": { "bias": -25, "rmse": 141, "correlation": 0.63 }
+          }
+        ]
+      },
+      {
+        "games": 200,
+        "n": 316,
+        "players": 196,
+        "positionsPerBlock": 1709,
+        "lossDistribution": { "bias": -30, "rmse": 133, "correlation": 0.86 },
+        "regan": { "bias": -33, "rmse": 127, "correlation": 0.868 },
+        "byRating": [
+          { "from": null, "to": 1800, "n": 0 },
+          {
+            "from": 1800,
+            "to": 2100,
+            "n": 44,
+            "lossDistribution": { "bias": -53, "rmse": 110, "correlation": 0.701 }
+          },
+          {
+            "from": 2100,
+            "to": 2400,
+            "n": 142,
+            "lossDistribution": { "bias": -17, "rmse": 152, "correlation": 0.547 }
+          },
+          {
+            "from": 2400,
+            "to": null,
+            "n": 130,
+            "lossDistribution": { "bias": -36, "rmse": 117, "correlation": 0.662 }
+          }
+        ]
+      }
+    ]
+  },
+  "threats": {
+    "definition": {
+      "tau": 0.5,
+      "miss": "위협을 모양으로 풀지 않았고, 자기 4 · 5 도 아니며, 손실 δ ≥ tau. 4 는 막지도 5 를 만들지도 않은 수",
+      "counter": "풀지 않았지만 자기 4 · 5 이거나 δ < tau",
+      "excluded": "이미 진 국면(승률 5% 이하) · 열린 4 를 맞음 · 4 를 막을 자리가 금수 · 상대의 마지막 수가 내 3 · 4 를 막은 돌",
+      "hidden": "상대의 마지막 수에 모양 위협이 없고 결판 전인데, 기준 엔진의 여섯 후보 안에 지는 수(−M)가 있는 국면. 지는 수를 두면 놓침. 길이는 가장 짧은 지는 수순에서 공격하는 쪽의 수(short 1~4 · medium 5~8 · long 9 이상)"
+    },
+    "byClass": {
+      "four": [
+        {
+          "from": null,
+          "to": 1500,
+          "n": 157,
+          "missRate": 0.02548,
+          "se": 0.01258,
+          "counterRate": 0
+        },
+        {
+          "from": 1500,
+          "to": 1600,
+          "n": 375,
+          "missRate": 0.02933,
+          "se": 0.00871,
+          "counterRate": 0
+        },
+        {
+          "from": 1600,
+          "to": 1700,
+          "n": 1362,
+          "missRate": 0.02129,
+          "se": 0.00391,
+          "counterRate": 0
+        },
+        {
+          "from": 1700,
+          "to": 1800,
+          "n": 2897,
+          "missRate": 0.01243,
+          "se": 0.00206,
+          "counterRate": 0
+        },
+        {
+          "from": 1800,
+          "to": 1900,
+          "n": 5409,
+          "missRate": 0.00776,
+          "se": 0.00119,
+          "counterRate": 0
+        },
+        {
+          "from": 1900,
+          "to": 2000,
+          "n": 7582,
+          "missRate": 0.00567,
+          "se": 0.00086,
+          "counterRate": 0
+        },
+        {
+          "from": 2000,
+          "to": 2100,
+          "n": 11516,
+          "missRate": 0.00269,
+          "se": 0.00048,
+          "counterRate": 0
+        },
+        {
+          "from": 2100,
+          "to": 2200,
+          "n": 15218,
+          "missRate": 0.00158,
+          "se": 0.00032,
+          "counterRate": 0
+        },
+        {
+          "from": 2200,
+          "to": 2300,
+          "n": 15935,
+          "missRate": 0.00113,
+          "se": 0.00027,
+          "counterRate": 0
+        },
+        {
+          "from": 2300,
+          "to": 2400,
+          "n": 17093,
+          "missRate": 0.00094,
+          "se": 0.00023,
+          "counterRate": 0
+        },
+        {
+          "from": 2400,
+          "to": 2500,
+          "n": 15688,
+          "missRate": 0.00115,
+          "se": 0.00027,
+          "counterRate": 0
+        },
+        {
+          "from": 2500,
+          "to": 2600,
+          "n": 13472,
+          "missRate": 0.00089,
+          "se": 0.00026,
+          "counterRate": 0
+        },
+        {
+          "from": 2600,
+          "to": 2700,
+          "n": 9299,
+          "missRate": 0.0014,
+          "se": 0.00039,
+          "counterRate": 0
+        },
+        { "from": 2700, "to": 2800, "n": 4683, "missRate": 0, "se": 0, "counterRate": 0 },
+        {
+          "from": 2800,
+          "to": null,
+          "n": 2236,
+          "missRate": 0.00045,
+          "se": 0.00045,
+          "counterRate": 0
+        }
+      ],
+      "openThree": [
+        {
+          "from": null,
+          "to": 1500,
+          "n": 316,
+          "missRate": 0.07911,
+          "se": 0.01518,
+          "counterRate": 0.0854
+        },
+        {
+          "from": 1500,
+          "to": 1600,
+          "n": 584,
+          "missRate": 0.03596,
+          "se": 0.0077,
+          "counterRate": 0.1062
+        },
+        {
+          "from": 1600,
+          "to": 1700,
+          "n": 1909,
+          "missRate": 0.02829,
+          "se": 0.00379,
+          "counterRate": 0.1168
+        },
+        {
+          "from": 1700,
+          "to": 1800,
+          "n": 3607,
+          "missRate": 0.01663,
+          "se": 0.00213,
+          "counterRate": 0.1206
+        },
+        {
+          "from": 1800,
+          "to": 1900,
+          "n": 6325,
+          "missRate": 0.00506,
+          "se": 0.00089,
+          "counterRate": 0.1032
+        },
+        {
+          "from": 1900,
+          "to": 2000,
+          "n": 8105,
+          "missRate": 0.00284,
+          "se": 0.00059,
+          "counterRate": 0.0988
+        },
+        {
+          "from": 2000,
+          "to": 2100,
+          "n": 11458,
+          "missRate": 0.0014,
+          "se": 0.00035,
+          "counterRate": 0.0956
+        },
+        {
+          "from": 2100,
+          "to": 2200,
+          "n": 15120,
+          "missRate": 0.00119,
+          "se": 0.00028,
+          "counterRate": 0.0993
+        },
+        {
+          "from": 2200,
+          "to": 2300,
+          "n": 15720,
+          "missRate": 0.00089,
+          "se": 0.00024,
+          "counterRate": 0.0968
+        },
+        {
+          "from": 2300,
+          "to": 2400,
+          "n": 17122,
+          "missRate": 0.00076,
+          "se": 0.00021,
+          "counterRate": 0.0945
+        },
+        {
+          "from": 2400,
+          "to": 2500,
+          "n": 15694,
+          "missRate": 0.00057,
+          "se": 0.00019,
+          "counterRate": 0.0947
+        },
+        {
+          "from": 2500,
+          "to": 2600,
+          "n": 13978,
+          "missRate": 0.00057,
+          "se": 0.0002,
+          "counterRate": 0.0865
+        },
+        {
+          "from": 2600,
+          "to": 2700,
+          "n": 9632,
+          "missRate": 0.00042,
+          "se": 0.00021,
+          "counterRate": 0.0819
+        },
+        { "from": 2700, "to": 2800, "n": 4872, "missRate": 0, "se": 0, "counterRate": 0.0839 },
+        { "from": 2800, "to": null, "n": 2319, "missRate": 0, "se": 0, "counterRate": 0.0716 }
+      ],
+      "splitThree": [
+        {
+          "from": null,
+          "to": 1500,
+          "n": 80,
+          "missRate": 0.0875,
+          "se": 0.03159,
+          "counterRate": 0.1
+        },
+        {
+          "from": 1500,
+          "to": 1600,
+          "n": 197,
+          "missRate": 0.07107,
+          "se": 0.01831,
+          "counterRate": 0.1218
+        },
+        {
+          "from": 1600,
+          "to": 1700,
+          "n": 676,
+          "missRate": 0.03846,
+          "se": 0.0074,
+          "counterRate": 0.1006
+        },
+        {
+          "from": 1700,
+          "to": 1800,
+          "n": 1344,
+          "missRate": 0.03199,
+          "se": 0.0048,
+          "counterRate": 0.1354
+        },
+        {
+          "from": 1800,
+          "to": 1900,
+          "n": 2480,
+          "missRate": 0.0129,
+          "se": 0.00227,
+          "counterRate": 0.1129
+        },
+        {
+          "from": 1900,
+          "to": 2000,
+          "n": 3420,
+          "missRate": 0.00585,
+          "se": 0.0013,
+          "counterRate": 0.1094
+        },
+        {
+          "from": 2000,
+          "to": 2100,
+          "n": 5377,
+          "missRate": 0.00428,
+          "se": 0.00089,
+          "counterRate": 0.0988
+        },
+        {
+          "from": 2100,
+          "to": 2200,
+          "n": 7210,
+          "missRate": 0.0018,
+          "se": 0.0005,
+          "counterRate": 0.0994
+        },
+        {
+          "from": 2200,
+          "to": 2300,
+          "n": 7497,
+          "missRate": 0.00173,
+          "se": 0.00048,
+          "counterRate": 0.0947
+        },
+        {
+          "from": 2300,
+          "to": 2400,
+          "n": 8722,
+          "missRate": 0.00115,
+          "se": 0.00036,
+          "counterRate": 0.0976
+        },
+        {
+          "from": 2400,
+          "to": 2500,
+          "n": 7900,
+          "missRate": 0.00114,
+          "se": 0.00038,
+          "counterRate": 0.0942
+        },
+        {
+          "from": 2500,
+          "to": 2600,
+          "n": 7181,
+          "missRate": 0.00167,
+          "se": 0.00048,
+          "counterRate": 0.0791
+        },
+        {
+          "from": 2600,
+          "to": 2700,
+          "n": 4810,
+          "missRate": 0.00187,
+          "se": 0.00062,
+          "counterRate": 0.079
+        },
+        {
+          "from": 2700,
+          "to": 2800,
+          "n": 2533,
+          "missRate": 0.00039,
+          "se": 0.00039,
+          "counterRate": 0.0821
+        },
+        { "from": 2800, "to": null, "n": 1197, "missRate": 0, "se": 0, "counterRate": 0.0635 }
+      ]
+    },
+    "factors": {
+      "four": {
+        "diagonal": { "ratio": 1.82, "ci95": [1.44, 2.29], "misses": 298 },
+        "multi": { "ratio": 1.19, "ci95": [0.44, 3.17], "misses": 298 },
+        "near": { "ratio": 1.42, "ci95": [1.13, 1.79], "misses": 298 }
+      },
+      "openThree": {
+        "diagonal": { "ratio": 2.02, "ci95": [1.56, 2.62], "misses": 297 },
+        "multi": { "ratio": 1.36, "ci95": [0.44, 4.18], "misses": 297 },
+        "near": { "ratio": 0.95, "ci95": [0.72, 1.24], "misses": 297 }
+      },
+      "splitThree": {
+        "diagonal": { "ratio": 2.5, "ci95": [1.92, 3.26], "misses": 232 },
+        "multi": { "ratio": 0, "ci95": [0, null], "misses": 232 },
+        "near": { "ratio": 0.97, "ci95": [0.74, 1.27], "misses": 232 }
+      }
+    },
+    "hidden": {
+      "short": [
+        { "from": null, "to": 1500, "n": 8, "missRate": 0.375 },
+        { "from": 1500, "to": 1600, "n": 29, "missRate": 0.3448 },
+        { "from": 1600, "to": 1700, "n": 93, "missRate": 0.4839 },
+        { "from": 1700, "to": 1800, "n": 228, "missRate": 0.3728 },
+        { "from": 1800, "to": 1900, "n": 360, "missRate": 0.3778 },
+        { "from": 1900, "to": 2000, "n": 586, "missRate": 0.2355 },
+        { "from": 2000, "to": 2100, "n": 1024, "missRate": 0.1582 },
+        { "from": 2100, "to": 2200, "n": 1455, "missRate": 0.1148 },
+        { "from": 2200, "to": 2300, "n": 1667, "missRate": 0.0774 },
+        { "from": 2300, "to": 2400, "n": 1928, "missRate": 0.0742 },
+        { "from": 2400, "to": 2500, "n": 1681, "missRate": 0.0654 },
+        { "from": 2500, "to": 2600, "n": 1435, "missRate": 0.046 },
+        { "from": 2600, "to": 2700, "n": 1046, "missRate": 0.0335 },
+        { "from": 2700, "to": 2800, "n": 522, "missRate": 0.046 },
+        { "from": 2800, "to": null, "n": 211, "missRate": 0.0095 }
+      ],
+      "medium": [
+        { "from": null, "to": 1500, "n": 60, "missRate": 0.6 },
+        { "from": 1500, "to": 1600, "n": 119, "missRate": 0.5714 },
+        { "from": 1600, "to": 1700, "n": 421, "missRate": 0.5606 },
+        { "from": 1700, "to": 1800, "n": 857, "missRate": 0.5263 },
+        { "from": 1800, "to": 1900, "n": 1525, "missRate": 0.4387 },
+        { "from": 1900, "to": 2000, "n": 2162, "missRate": 0.3719 },
+        { "from": 2000, "to": 2100, "n": 3424, "missRate": 0.2848 },
+        { "from": 2100, "to": 2200, "n": 4888, "missRate": 0.2234 },
+        { "from": 2200, "to": 2300, "n": 5073, "missRate": 0.1817 },
+        { "from": 2300, "to": 2400, "n": 5635, "missRate": 0.1528 },
+        { "from": 2400, "to": 2500, "n": 5066, "missRate": 0.1182 },
+        { "from": 2500, "to": 2600, "n": 4217, "missRate": 0.0965 },
+        { "from": 2600, "to": 2700, "n": 2974, "missRate": 0.0703 },
+        { "from": 2700, "to": 2800, "n": 1515, "missRate": 0.0614 },
+        { "from": 2800, "to": null, "n": 655, "missRate": 0.0458 }
+      ],
+      "long": [
+        { "from": null, "to": 1500, "n": 189, "missRate": 0.6508 },
+        { "from": 1500, "to": 1600, "n": 394, "missRate": 0.5914 },
+        { "from": 1600, "to": 1700, "n": 1397, "missRate": 0.5347 },
+        { "from": 1700, "to": 1800, "n": 2730, "missRate": 0.5114 },
+        { "from": 1800, "to": 1900, "n": 5339, "missRate": 0.4662 },
+        { "from": 1900, "to": 2000, "n": 7026, "missRate": 0.412 },
+        { "from": 2000, "to": 2100, "n": 10705, "missRate": 0.3354 },
+        { "from": 2100, "to": 2200, "n": 13925, "missRate": 0.277 },
+        { "from": 2200, "to": 2300, "n": 14148, "missRate": 0.237 },
+        { "from": 2300, "to": 2400, "n": 15600, "missRate": 0.1992 },
+        { "from": 2400, "to": 2500, "n": 13702, "missRate": 0.1678 },
+        { "from": 2500, "to": 2600, "n": 11441, "missRate": 0.1384 },
+        { "from": 2600, "to": 2700, "n": 7995, "missRate": 0.1162 },
+        { "from": 2700, "to": 2800, "n": 3812, "missRate": 0.0808 },
+        { "from": 2800, "to": null, "n": 1822, "missRate": 0.0576 }
+      ]
+    }
+  },
+  "timeControl": {
+    "unit": "대회마다 (흑 + 백 시간) / 수의 중앙값(분)",
+    "tournaments": 1512,
+    "cutsMinPerMove": [1.52, 2.49],
+    "vsSlowRating": [
+      { "grade": "fast", "shift": -25, "ci95": [-39, -5] },
+      { "grade": "normal", "shift": -4, "ci95": [-14, 11] }
+    ],
+    "openThreeMiss": [
+      { "grade": "fast", "n": 28819, "missRate": 0.00264 },
+      { "grade": "normal", "n": 30618, "missRate": 0.00314 },
+      { "grade": "slow", "n": 31767, "missRate": 0.00214 }
+    ],
+    "regan": [
+      {
+        "grade": "fast",
+        "bands": [
+          {
+            "from": null,
+            "to": 1800,
+            "s": 1.1202,
+            "c": 0.4364,
+            "seLnS": 0.0967,
+            "seLnC": 0.0818,
+            "n": 3702,
+            "ll": -1.5689
+          },
+          {
+            "from": 1800,
+            "to": 2100,
+            "s": 0.6716,
+            "c": 0.428,
+            "seLnS": 0.042,
+            "seLnC": 0.0236,
+            "n": 31376,
+            "ll": -1.5415
+          },
+          {
+            "from": 2100,
+            "to": 2400,
+            "s": 0.4543,
+            "c": 0.4649,
+            "seLnS": 0.0283,
+            "seLnC": 0.0149,
+            "n": 65695,
+            "ll": -1.4875
+          },
+          {
+            "from": 2400,
+            "to": null,
+            "s": 0.2488,
+            "c": 0.4817,
+            "seLnS": 0.0341,
+            "seLnC": 0.0133,
+            "n": 84268,
+            "ll": -1.3655
+          }
+        ]
+      },
+      {
+        "grade": "normal",
+        "bands": [
+          {
+            "from": null,
+            "to": 1800,
+            "s": 1.1529,
+            "c": 0.4233,
+            "seLnS": 0.074,
+            "seLnC": 0.0616,
+            "n": 5967,
+            "ll": -1.585
+          },
+          {
+            "from": 1800,
+            "to": 2100,
+            "s": 0.6523,
+            "c": 0.4243,
+            "seLnS": 0.0421,
+            "seLnC": 0.0228,
+            "n": 29080,
+            "ll": -1.5462
+          },
+          {
+            "from": 2100,
+            "to": 2400,
+            "s": 0.4205,
+            "c": 0.4576,
+            "seLnS": 0.0242,
+            "seLnC": 0.0148,
+            "n": 66880,
+            "ll": -1.4843
+          },
+          {
+            "from": 2400,
+            "to": null,
+            "s": 0.2758,
+            "c": 0.4903,
+            "seLnS": 0.0268,
+            "seLnC": 0.0123,
+            "n": 97367,
+            "ll": -1.3791
+          }
+        ]
+      },
+      {
+        "grade": "slow",
+        "bands": [
+          {
+            "from": null,
+            "to": 1800,
+            "s": 1.0129,
+            "c": 0.4597,
+            "seLnS": 0.0744,
+            "seLnC": 0.0614,
+            "n": 5167,
+            "ll": -1.5591
+          },
+          {
+            "from": 1800,
+            "to": 2100,
+            "s": 0.6881,
+            "c": 0.4419,
+            "seLnS": 0.0335,
+            "seLnC": 0.0211,
+            "n": 34907,
+            "ll": -1.5472
+          },
+          {
+            "from": 2100,
+            "to": 2400,
+            "s": 0.4219,
+            "c": 0.4623,
+            "seLnS": 0.0273,
+            "seLnC": 0.0139,
+            "n": 76646,
+            "ll": -1.4867
+          },
+          {
+            "from": 2400,
+            "to": null,
+            "s": 0.2891,
+            "c": 0.4904,
+            "seLnS": 0.0271,
+            "seLnC": 0.0117,
+            "n": 91086,
+            "ll": -1.3954
+          }
+        ]
+      }
+    ]
+  },
+  "blackAdvantage": [
+    {
+      "rule": "Classic",
+      "all": { "games": 31326, "blackScore": 0.504, "draws": 0.112, "advantage": 3, "se": 2 },
+      "bands": [
+        {
+          "from": null,
+          "to": 1800,
+          "games": 602,
+          "blackScore": 0.564,
+          "draws": 0.035,
+          "advantage": 29,
+          "se": 17
+        },
+        {
+          "from": 1800,
+          "to": 2000,
+          "games": 3217,
+          "blackScore": 0.524,
+          "draws": 0.054,
+          "advantage": -6,
+          "se": 7
+        },
+        {
+          "from": 2000,
+          "to": 2200,
+          "games": 9394,
+          "blackScore": 0.505,
+          "draws": 0.095,
+          "advantage": -8,
+          "se": 4
+        },
+        {
+          "from": 2200,
+          "to": 2400,
+          "games": 11379,
+          "blackScore": 0.498,
+          "draws": 0.118,
+          "advantage": 9,
+          "se": 4
+        },
+        {
+          "from": 2400,
+          "to": 2600,
+          "games": 5819,
+          "blackScore": 0.499,
+          "draws": 0.154,
+          "advantage": 10,
+          "se": 5
+        },
+        {
+          "from": 2600,
+          "to": null,
+          "games": 915,
+          "blackScore": 0.485,
+          "draws": 0.183,
+          "advantage": 8,
+          "se": 13
+        }
+      ]
+    },
+    {
+      "rule": "Taraguchi-10",
+      "all": { "games": 25478, "blackScore": 0.533, "draws": 0.056, "advantage": 4, "se": 3 },
+      "bands": [
+        {
+          "from": null,
+          "to": 1800,
+          "games": 5669,
+          "blackScore": 0.571,
+          "draws": 0.014,
+          "advantage": 24,
+          "se": 5
+        },
+        {
+          "from": 1800,
+          "to": 2000,
+          "games": 6564,
+          "blackScore": 0.558,
+          "draws": 0.031,
+          "advantage": 9,
+          "se": 5
+        },
+        {
+          "from": 2000,
+          "to": 2200,
+          "games": 5713,
+          "blackScore": 0.522,
+          "draws": 0.049,
+          "advantage": -4,
+          "se": 6
+        },
+        {
+          "from": 2200,
+          "to": 2400,
+          "games": 3970,
+          "blackScore": 0.49,
+          "draws": 0.078,
+          "advantage": -21,
+          "se": 7
+        },
+        {
+          "from": 2400,
+          "to": 2600,
+          "games": 2644,
+          "blackScore": 0.486,
+          "draws": 0.139,
+          "advantage": -7,
+          "se": 8
+        },
+        {
+          "from": 2600,
+          "to": null,
+          "games": 918,
+          "blackScore": 0.517,
+          "draws": 0.214,
+          "advantage": 21,
+          "se": 13
+        }
+      ]
+    },
+    {
+      "rule": "Yamaguchi",
+      "all": { "games": 20675, "blackScore": 0.532, "draws": 0.076, "advantage": 5, "se": 3 },
+      "bands": [
+        {
+          "from": null,
+          "to": 1800,
+          "games": 1055,
+          "blackScore": 0.538,
+          "draws": 0.02,
+          "advantage": 16,
+          "se": 12
+        },
+        {
+          "from": 1800,
+          "to": 2000,
+          "games": 3260,
+          "blackScore": 0.563,
+          "draws": 0.027,
+          "advantage": 18,
+          "se": 7
+        },
+        {
+          "from": 2000,
+          "to": 2200,
+          "games": 5305,
+          "blackScore": 0.544,
+          "draws": 0.044,
+          "advantage": 2,
+          "se": 6
+        },
+        {
+          "from": 2200,
+          "to": 2400,
+          "games": 5231,
+          "blackScore": 0.527,
+          "draws": 0.068,
+          "advantage": 6,
+          "se": 6
+        },
+        {
+          "from": 2400,
+          "to": 2600,
+          "games": 3963,
+          "blackScore": 0.514,
+          "draws": 0.119,
+          "advantage": -1,
+          "se": 7
+        },
+        {
+          "from": 2600,
+          "to": null,
+          "games": 1861,
+          "blackScore": 0.494,
+          "draws": 0.217,
+          "advantage": 0,
+          "se": 9
+        }
+      ]
+    },
+    {
+      "rule": "Soosyrv-8",
+      "all": { "games": 14424, "blackScore": 0.509, "draws": 0.09, "advantage": -1, "se": 3 },
+      "bands": [
+        {
+          "from": null,
+          "to": 1800,
+          "games": 425,
+          "blackScore": 0.514,
+          "draws": 0.007,
+          "advantage": 12,
+          "se": 20
+        },
+        {
+          "from": 1800,
+          "to": 2000,
+          "games": 1446,
+          "blackScore": 0.512,
+          "draws": 0.022,
+          "advantage": -4,
+          "se": 11
+        },
+        {
+          "from": 2000,
+          "to": 2200,
+          "games": 3158,
+          "blackScore": 0.526,
+          "draws": 0.046,
+          "advantage": -1,
+          "se": 8
+        },
+        {
+          "from": 2200,
+          "to": 2400,
+          "games": 4153,
+          "blackScore": 0.505,
+          "draws": 0.07,
+          "advantage": -10,
+          "se": 7
+        },
+        {
+          "from": 2400,
+          "to": 2600,
+          "games": 3624,
+          "blackScore": 0.504,
+          "draws": 0.137,
+          "advantage": 5,
+          "se": 7
+        },
+        {
+          "from": 2600,
+          "to": null,
+          "games": 1618,
+          "blackScore": 0.496,
+          "draws": 0.208,
+          "advantage": 8,
+          "se": 10
+        }
+      ]
+    },
+    {
+      "rule": "Taraguchi",
+      "all": { "games": 6404, "blackScore": 0.536, "draws": 0.048, "advantage": 8, "se": 5 },
+      "bands": [
+        {
+          "from": null,
+          "to": 1800,
+          "games": 732,
+          "blackScore": 0.555,
+          "draws": 0.015,
+          "advantage": 24,
+          "se": 15
+        },
+        {
+          "from": 1800,
+          "to": 2000,
+          "games": 1744,
+          "blackScore": 0.59,
+          "draws": 0.022,
+          "advantage": 30,
+          "se": 10
+        },
+        {
+          "from": 2000,
+          "to": 2200,
+          "games": 1611,
+          "blackScore": 0.554,
+          "draws": 0.045,
+          "advantage": 6,
+          "se": 11
+        },
+        {
+          "from": 2200,
+          "to": 2400,
+          "games": 1155,
+          "blackScore": 0.465,
+          "draws": 0.042,
+          "advantage": -33,
+          "se": 13
+        },
+        {
+          "from": 2400,
+          "to": 2600,
+          "games": 890,
+          "blackScore": 0.507,
+          "draws": 0.111,
+          "advantage": 3,
+          "se": 14
+        },
+        {
+          "from": 2600,
+          "to": null,
+          "games": 272,
+          "blackScore": 0.436,
+          "draws": 0.143,
+          "advantage": -19,
+          "se": 24
+        }
+      ]
+    },
+    {
+      "rule": "Soosyrv",
+      "all": { "games": 2330, "blackScore": 0.515, "draws": 0.088, "advantage": 4, "se": 8 },
+      "bands": [
+        {
+          "from": 1800,
+          "to": 2000,
+          "games": 249,
+          "blackScore": 0.494,
+          "draws": 0.032,
+          "advantage": -2,
+          "se": 26
+        },
+        {
+          "from": 2000,
+          "to": 2200,
+          "games": 557,
+          "blackScore": 0.49,
+          "draws": 0.054,
+          "advantage": -21,
+          "se": 18
+        },
+        {
+          "from": 2200,
+          "to": 2400,
+          "games": 659,
+          "blackScore": 0.519,
+          "draws": 0.067,
+          "advantage": 1,
+          "se": 17
+        },
+        {
+          "from": 2400,
+          "to": 2600,
+          "games": 684,
+          "blackScore": 0.539,
+          "draws": 0.143,
+          "advantage": 24,
+          "se": 15
+        },
+        {
+          "from": 2600,
+          "to": null,
+          "games": 150,
+          "blackScore": 0.493,
+          "draws": 0.16,
+          "advantage": 11,
+          "se": 31
+        }
+      ]
+    },
+    {
+      "rule": "Taraguchi-7",
+      "all": { "games": 1243, "blackScore": 0.534, "draws": 0.064, "advantage": 10, "se": 12 },
+      "bands": [
+        {
+          "from": 1800,
+          "to": 2000,
+          "games": 338,
+          "blackScore": 0.58,
+          "draws": 0.053,
+          "advantage": 47,
+          "se": 23
+        },
+        {
+          "from": 2000,
+          "to": 2200,
+          "games": 381,
+          "blackScore": 0.525,
+          "draws": 0.058,
+          "advantage": -8,
+          "se": 22
+        },
+        {
+          "from": 2200,
+          "to": 2400,
+          "games": 237,
+          "blackScore": 0.481,
+          "draws": 0.059,
+          "advantage": -34,
+          "se": 29
+        },
+        {
+          "from": 2400,
+          "to": 2600,
+          "games": 176,
+          "blackScore": 0.526,
+          "draws": 0.097,
+          "advantage": 14,
+          "se": 32
+        }
+      ]
+    },
+    {
+      "rule": "Tarannikov",
+      "all": { "games": 811, "blackScore": 0.56, "draws": 0.031, "advantage": 31, "se": 15 },
+      "bands": [
+        {
+          "from": null,
+          "to": 1800,
+          "games": 103,
+          "blackScore": 0.553,
+          "draws": 0,
+          "advantage": 28,
+          "se": 38
+        },
+        {
+          "from": 1800,
+          "to": 2000,
+          "games": 220,
+          "blackScore": 0.625,
+          "draws": 0.023,
+          "advantage": 73,
+          "se": 28
+        },
+        {
+          "from": 2000,
+          "to": 2200,
+          "games": 220,
+          "blackScore": 0.55,
+          "draws": 0.027,
+          "advantage": 23,
+          "se": 32
+        },
+        {
+          "from": 2200,
+          "to": 2400,
+          "games": 170,
+          "blackScore": 0.512,
+          "draws": 0.035,
+          "advantage": -4,
+          "se": 32
+        }
+      ]
+    },
+    {
+      "rule": "Sakata",
+      "all": { "games": 788, "blackScore": 0.463, "draws": 0.077, "advantage": -23, "se": 15 },
+      "bands": [
+        {
+          "from": 1800,
+          "to": 2000,
+          "games": 101,
+          "blackScore": 0.465,
+          "draws": 0.04,
+          "advantage": -15,
+          "se": 47
+        },
+        {
+          "from": 2000,
+          "to": 2200,
+          "games": 237,
+          "blackScore": 0.5,
+          "draws": 0.063,
+          "advantage": 22,
+          "se": 27
+        },
+        {
+          "from": 2200,
+          "to": 2400,
+          "games": 186,
+          "blackScore": 0.441,
+          "draws": 0.086,
+          "advantage": -77,
+          "se": 36
+        },
+        {
+          "from": 2400,
+          "to": 2600,
+          "games": 180,
+          "blackScore": 0.447,
+          "draws": 0.128,
+          "advantage": -34,
+          "se": 30
+        }
+      ]
+    },
+    {
+      "rule": "Yamasyrv-8",
+      "all": { "games": 718, "blackScore": 0.461, "draws": 0.106, "advantage": -36, "se": 16 },
+      "bands": [
+        {
+          "from": 2000,
+          "to": 2200,
+          "games": 169,
+          "blackScore": 0.503,
+          "draws": 0.047,
+          "advantage": -28,
+          "se": 32
+        },
+        {
+          "from": 2200,
+          "to": 2400,
+          "games": 259,
+          "blackScore": 0.423,
+          "draws": 0.058,
+          "advantage": -59,
+          "se": 29
+        },
+        {
+          "from": 2400,
+          "to": 2600,
+          "games": 226,
+          "blackScore": 0.469,
+          "draws": 0.186,
+          "advantage": -21,
+          "se": 27
+        }
+      ]
+    },
+    {
+      "rule": "Rejection",
+      "all": { "games": 529, "blackScore": 0.522, "draws": 0.072, "advantage": -1, "se": 19 },
+      "bands": [
+        {
+          "from": 2200,
+          "to": 2400,
+          "games": 123,
+          "blackScore": 0.508,
+          "draws": 0.057,
+          "advantage": 12,
+          "se": 41
+        },
+        {
+          "from": 2400,
+          "to": 2600,
+          "games": 202,
+          "blackScore": 0.542,
+          "draws": 0.094,
+          "advantage": 12,
+          "se": 30
+        }
+      ]
+    }
+  ],
+  "taraguchi10": {
+    "games": 24531,
+    "swapAfterMove": [
+      {
+        "move": 1,
+        "byDecider": [
+          { "from": null, "to": 1800, "n": 6395, "swapRate": 0.261 },
+          { "from": 1800, "to": 2100, "n": 8569, "swapRate": 0.624 },
+          { "from": 2100, "to": 2400, "n": 5678, "swapRate": 0.783 },
+          { "from": 2400, "to": null, "n": 3889, "swapRate": 0.83 }
+        ]
+      },
+      {
+        "move": 2,
+        "byDecider": [
+          { "from": null, "to": 1800, "n": 5286, "swapRate": 0.32 },
+          { "from": 1800, "to": 2100, "n": 9040, "swapRate": 0.243 },
+          { "from": 2100, "to": 2400, "n": 6142, "swapRate": 0.129 },
+          { "from": 2400, "to": null, "n": 4063, "swapRate": 0.223 }
+        ]
+      },
+      {
+        "move": 3,
+        "byDecider": [
+          { "from": null, "to": 1800, "n": 6895, "swapRate": 0.339 },
+          { "from": 1800, "to": 2100, "n": 8295, "swapRate": 0.495 },
+          { "from": 2100, "to": 2400, "n": 5313, "swapRate": 0.339 },
+          { "from": 2400, "to": null, "n": 4028, "swapRate": 0.213 }
+        ]
+      },
+      {
+        "move": 4,
+        "byDecider": [
+          { "from": null, "to": 1800, "n": 5595, "swapRate": 0.456 },
+          { "from": 1800, "to": 2100, "n": 9197, "swapRate": 0.649 },
+          { "from": 2100, "to": 2400, "n": 5892, "swapRate": 0.672 },
+          { "from": 2400, "to": null, "n": 3651, "swapRate": 0.705 }
+        ]
+      },
+      {
+        "move": 5,
+        "byDecider": [
+          { "from": null, "to": 1800, "n": 5991, "swapRate": 0.268 },
+          { "from": 1800, "to": 2100, "n": 8809, "swapRate": 0.513 },
+          { "from": 2100, "to": 2400, "n": 5731, "swapRate": 0.539 },
+          { "from": 2400, "to": null, "n": 3804, "swapRate": 0.453 }
+        ]
+      }
+    ],
+    "swapAfter3ByOpening": {
+      "i6": { "n": 3058, "swapRate": 0.366 },
+      "d6": { "n": 3038, "swapRate": 0.386 },
+      "d4": { "n": 1604, "swapRate": 0.428 },
+      "d11": { "n": 1603, "swapRate": 0.397 },
+      "d3": { "n": 1415, "swapRate": 0.382 },
+      "d9": { "n": 1313, "swapRate": 0.335 },
+      "i7": { "n": 1184, "swapRate": 0.429 },
+      "i1": { "n": 1130, "swapRate": 0.384 },
+      "d1": { "n": 1022, "swapRate": 0.429 },
+      "i11": { "n": 942, "swapRate": 0.365 },
+      "d2": { "n": 812, "swapRate": 0.394 },
+      "i2": { "n": 811, "swapRate": 0.395 },
+      "i3": { "n": 789, "swapRate": 0.399 },
+      "i9": { "n": 590, "swapRate": 0.324 },
+      "d13": { "n": 515, "swapRate": 0.303 },
+      "d7": { "n": 501, "swapRate": 0.331 },
+      "d8": { "n": 490, "swapRate": 0.396 },
+      "i8": { "n": 472, "swapRate": 0.339 },
+      "i4": { "n": 466, "swapRate": 0.253 },
+      "i10": { "n": 461, "swapRate": 0.319 },
+      "d10": { "n": 460, "swapRate": 0.302 },
+      "d5": { "n": 448, "swapRate": 0.319 },
+      "i5": { "n": 354, "swapRate": 0.299 },
+      "i13": { "n": 351, "swapRate": 0.256 },
+      "i12": { "n": 338, "swapRate": 0.32 },
+      "d12": { "n": 309, "swapRate": 0.298 }
+    },
+    "swapAfter5ByEval": {
+      "form": "P(교환) = logistic(intercept + slope · 흑이 좋은 정도[승률 로짓]). 많이 둔 북 국면은 빠져 있음",
+      "byDecider": [
+        {
+          "from": null,
+          "to": 1800,
+          "n": 1979,
+          "intercept": -1.139,
+          "slope": -0.021,
+          "slopeSe": 0.02
+        },
+        {
+          "from": 1800,
+          "to": 2100,
+          "n": 2525,
+          "intercept": -0.007,
+          "slope": 0.133,
+          "slopeSe": 0.017
+        },
+        {
+          "from": 2100,
+          "to": 2400,
+          "n": 1767,
+          "intercept": 0.172,
+          "slope": 0.378,
+          "slopeSe": 0.033
+        },
+        {
+          "from": 2400,
+          "to": null,
+          "n": 1309,
+          "intercept": -0.169,
+          "slope": 0.968,
+          "slopeSe": 0.089
+        }
+      ]
+    },
+    "tenOffers": [
+      { "from": null, "to": 1800, "games": 5523, "tenRate": 0.002 },
+      { "from": 1800, "to": 2100, "games": 9197, "tenRate": 0.0046 },
+      { "from": 2100, "to": 2400, "games": 6454, "tenRate": 0.0091 },
+      { "from": 2400, "to": null, "games": 3357, "tenRate": 0.025 }
+    ]
+  },
+  "depthCheck": {
+    "note": "같은 국면을 더 깊게 다시 잰 값. 둔 수가 두 후보 목록에 다 있는 국면만 세고, 값은 [본 채점, 깊은 탐색] 순서",
+    "noiseSd": 0.522,
+    "deeper": [
+      {
+        "nodes": 6000000,
+        "bands": [
+          {
+            "from": null,
+            "to": 1500,
+            "n": 38,
+            "meanLoss": [0.904, 1.111],
+            "lossOver1_5": [0.184, 0.237]
+          },
+          {
+            "from": 1500,
+            "to": 1600,
+            "n": 91,
+            "meanLoss": [0.876, 0.818],
+            "lossOver1_5": [0.209, 0.187]
+          },
+          {
+            "from": 1600,
+            "to": 1700,
+            "n": 278,
+            "meanLoss": [0.996, 1.03],
+            "lossOver1_5": [0.212, 0.216]
+          },
+          {
+            "from": 1700,
+            "to": 1800,
+            "n": 637,
+            "meanLoss": [0.802, 0.83],
+            "lossOver1_5": [0.179, 0.173]
+          },
+          {
+            "from": 1800,
+            "to": 1900,
+            "n": 1420,
+            "meanLoss": [0.683, 0.739],
+            "lossOver1_5": [0.135, 0.153]
+          },
+          {
+            "from": 1900,
+            "to": 2000,
+            "n": 2251,
+            "meanLoss": [0.628, 0.652],
+            "lossOver1_5": [0.122, 0.134]
+          },
+          {
+            "from": 2000,
+            "to": 2100,
+            "n": 3730,
+            "meanLoss": [0.498, 0.534],
+            "lossOver1_5": [0.094, 0.106]
+          },
+          {
+            "from": 2100,
+            "to": 2200,
+            "n": 5558,
+            "meanLoss": [0.433, 0.464],
+            "lossOver1_5": [0.076, 0.088]
+          },
+          {
+            "from": 2200,
+            "to": 2300,
+            "n": 6170,
+            "meanLoss": [0.37, 0.394],
+            "lossOver1_5": [0.065, 0.073]
+          },
+          {
+            "from": 2300,
+            "to": 2400,
+            "n": 7195,
+            "meanLoss": [0.351, 0.386],
+            "lossOver1_5": [0.058, 0.068]
+          },
+          {
+            "from": 2400,
+            "to": 2500,
+            "n": 6759,
+            "meanLoss": [0.317, 0.347],
+            "lossOver1_5": [0.048, 0.06]
+          },
+          {
+            "from": 2500,
+            "to": 2600,
+            "n": 5850,
+            "meanLoss": [0.258, 0.286],
+            "lossOver1_5": [0.035, 0.044]
+          },
+          {
+            "from": 2600,
+            "to": 2700,
+            "n": 4329,
+            "meanLoss": [0.25, 0.27],
+            "lossOver1_5": [0.032, 0.043]
+          },
+          {
+            "from": 2700,
+            "to": 2800,
+            "n": 2149,
+            "meanLoss": [0.193, 0.221],
+            "lossOver1_5": [0.022, 0.031]
+          },
+          {
+            "from": 2800,
+            "to": null,
+            "n": 1041,
+            "meanLoss": [0.195, 0.203],
+            "lossOver1_5": [0.022, 0.026]
+          }
+        ]
+      },
+      {
+        "nodes": 12000000,
+        "bands": [
+          {
+            "from": null,
+            "to": 1500,
+            "n": 16,
+            "meanLoss": [1.598, 1.745],
+            "lossOver1_5": [0.313, 0.438]
+          },
+          {
+            "from": 1500,
+            "to": 1600,
+            "n": 30,
+            "meanLoss": [1.131, 1.424],
+            "lossOver1_5": [0.2, 0.3]
+          },
+          {
+            "from": 1600,
+            "to": 1700,
+            "n": 132,
+            "meanLoss": [0.922, 0.97],
+            "lossOver1_5": [0.205, 0.189]
+          },
+          {
+            "from": 1700,
+            "to": 1800,
+            "n": 289,
+            "meanLoss": [0.835, 0.977],
+            "lossOver1_5": [0.17, 0.228]
+          },
+          {
+            "from": 1800,
+            "to": 1900,
+            "n": 564,
+            "meanLoss": [0.76, 0.823],
+            "lossOver1_5": [0.161, 0.186]
+          },
+          {
+            "from": 1900,
+            "to": 2000,
+            "n": 928,
+            "meanLoss": [0.596, 0.66],
+            "lossOver1_5": [0.12, 0.135]
+          },
+          {
+            "from": 2000,
+            "to": 2100,
+            "n": 1548,
+            "meanLoss": [0.497, 0.583],
+            "lossOver1_5": [0.097, 0.12]
+          },
+          {
+            "from": 2100,
+            "to": 2200,
+            "n": 2240,
+            "meanLoss": [0.458, 0.53],
+            "lossOver1_5": [0.087, 0.109]
+          },
+          {
+            "from": 2200,
+            "to": 2300,
+            "n": 2363,
+            "meanLoss": [0.376, 0.446],
+            "lossOver1_5": [0.064, 0.084]
+          },
+          {
+            "from": 2300,
+            "to": 2400,
+            "n": 2819,
+            "meanLoss": [0.309, 0.383],
+            "lossOver1_5": [0.051, 0.072]
+          },
+          {
+            "from": 2400,
+            "to": 2500,
+            "n": 2639,
+            "meanLoss": [0.326, 0.376],
+            "lossOver1_5": [0.053, 0.066]
+          },
+          {
+            "from": 2500,
+            "to": 2600,
+            "n": 2397,
+            "meanLoss": [0.275, 0.323],
+            "lossOver1_5": [0.039, 0.058]
+          },
+          {
+            "from": 2600,
+            "to": 2700,
+            "n": 1713,
+            "meanLoss": [0.25, 0.317],
+            "lossOver1_5": [0.033, 0.055]
+          },
+          {
+            "from": 2700,
+            "to": 2800,
+            "n": 889,
+            "meanLoss": [0.21, 0.249],
+            "lossOver1_5": [0.022, 0.035]
+          },
+          {
+            "from": 2800,
+            "to": null,
+            "n": 393,
+            "meanLoss": [0.203, 0.226],
+            "lossOver1_5": [0.02, 0.031]
+          }
+        ]
+      }
+    ]
+  }
+}

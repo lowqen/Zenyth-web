@@ -33,3 +33,6 @@ desktop
 
 # 엔진 패치 짝 목록 — tools/ci/patch_pairs.py --update 가 다시 쓴다(json.dumps 그대로 두어야 재기록 diff 가 깨끗하다).
 tools/patches/android-pairs.json
+
+# B1h 오프닝 수순 나무 — scripts/b1h/stats.ts 가 한 줄로 쓴다(들여쓰면 몇 배로 커진다)
+content/bots/human-openings.json
