@@ -1,14 +1,14 @@
 /**
  * 사다리 대국(`plans.ts` 의 ladder)의 레이팅표 — 공칭 순서가 지켜지는지, 이웃 간격이 ±200 안인지 본다(§4.4).
  *
- *   pnpm exec tsx scripts/arena/ladder.ts --in <games 폴더> [--anchor 1700]
+ *   pnpm exec tsx scripts/arena/ladder.ts --in <games 폴더> [--plan gap-top] [--anchor 2000]
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { sum } from "../b1h/bands";
 import { fitElo } from "./elo";
 import type { GameResult } from "./game";
-import { LADDER, pairOf } from "./plans";
+import { GAP_LOW, GAP_TOP, LADDER, pairOf } from "./plans";
 
 const args = process.argv.slice(2);
 const opt = (k: string, d: string) => {
@@ -16,7 +16,8 @@ const opt = (k: string, d: string) => {
   return i >= 0 ? args[i + 1]! : d;
 };
 const dir = resolve(opt("in", "work/arena/ladder"));
-const anchor = opt("anchor", "1700");
+const NAMES = { ladder: LADDER, "gap-low": GAP_LOW, "gap-top": GAP_TOP }[opt("plan", "ladder")]!;
+const anchor = opt("anchor", "2000");
 const games = (readdirSync(dir, { recursive: true }) as string[])
   .filter((f) => f.split(/[\\/]/).pop()!.startsWith("games-") && f.endsWith(".jsonl"))
   .flatMap((f) =>
@@ -43,10 +44,10 @@ const scoreOf = (a: string, b: string) => {
 console.log(
   `${games.length}판 · 흑 이점 ${fit.blackAdvantage.toFixed(0)} ± ${(1.96 * fit.blackAdvantageSe).toFixed(0)}점`,
 );
-LADDER.forEach((n, i) => {
+NAMES.forEach((n, i) => {
   const mine = games.filter((g) => g.black === n || g.white === n);
   if (!mine.length) return;
-  const prev = LADDER[i - 1];
+  const prev = NAMES[i - 1];
   const gap = prev && fit.rating.has(prev) ? fit.diff(n, prev) : null;
   const lapses = sum(
     mine.map((g) => g.lapses.filter((k) => (k % 2 === 0 ? g.black : g.white) === n).length),

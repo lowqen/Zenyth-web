@@ -36,6 +36,26 @@ export const LADDER: readonly string[] = [
   "max",
 ];
 
+/** 사다리에서 200점 넘게 벌어진 두 곳 — 모양 점수와 엔진의 경계, 맨 위. 후보 수를 바꿔 사이를 메워 본다. */
+export const GAP_LOW: readonly string[] = [
+  "1150L",
+  "1300L",
+  "1450L",
+  "1400x16",
+  "1400x12",
+  "1400",
+  "1500",
+];
+export const GAP_TOP: readonly string[] = [
+  "2500",
+  "2700",
+  "2800",
+  "2800x4",
+  "2800x3",
+  "2800x2",
+  "max",
+];
+
 /** 앞뒤 `reach` 칸까지의 상대와 모두 `pairs` 쌍씩. */
 function ladder(names: readonly string[], reach: number, pairs: number, from: number): GameSpec[] {
   const out: GameSpec[] = [];
@@ -50,6 +70,10 @@ export function plan(name: string): GameSpec[] {
   switch (name) {
     case "ladder":
       return ladder(LADDER, 2, 40, 300_000);
+    case "gap-low":
+      return ladder(GAP_LOW, 2, 40, 400_000);
+    case "gap-top":
+      return ladder(GAP_TOP, 2, 40, 410_000);
     case "smoke":
       return ladder(["700L", "1500", "2000", "max"], 1, 1, 900_000);
     default:

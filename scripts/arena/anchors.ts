@@ -140,10 +140,14 @@ export function maxBot(): BotDefinition {
   });
 }
 
-/** 봇 이름(`1700` · 모양 점수는 `700L` · `max`) → 정의. */
+/** 봇 이름 → 정의. `1700` · 후보 수를 바꾼 `2800x3` · 모양 점수 `700L` · `max`. */
 export function arenaBot(name: string): BotDefinition {
   if (name === "max") return maxBot();
-  const m = /^(\d+)(L)?$/.exec(name);
+  const m = /^(\d+)(?:(L)|x(\d+))?$/.exec(name);
   if (!m) throw new Error(`모르는 봇: ${name}`);
-  return m[2] ? shapeAnchor(Number(m[1])) : anchor(Number(m[1]));
+  if (m[2]) return shapeAnchor(Number(m[1]));
+  const bot = anchor(Number(m[1]));
+  return m[3]
+    ? parseBot({ ...bot, id: `anchor-${name}`, skill: { ...bot.skill, nbest: Number(m[3]) } })
+    : bot;
 }
