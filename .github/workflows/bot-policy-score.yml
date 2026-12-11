@@ -1,0 +1,77 @@
+name: 봇 선택 확률 채점
+
+# 끝난 «봇 아레나» 실행의 국면에서, 앵커가 고를 수 있는 수를 모두 기준 엔진으로 채점한다(docs/봇-대국-설계.md §4.4).
+#
+#   gh workflow run bot-policy-score.yml -f run=<봇 아레나 실행 번호>
+#   gh run download <run id> -D work/arena/policy --pattern 'policy-*'
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "국면을 가져올 봇 아레나 실행 번호"
+        required: true
+        type: string
+      parts:
+        description: "작업 수 (1~20)"
+        default: "18"
+        type: string
+      score_nodes:
+        description: "채점 노드"
+        default: "3000000"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  RUN: ${{ inputs.run }}
+  PARTS: ${{ inputs.parts }}
+  SCORE_NODES: ${{ inputs.score_nodes }}
+
+jobs:
+  split:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - id: p
+        name: 입력 확인
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::실행 번호는 숫자예요: $RUN"; exit 1; }
+          [[ "$PARTS" =~ ^[0-9]+$ ]] && (( PARTS >= 1 && PARTS <= 20 )) || { echo "::error::작업 수는 1~20: $PARTS"; exit 1; }
+          [[ "$SCORE_NODES" =~ ^[0-9]+$ ]] || { echo "::error::채점 노드는 숫자예요: $SCORE_NODES"; exit 1; }
+          echo "parts=[$(seq -s, 0 $((PARTS - 1)))]" >> "$GITHUB_OUTPUT"
+
+  score:
+    needs: split
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.split.outputs.parts) }}
+    env:
+      PART: ${{ matrix.part }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/score-engine
+
+      - name: 판 받기
+        run: gh run download "$RUN" -D work/arena/games --pattern 'arena-*'
+
+      - name: 채점
+        run: |
+          pnpm exec tsx scripts/arena/policy-score.ts --in work/arena/games --part "$PART/$PARTS" \
+            --out work/arena/policy --score work/score-engine/pbrain-rapfi --score-nodes "$SCORE_NODES" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: policy-${{ matrix.part }}
+          path: work/arena/policy
+          retention-days: 30

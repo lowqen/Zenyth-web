@@ -1,0 +1,20 @@
+name: 봇 · 채점 엔진 받기
+description: 배포 WASM 의 망 파일과 B1h 기준 엔진(1387d113)을 받는다. GH_TOKEN 이 있어야 한다.
+runs:
+  using: composite
+  steps:
+    - name: 엔진 받기
+      shell: bash
+      run: |
+        gh release download engine-1387d113-a6 --dir public/engine --pattern rapfi.data
+        mkdir -p work/score-engine && cd work/score-engine
+        flags="$(grep -m1 '^flags' /proc/cpuinfo)"
+        grep -qw avx2 <<< "$flags" || { echo "::error::AVX2 가 없는 러너예요"; exit 1; }
+        isa=avx2
+        if grep -qw avx512f <<< "$flags" && grep -qw avx512bw <<< "$flags" && grep -qw avx512vl <<< "$flags" \
+          && grep -qw avx512_vnni <<< "$flags"; then isa=avx512vnni; fi
+        gh release download b1h-engine-3 --pattern "pbrain-rapfi-linux-$isa" --pattern b1h-weights.tar.gz --pattern SHA256SUMS
+        sha256sum --check --ignore-missing SHA256SUMS
+        tar xzf b1h-weights.tar.gz
+        mv "pbrain-rapfi-linux-$isa" pbrain-rapfi && chmod +x pbrain-rapfi
+        echo "CPU:$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2) · 채점 엔진 $isa" | tee -a "$GITHUB_STEP_SUMMARY"

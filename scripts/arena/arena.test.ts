@@ -9,6 +9,7 @@ import { fitElo, type Pairing } from "./elo";
 import { playGame } from "./game";
 import { moveLoss } from "./loss";
 import { pairOf, plan } from "./plans";
+import { choiceProbs } from "./policy-loss";
 
 describe("Bradley-Terry", () => {
   it("정한 레이팅 차이와 흑 이점을 되찾는다", () => {
@@ -142,5 +143,29 @@ describe("채점 → 손실", () => {
       ),
     ).toBeNull();
     expect(moveLoss({ i: 9, q }, 2, 0)).toBeNull();
+  });
+});
+
+describe("선택 확률 채점", () => {
+  const cands = [
+    { move: { x: 7, y: 7 }, ev: 100, mate: null },
+    { move: { x: 8, y: 7 }, ev: 20, mate: null },
+    { move: { x: 9, y: 7 }, ev: null, mate: 9 },
+  ];
+  it("확률의 합은 1 이고, 소수 시야는 두 정수 시야를 섞은 값이다", () => {
+    const a = anchor(1700);
+    const at = (vcfVision: number) =>
+      choiceProbs({ ...a, bot: { ...a.bot, skill: { ...a.bot.skill, vcfVision } } }, cands, 10);
+    const [lo, hi, mid] = [at(4), at(5), at(4.25)];
+    expect(mid.reduce((x, y) => x + y, 0)).toBeCloseTo(1, 10);
+    expect(hi[2]!).toBeGreaterThan(lo[2]!);
+    mid.forEach((x, i) => expect(x).toBeCloseTo(0.75 * lo[i]! + 0.25 * hi[i]!, 10));
+  });
+  it("곡선은 초반에 최선을 덜, 끝에 더 고르게 한다(대조군은 수 번호와 무관)", () => {
+    const two = cands.slice(0, 2);
+    const on = [10, 40].map((n) => choiceProbs(anchor(2300), two, n)[0]!);
+    const off = [10, 40].map((n) => choiceProbs(anchor(2300, true), two, n)[0]!);
+    expect(on[1]!).toBeGreaterThan(on[0]!);
+    expect(off[1]!).toBe(off[0]!);
   });
 });

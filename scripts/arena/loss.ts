@@ -16,24 +16,39 @@ const raw = ([k, ev, mate]: SearchRec["c"][number]) => rawValue({ move: fromKey(
 export const PHASES = ["초반", "중반", "끝"] as const;
 export const phaseOf = (ply: number): 0 | 1 | 2 => (ply < 15 ? 0 : ply < 30 ? 1 : 2);
 
-/** 쓸 수 없는 국면(결판 · 외길 · 값 없음)이면 null. */
-export function moveLoss(p: PosRec, played: number, childOffset: number): number | null {
+/** 최선의 값. 쓸 수 없는 국면(결판 · 외길 · 값 없음)이면 null. */
+export function bestValue(p: PosRec): number | null {
   if (!p.f || p.f.c.length < 2) return null;
-  const v = p.f.c.map((c) => clamp(raw(c)));
-  const sorted = [...v].sort((a, b) => b - a);
-  if (Math.abs(sorted[0]!) >= DECIDED || (sorted[0]! - sorted[1]!) / EV_SCALE >= FORCED)
-    return null;
-  const j = p.f.c.findIndex((c) => c[0] === played);
+  const v = p.f.c.map((c) => clamp(raw(c))).sort((a, b) => b - a);
+  if (Math.abs(v[0]!) >= DECIDED || (v[0]! - v[1]!) / EV_SCALE >= FORCED) return null;
+  return v[0]!;
+}
+
+/** 이 국면에서 `played` 를 둔 손실. `ch` 는 둔 뒤 국면의 채점(후보 밖의 수일 때만 쓴다). 못 재면 null. */
+export function lossOf(
+  p: PosRec,
+  played: number,
+  ch: SearchRec | undefined,
+  childOffset: number,
+): number | null {
+  const best = bestValue(p);
+  if (best === null) return null;
+  const at = p.f!.c.find((c) => c[0] === played);
   let own: number;
-  if (j >= 0) own = v[j]!;
+  if (at) own = clamp(raw(at));
   else {
-    const c = p.ch?.c[0];
+    const c = ch?.c[0];
     if (!c) return null;
     const x = -raw(c);
     own = clamp(Math.abs(x) >= CLAMP ? x : x + childOffset);
   }
-  return Math.max(0, sorted[0]! - own) / EV_SCALE;
+  return Math.max(0, best - own) / EV_SCALE;
 }
 
+/** 실제로 둔 수의 손실. */
+export const moveLoss = (p: PosRec, played: number, childOffset: number): number | null =>
+  lossOf(p, played, p.ch, childOffset);
+
 export const emptyHist = (): number[] => new Array<number>(LOSS_EDGES.length).fill(0);
-export const addLoss = (h: number[], d: number): void => void h[lossBin(d)]!++;
+export const addLoss = (h: number[], d: number, weight = 1): void =>
+  void (h[lossBin(d)]! += weight);

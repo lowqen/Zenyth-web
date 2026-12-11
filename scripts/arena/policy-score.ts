@@ -1,0 +1,143 @@
+/**
+ * 끝난 아레나 판의 국면에서 앵커마다 «고를 수 있는 수»를 모두 채점한다. `policy-check.ts` 가 여기에 선택 확률을 곱한다.
+ *
+ *   pnpm exec tsx scripts/arena/policy-score.ts --in <games·scores 폴더> --part 0/18 --out work/arena/policy \
+ *     --score <네이티브 pbrain 1387d113> [--engines 4] [--score-nodes 3000000]
+ *
+ * 1. 배포 WASM 에 앵커의 노드 · 후보 수로 물어 후보를 얻는다(앱 · 아레나와 같은 길).
+ * 2. 기준 엔진의 본 채점 후보 6개에 없는 수는 둔 뒤 국면을 채점한다(`run.ts` 채점과 같은 순서).
+ * 곡선을 켠 봇과 끈 봇은 노드 · 후보 수가 같아 같은 자료를 쓴다. 끝난 국면은 한 줄씩 붙여 이어 돈다.
+ */
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Engine } from "../../bench/sprt/engine.mjs";
+import { candidatesOf, placementsFor } from "../../src/core/bots/engine-port";
+import { Grid } from "../../src/core/bots/grid";
+import { fromKey, isPass, moveKey, sameMove } from "../../src/core/model/move";
+import { type PosRec, type SearchRec } from "../b1h/common";
+import { querier } from "../b1h/query";
+import { nativePort } from "../bot-native-port";
+import { anchor } from "./anchors";
+import type { GameResult } from "./game";
+import { bestValue } from "./loss";
+import { CURVE_CHECK, pairOf } from "./plans";
+import { WASM_FILE, pool, readLines, sha, wasmEngine } from "./pool";
+
+const SIZE = 15;
+const args = process.argv.slice(2);
+const opt = (k: string): string | undefined => {
+  const i = args.indexOf(`--${k}`);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const [part, parts] = (opt("part") ?? "0/1").split("/").map(Number) as [number, number];
+const slots = Number(opt("engines") ?? 0) || availableParallelism();
+const nodes = Number(opt("score-nodes") ?? 3_000_000);
+const src = resolve(opt("in")!);
+const out = resolve(opt("out") ?? "work/arena/policy");
+const exe = resolve(opt("score")!);
+mkdirSync(out, { recursive: true });
+
+/** 한 국면: 앵커마다의 후보와, 본 채점 후보 밖인 수의 둔 뒤 채점. */
+export interface PolicyRec {
+  id: number;
+  i: number;
+  /** 앵커 → 후보 [칸, ev, mate]. */
+  a: Record<string, SearchRec["c"]>;
+  /** 칸 → 둔 뒤 국면의 채점. */
+  ch: Record<string, SearchRec>;
+}
+
+/** 아티팩트를 받은 그대로의 하위 폴더도 읽는다. */
+const read = <T>(prefix: string): T[] =>
+  (readdirSync(src, { recursive: true }) as string[])
+    .filter((f) => f.split(/[\\/]/).pop()!.startsWith(prefix) && f.endsWith(".jsonl"))
+    .sort()
+    .flatMap((f) =>
+      readFileSync(join(src, f), "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => JSON.parse(l) as T),
+    );
+
+interface Job {
+  id: number;
+  p: PosRec;
+  moves: number[];
+}
+const games = new Map(read<GameResult>("games-").map((g) => [g.id, g]));
+const jobs: Job[] = [];
+for (const s of read<{ id: number; p: PosRec[] }>("scores-")) {
+  if (pairOf(s.id) % parts !== part) continue;
+  const g = games.get(s.id)!;
+  for (const p of s.p) if (bestValue(p) !== null) jobs.push({ id: s.id, p, moves: g.moves });
+}
+const askFile = join(out, `ask-${part}.jsonl`);
+const outFile = join(out, `policy-${part}.jsonl`);
+const key = (r: { id: number; i: number }) => `${r.id}:${r.i}`;
+const t0 = Date.now();
+const minutes = () => ((Date.now() - t0) / 60_000).toFixed(1);
+
+type Ask = Pick<PolicyRec, "id" | "i" | "a">;
+const asked = new Map(readLines<Ask>(askFile).map((r) => [key(r), r]));
+const bots = CURVE_CHECK.map((r) => ({ r, skill: anchor(r).bot.skill }));
+await pool(
+  slots,
+  jobs.filter((j) => !asked.has(key({ id: j.id, i: j.p.i }))),
+  () => wasmEngine(ROOT),
+  async (e, j) => {
+    const port = nativePort(e);
+    const moves = j.moves.slice(0, j.p.i).map((c) => fromKey(c, SIZE));
+    const grid = Grid.fromMoves(moves, SIZE);
+    const ban = j.p.i % 2 === 0 ? await port.forbidden(moves) : [];
+    const rec: Ask = { id: j.id, i: j.p.i, a: {} };
+    for (const { r, skill } of bots) {
+      const res = await port.search(placementsFor(moves), {
+        nodes: skill.nodes,
+        nbest: skill.nbest,
+      });
+      rec.a[r] = candidatesOf(res)
+        .filter(
+          ({ move: m }) => !isPass(m) && grid.isEmpty(m.x, m.y) && !ban.some((b) => sameMove(b, m)),
+        )
+        .map((c) => [moveKey(c.move, SIZE), c.ev, c.mate]);
+    }
+    asked.set(key(rec), rec);
+    appendFileSync(askFile, JSON.stringify(rec) + "\n");
+  },
+);
+console.log(`후보 ${jobs.length}국면 · ${minutes()}분`);
+
+const done = new Set(readLines<PolicyRec>(outFile).map(key));
+let children = 0;
+await pool(
+  slots,
+  jobs.filter((j) => !done.has(key({ id: j.id, i: j.p.i }))),
+  () => new Engine({ name: "score", cmd: exe, cwd: dirname(exe) }),
+  async (e, j) => {
+    const q = querier(e);
+    const rec: PolicyRec = { ...asked.get(key({ id: j.id, i: j.p.i }))!, ch: {} };
+    const known = new Set(j.p.f!.c.map((c) => c[0]));
+    for (const cell of new Set(Object.values(rec.a).flatMap((c) => c.map((x) => x[0])))) {
+      if (known.has(cell)) continue;
+      if (cell === j.moves[j.p.i] && j.p.ch) rec.ch[cell] = j.p.ch;
+      else {
+        rec.ch[cell] = await q.search([...j.moves.slice(0, j.p.i), cell], nodes, 1);
+        children++;
+      }
+    }
+    appendFileSync(outFile, JSON.stringify(rec) + "\n");
+  },
+);
+writeFileSync(
+  join(out, `policy-meta-${part}.json`),
+  JSON.stringify({
+    bot: sha(join(ROOT, WASM_FILE)),
+    score: sha(exe),
+    nodes,
+  }) + "\n",
+);
+console.log(`채점 ${jobs.length}국면 · 둔 뒤 ${children}국면 · ${minutes()}분`);
+process.exit(0);
