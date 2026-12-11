@@ -27,39 +27,14 @@ function match(a: string, b: string, pairs: number, from: number): GameSpec[] {
   }).flat();
 }
 
-/** 세기 순서대로(공칭). 경계 1000 은 모양 점수와 엔진 두 방식으로 둔다(§4.4 «계단 없애기»). */
-export const LADDER = [
-  "250L",
-  "400L",
-  "550L",
-  "700L",
-  "850L",
-  "1000L",
-  "1000",
-  "1150",
-  "1300",
-  "1500",
-  "1700",
-  "1900",
-  "2100",
-  "2300",
-  "2500",
-  "2800",
-] as const;
-
-/** L 과 M 의 경계 메우기 — 더 센 모양 점수 봇과 더 약한 엔진 봇. 앞뒤 세 칸씩 둬서 두 방식이 서로 섞이게 한다. */
-export const BOUNDARY = [
-  "850L",
-  "1000L",
-  "1150L",
-  "1300L",
-  "400",
-  "550",
-  "700",
-  "850",
-  "1000",
-  "1300",
-] as const;
+/** 약한 쪽부터. 모양 점수 봇(L) 뒤에 엔진 봇(사람 1400~2700 에 맞춘 값)이 이어지고, 끝은 실수 없는 봇이다. */
+export const LADDER: readonly string[] = [
+  ...[250, 400, 550, 700, 850, 1000, 1150, 1300].map((r) => `${r}L`),
+  ...[1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700].map(
+    String,
+  ),
+  "max",
+];
 
 /** 앞뒤 `reach` 칸까지의 상대와 모두 `pairs` 쌍씩. */
 function ladder(names: readonly string[], reach: number, pairs: number, from: number): GameSpec[] {
@@ -74,11 +49,9 @@ function ladder(names: readonly string[], reach: number, pairs: number, from: nu
 export function plan(name: string): GameSpec[] {
   switch (name) {
     case "ladder":
-      return ladder(LADDER, 2, 40, 100_000);
-    case "boundary":
-      return ladder(BOUNDARY, 3, 40, 200_000);
+      return ladder(LADDER, 2, 40, 300_000);
     case "smoke":
-      return ladder(["700L", "1000", "1700", "2300"], 1, 1, 900_000);
+      return ladder(["700L", "1500", "2000", "max"], 1, 1, 900_000);
     default:
       throw new Error(`모르는 대진표: ${name}`);
   }

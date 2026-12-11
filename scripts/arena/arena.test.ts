@@ -4,7 +4,7 @@ import { seededRng } from "../../src/core/bots/rng";
 import { heuristicCandidates } from "../../src/core/bots/heuristic";
 import { Grid, colorToMove } from "../../src/core/bots/grid";
 import { PASS, fromKey, isPass } from "../../src/core/model/move";
-import { anchor, ratingCurve, shapeAnchor } from "./anchors";
+import { N_CAP, anchor, pathSkill, shapeAnchor } from "./anchors";
 import { fitElo, type Pairing } from "./elo";
 import { playGame } from "./game";
 import { moveLoss } from "./loss";
@@ -56,13 +56,17 @@ describe("Bradley-Terry", () => {
 });
 
 describe("앵커 · 대진표", () => {
-  it("공칭 레이팅이 오르면 노드는 늘고 s 는 줄어든다(기보 구간 밖에서도)", () => {
-    const bots = [1000, 1200, 1600, 1700, 1990, 2300, 2800].map((r) => anchor(r).skill);
+  it("레이팅이 오르면 노드는 상한까지 늘고, 같은 후보 수 안에서 s 는 커지지 않는다", () => {
+    const bots = [1400, 1450, 1500, 1640, 1990, 2000, 2100, 2300, 2650, 2800].map(
+      (r) => anchor(r).skill,
+    );
     for (let i = 1; i < bots.length; i++) {
-      expect(bots[i]!.nodes).toBeGreaterThan(bots[i - 1]!.nodes);
-      expect(bots[i]!.s).toBeLessThan(bots[i - 1]!.s);
+      const [a, b] = [bots[i - 1]!, bots[i]!];
+      expect(b.nodes).toBeGreaterThanOrEqual(a.nodes);
+      if (a.nbest === b.nbest) expect(b.s).toBeLessThanOrEqual(a.s);
     }
-    expect(ratingCurve([0.1, -0.5, 0], 1000)).toBeCloseTo(Math.exp(0.1 + 1.5));
+    expect([pathSkill(1500).nodes, pathSkill(2100).nodes]).toEqual([1585, N_CAP]);
+    expect(pathSkill(2200).s).toBeCloseTo(0.8);
   });
 });
 

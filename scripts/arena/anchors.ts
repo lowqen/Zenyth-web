@@ -1,40 +1,63 @@
 /**
- * 앵커 봇의 시작 정의(docs/봇-대국-설계.md §3.5 · §4.4). «공칭 레이팅»에서 RenjuNet 기보의 값으로 세기를 정한다.
- * 아직 재기 전의 값이라 이름의 숫자는 목표일 뿐이고, 실제 레이팅은 아레나가 정한다.
+ * 앵커 봇의 정의(docs/봇-대국-설계.md §3.5 · §4.4). M · H 의 이름은 «손실 분포가 닮은 사람 레이팅»이고, 봇끼리의 실제
+ * 레이팅은 아레나가 정한다.
  *
- *   s · c       `content/bots/regan-curve.json` 의 레이팅 곡선. 기보가 얇은 1600 아래는 그 자리의 기울기로 늘인다
- *   노드        1000 에 1,000, 1000점마다 10배, 위는 `N_CAP`
- *   시야        공격하는 쪽의 수. 숨은 위협을 놓치는 비율이 레이팅을 따라 줄어드는 것을 본뜬 직선(M · H)
+ *   노드        1500 에 1,585, 400점마다 10배, 2100 부터 `N_CAP`. 더 줄이면 엔진이 후보를 다 못 내 실수를 못 한다
+ *   s           `fit-skill.ts` 가 노드마다 맞춘 값(아래 표). c 는 0.7~3 어디서나 맞는 정도가 같아 1.5 로 고정
+ *   시야        공격하는 쪽의 수. 노드가 10배면 6.7수 더 본다(`fit-skill.ts` 와 같은 눈금)
  *   간접 위협   M 만. 1000 에 30%, 2000 에 0
  *
  * L 구간(모양 점수, 250~1000)은 기보가 닿지 않아 눈대중 시작값이다. x = (1000 − r) / 750 로 s 는 0.1 에서 1 로,
  * 열린 3 · 띈 3 을 못 보는 비율은 기보의 추세(1400대 8~9%, 낮을수록 늘어남)를 이어 10~50% · 15~60% 로 늘린다.
  */
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { NO_LAPSE, parseBot, type BotDefinition } from "../../src/core/bots/definition";
-
-interface Curve {
-  flat: { s: number[]; c: number[] };
-}
-const curve = JSON.parse(
-  readFileSync(
-    fileURLToPath(new URL("../../content/bots/regan-curve.json", import.meta.url)),
-    "utf8",
-  ),
-) as Curve;
 
 /** 노드 상한. 기준 폰(갤럭시 A16)에서 한 수 약 2초(§4.3). */
 export const N_CAP = 50_000;
 
-/** 기보로 잰 구간의 아래 끝. */
-const DATA_FROM = 1600;
+export const visionFor = (nodes: number): number => Math.max(1, 2 + 6.7 * Math.log10(nodes / 1000));
 
-export function ratingCurve(k: readonly number[], r: number): number {
-  const at = (x: number) => k[0]! + k[1]! * x + k[2]! * x * x;
-  const x = (r - 2200) / 400;
-  const x0 = (DATA_FROM - 2200) / 400;
-  return Math.exp(x >= x0 ? at(x) : at(x0) + (k[1]! + 2 * k[2]! * x0) * (x - x0));
+/** [레이팅, s]. 2000 에서 후보 수가 8 → 6 으로 바뀌어 M · H 를 따로 둔다. */
+const S_PATH = {
+  M: [
+    [1400, 9.5],
+    [1500, 2.5],
+    [1600, 1.55],
+    [1700, 1.27],
+    [1800, 1.1],
+    [1900, 1],
+    [2000, 1],
+  ],
+  H: [
+    [2000, 1.16],
+    [2100, 1],
+    [2200, 0.8],
+    [2300, 0.63],
+    [2400, 0.5],
+    [2500, 0.4],
+    [2600, 0.3],
+    [2700, 0.2],
+    [2800, 0.09],
+  ],
+} as const;
+
+export function pathSkill(r: number): { tier: "M" | "H"; nodes: number; s: number } {
+  const tier = r < 2000 ? "M" : "H";
+  const path: readonly (readonly [number, number])[] = S_PATH[tier];
+  const i = Math.max(
+    0,
+    Math.min(
+      path.length - 2,
+      path.findLastIndex(([x]) => r >= x),
+    ),
+  );
+  const [a, b] = [path[i]!, path[i + 1]!];
+  const t = Math.min(1, Math.max(0, (r - a[0]) / (b[0] - a[0])));
+  return {
+    tier,
+    nodes: Math.round(Math.min(N_CAP, 1585 * 10 ** (Math.max(0, r - 1500) / 400))),
+    s: a[1] * (b[1] / a[1]) ** t,
+  };
 }
 
 const base = (id: string, r: number) => ({
@@ -85,19 +108,18 @@ export function shapeAnchor(r: number): BotDefinition {
 
 /** 공칭 레이팅 `r` 의 M · H 앵커. */
 export function anchor(r: number): BotDefinition {
-  const tier = r < 2000 ? "M" : "H";
+  const { tier, nodes, s } = pathSkill(r);
   const indirect = tier === "M" ? 0.3 * ((2000 - r) / 1000) : 0;
   return parseBot({
     ...base(`${r}`, r),
     tier,
     skill: {
       theta: r / 1000,
-      nodes: Math.min(N_CAP, Math.round(1000 * 10 ** ((r - 1000) / 1000))),
+      nodes,
       nbest: tier === "M" ? 8 : 6,
-      s: ratingCurve(curve.flat.s, r),
-      c: ratingCurve(curve.flat.c, r),
-      // 1000 아래(경계 메우기)에서도 바로 이기는 수는 본다.
-      vcfVision: Math.max(1, 2 + (r - 1000) / 150),
+      s,
+      c: 1.5,
+      vcfVision: visionFor(nodes),
       lapse: {
         ...NO_LAPSE,
         rates: { ...NO_LAPSE.rates, indirect },
@@ -108,8 +130,19 @@ export function anchor(r: number): BotDefinition {
   });
 }
 
-/** 봇 이름(`1700` · 모양 점수는 `700L`) → 정의. */
+/** 노드 상한에서 늘 엔진의 1순위를 두는 봇(25단계). */
+export function maxBot(): BotDefinition {
+  const top = anchor(2800);
+  return parseBot({
+    ...top,
+    ...base("max", 3000),
+    skill: { ...top.skill, nbest: 1, s: 0.001, vcfVision: null },
+  });
+}
+
+/** 봇 이름(`1700` · 모양 점수는 `700L` · `max`) → 정의. */
 export function arenaBot(name: string): BotDefinition {
+  if (name === "max") return maxBot();
   const m = /^(\d+)(L)?$/.exec(name);
   if (!m) throw new Error(`모르는 봇: ${name}`);
   return m[2] ? shapeAnchor(Number(m[1])) : anchor(Number(m[1]));

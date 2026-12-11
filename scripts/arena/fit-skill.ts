@@ -16,6 +16,7 @@ import { valuesWithVision } from "../../src/core/bots/vision";
 import { fromKey } from "../../src/core/model/move";
 import { sum } from "../b1h/bands";
 import { LOSS_EDGES, estimator, logpAt, lossBin, type LossCurve } from "../b1h/rating-from-loss";
+import { visionFor } from "./anchors";
 import { PHASES, emptyHist, lossOf, phaseOf } from "./loss";
 import type { PolicyRec } from "./policy-score";
 import type { ScoreRec } from "./run";
@@ -114,9 +115,6 @@ const recs = opt("in")
   .map((d) => read<PolicyRec>(resolve(d), "policy-"));
 for (const x of recs[0]!) count[plyBin(x.i)]!++;
 
-/** 시야(공격하는 쪽의 수). 노드가 10배면 다섯 수 더 본다 — 앵커와 같은 눈금. */
-const visionFor = (nodes: number) => Math.max(1, 2 + 6.7 * Math.log10(nodes / 1000));
-
 /** 2026-12-11 채점은 앵커 이름으로 적었다. */
 const OLD: Record<string, string> = { 1200: "1585x8", 1700: "5012x8", 2300: "19953x6" };
 const levels = new Map<string, Row[]>();
@@ -160,7 +158,7 @@ const mismatch = (t: number[][], R: number) =>
   );
 
 /** s 의 격자(로그). c 마다 한 번만 손실 분포를 내면 모든 목표에 쓴다. */
-const GRID = Array.from({ length: 46 }, (_, i) => 0.03 * 10 ** (i / 18));
+const GRID = Array.from({ length: 101 }, (_, i) => 0.03 * 10 ** (i / 40));
 const out: object[] = [];
 for (const [level, rows] of [...levels].sort((a, b) => parseInt(a[0]) - parseInt(b[0]))) {
   console.log(`\n노드 ${level} · 국면 ${rows.length}개`);
