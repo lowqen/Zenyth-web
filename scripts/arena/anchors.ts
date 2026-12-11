@@ -3,7 +3,7 @@
  * 아직 재기 전의 값이라 이름의 숫자는 목표일 뿐이고, 실제 레이팅은 아레나가 정한다.
  *
  *   s · c       `content/bots/regan-curve.json` 의 레이팅 곡선. 기보가 얇은 1600 아래는 그 자리의 기울기로 늘인다
- *   노드        1000 에 1,000, 1000점마다 10배(위는 `N_cap` 을 재고 다시 정한다)
+ *   노드        1000 에 1,000, 1000점마다 10배, 위는 `N_CAP`
  *   시야        공격하는 쪽의 수. 숨은 위협을 놓치는 비율이 레이팅을 따라 줄어드는 것을 본뜬 직선(M · H)
  *   간접 위협   M 만. 1000 에 30%, 2000 에 0
  *
@@ -23,6 +23,9 @@ const curve = JSON.parse(
     "utf8",
   ),
 ) as Curve;
+
+/** 기준 폰(갤럭시 A16)에서 한 수 2초 안에 드는 노드(§4.3). */
+export const N_CAP = 44_000;
 
 /** 기보로 잰 구간의 아래 끝. */
 const DATA_FROM = 1600;
@@ -89,7 +92,7 @@ export function anchor(r: number): BotDefinition {
     tier,
     skill: {
       theta: r / 1000,
-      nodes: Math.round(1000 * 10 ** ((r - 1000) / 1000)),
+      nodes: Math.min(N_CAP, Math.round(1000 * 10 ** ((r - 1000) / 1000))),
       nbest: tier === "M" ? 8 : 6,
       s: ratingCurve(curve.flat.s, r),
       c: ratingCurve(curve.flat.c, r),
