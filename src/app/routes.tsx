@@ -8,6 +8,7 @@ import {
   DatabaseScreen,
   JosekiScreen,
   LibraryScreen,
+  NodeCapScreen,
   OpeningExplorer,
   RankingScreen,
   ReviewScreen,
@@ -113,6 +114,9 @@ export const router = createBrowserRouter(
         { path: "settings", element: <SettingsScreen /> },
         // 설정 하위 화면(Z5 — 앱 M3 의 목록 → 하위 화면). 뒤로 = 설정 첫 화면.
         { path: "settings/:page", element: <SettingsScreen /> },
+
+        // 봇 노드 상한 측정(docs/봇-대국-설계.md §4.3) — 메뉴에 없고 기준 폰에서 주소로 연다.
+        { path: "dev/node-cap", element: <NodeCapScreen /> },
 
         { path: "*", element: <Navigate to="/board" replace /> },
       ],

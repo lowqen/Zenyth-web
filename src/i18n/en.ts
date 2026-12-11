@@ -1907,4 +1907,14 @@ export const EN: Readonly<Record<string, string>> = {
   "이 수의 손실": "Loss of this move",
   평가표: "Evaluation table",
   "흑의 금수": "Black's forbidden points",
+  "봇 노드 상한 측정": "Bot node limit test",
+  "봇이 한 수를 2초 안에 두는 노드 수를 이 기기에서 재요. 화면을 켠 채 기다려 주세요":
+    "Finds how many nodes a bot can search within 2 seconds per move on this device. Keep the screen on while it runs",
+  "재는 중 {done}/{total}": "Testing {done}/{total}",
+  재기: "Start test",
+  "엔진을 쓸 수 없어 재지 못했어요": "The engine is not available, so the test could not run",
+  "노드 상한": "Node limit",
+  "한 수 시간(가운데 · 95% · 최대, 초)": "Time per move (median · 95% · max, s)",
+  "초당 노드": "Nodes per second",
+  "엔진 종류": "Engine build",
 };

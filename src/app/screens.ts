@@ -52,6 +52,10 @@ export const CurriculumStudio = lazyScreen(
   () => import("../features/joseki/studio/CurriculumStudio"),
   "CurriculumStudio",
 );
+/** 개발용 측정 화면. 쓰는 사람이 거의 없어 미리 받지 않는다. */
+export const NodeCapScreen = lazy(async () => ({
+  default: (await import("../features/engine/NodeCapScreen")).NodeCapScreen,
+}));
 export const SettingsScreen = lazyScreen(
   () => import("../features/settings/SettingsScreen"),
   "SettingsScreen",
