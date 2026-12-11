@@ -190,10 +190,14 @@ jobs:
             pnpm dlx "$WRANGLER" pages project create "$PROJECT" --production-branch main
           fi
 
+          # tee 가 업로드 실패를 가리지 않게 이 명령에만 pipefail 을 켠다. 단계 전체에 켜면 grep -q 가 먼저 끝나는
+          # 파이프(위의 프로젝트 목록)가 멀쩡한데도 실패로 읽힐 수 있다.
+          set -o pipefail
           pnpm dlx "$WRANGLER" pages deploy dist \
             --project-name "$PROJECT" \
             --branch "${{ github.ref_name }}" \
             --commit-dirty=true | tee deploy.log
+          set +o pipefail
 
           # 이 배포만의 주소와 프로덕션 주소를 둘 다 남긴다.
           url=$(grep -oE 'https://[^ ]+\.pages\.dev' deploy.log | tail -1)
@@ -316,8 +320,11 @@ jobs:
           # 옛 주소를 넘기면 사용자를 남의 사이트로 보낸다(zenyth.pages.dev 가 그랬다).
           curl -fsSL --retry 5 --retry-delay 5 "https://$PROJECT.pages.dev/" | grep -q "<title>Zenyth Web" \
             || { echo "::error::https://$PROJECT.pages.dev/ 가 이 앱이 아닙니다 — 옛 주소를 넘기지 않습니다."; exit 1; }
+          # 업로드가 실패해도 예전 301 이 남아 아래 확인을 통과한다 — 여기서 잡는다.
+          set -o pipefail
           pnpm dlx "$WRANGLER" pages deploy tools/redirect-rapfiweb \
             --project-name "$OLD_PROJECT" --branch main --commit-dirty=true | tee redirect.log
+          set +o pipefail
           check() {
             local path=$1 want=$2 got=""
             for i in 1 2 3 4 5 6; do
