@@ -4,7 +4,7 @@ import { seededRng } from "../../src/core/bots/rng";
 import { heuristicCandidates } from "../../src/core/bots/heuristic";
 import { Grid, colorToMove } from "../../src/core/bots/grid";
 import { PASS, isPass } from "../../src/core/model/move";
-import { anchor, ratingCurve } from "./anchors";
+import { anchor, ratingCurve, shapeAnchor } from "./anchors";
 import { fitElo, type Pairing } from "./elo";
 import { playGame } from "./game";
 import { moveLoss } from "./loss";
@@ -167,5 +167,24 @@ describe("선택 확률 채점", () => {
     const off = [10, 40].map((n) => choiceProbs(anchor(2300, true), two, n)[0]!);
     expect(on[1]!).toBeGreaterThan(on[0]!);
     expect(off[1]!).toBe(off[0]!);
+  });
+});
+
+describe("L 앵커 · 사다리", () => {
+  it("공칭 레이팅이 낮을수록 s 와 지각 실수가 크다", () => {
+    const k = [250, 400, 700, 1000].map((r) => shapeAnchor(r).bot.skill);
+    for (let i = 1; i < k.length; i++) {
+      expect(k[i]!.s).toBeLessThan(k[i - 1]!.s);
+      expect(k[i]!.lapse.rates.openThree).toBeLessThan(k[i - 1]!.lapse.rates.openThree);
+    }
+    expect(k[3]!.lapse.rates.four).toBe(0);
+  });
+  it("사다리의 판 번호는 겹치지 않고, 쌍은 같은 개시를 흑백 바꿔 둔다", () => {
+    const g = plan("ladder");
+    expect(new Set(g.map((x) => x.id)).size).toBe(g.length);
+    for (let i = 0; i < g.length; i += 2) {
+      expect(pairOf(g[i]!.id)).toBe(pairOf(g[i + 1]!.id));
+      expect([g[i]!.black, g[i]!.opening]).toEqual([g[i + 1]!.white, g[i + 1]!.opening]);
+    }
   });
 });

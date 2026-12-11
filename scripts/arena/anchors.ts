@@ -6,6 +6,9 @@
  *   노드        1000 에 1,000, 1000점마다 10배(위는 `N_cap` 을 재고 다시 정한다)
  *   시야        공격하는 쪽의 수. 숨은 위협을 놓치는 비율이 레이팅을 따라 줄어드는 것을 본뜬 직선(M · H)
  *   간접 위협   M 만. 1000 에 30%, 2000 에 0
+ *
+ * L 구간(모양 점수, 250~1000)은 기보가 닿지 않아 눈대중 시작값이다. x = (1000 − r) / 750 로 s 는 0.1 에서 1 로,
+ * 열린 3 · 띈 3 을 못 보는 비율은 기보의 추세(1400대 8~9%, 낮을수록 늘어남)를 이어 10~50% · 15~60% 로 늘린다.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -39,21 +42,60 @@ export interface ArenaBot {
   plyCurve: boolean;
 }
 
-/** 공칭 레이팅 `r`(1000 이상)의 앵커. `flat` 은 수 번호를 넣지 않고 맞춘 s · c 를 쓰는 대조군이다. */
+const base = (id: string, r: number) => ({
+  id: `anchor-${id.toLowerCase()}`,
+  version: 1,
+  name: { ko: `앵커 ${id}`, en: `Anchor ${id}` },
+  category: "engine",
+  color: "#667788",
+  target: r,
+  rating: null,
+  ratingCi: null,
+  style: { attack: 0, defense: 0, center: 0, trap: 0, window: 0.3 },
+  think: { minMs: 0, maxMs: 0 },
+  lines: {},
+});
+
+/** L 구간 앵커(모양 점수). 1000 위도 만들 수 있다 — 경계에서 M 과 견주려고. */
+export function shapeAnchor(r: number): ArenaBot {
+  const x = (1000 - r) / 750;
+  const clip = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  const bot = parseBot({
+    ...base(`${r}L`, r),
+    tier: "L",
+    skill: {
+      theta: r / 1000,
+      nodes: 1,
+      nbest: 1,
+      s: 0.1 * 10 ** x,
+      c: 1,
+      vcfVision: null,
+      lapse: {
+        rates: {
+          four: clip((450 - r) / 2000, 0, 0.1),
+          openThree: clip(0.1 + 0.4 * x, 0.02, 0.6),
+          splitThree: clip(0.15 + 0.45 * x, 0.03, 0.7),
+          indirect: 0,
+        },
+        diagonalFactor: 1.3,
+        multiFactor: 1.2,
+        nearFactor: 0.7,
+        scale: 1,
+        perGame: r >= 600 ? 1 : 3,
+        swingThreshold: NO_LAPSE.swingThreshold,
+      },
+    },
+  });
+  return { bot, plyCurve: false };
+}
+
+/** 공칭 레이팅 `r` 의 M · H 앵커. `flat` 은 수 번호를 넣지 않고 맞춘 s · c 를 쓰는 대조군이다. */
 export function anchor(r: number, flat = false): ArenaBot {
-  if (r < 1000) throw new Error("L 구간 앵커는 아직 없어요");
   const tier = r < 2000 ? "M" : "H";
   const indirect = tier === "M" ? 0.3 * ((2000 - r) / 1000) : 0;
   const bot = parseBot({
-    id: `anchor-${r}${flat ? "-flat" : ""}`,
-    version: 1,
-    name: { ko: `앵커 ${r}`, en: `Anchor ${r}` },
-    category: "engine",
+    ...base(`${r}${flat ? "-flat" : ""}`, r),
     tier,
-    color: "#667788",
-    target: r,
-    rating: null,
-    ratingCi: null,
     skill: {
       theta: r / 1000,
       nodes: Math.round(1000 * 10 ** ((r - 1000) / 1000)),
@@ -68,16 +110,13 @@ export function anchor(r: number, flat = false): ArenaBot {
         perGame: 1,
       },
     },
-    style: { attack: 0, defense: 0, center: 0, trap: 0, window: 0.3 },
-    think: { minMs: 0, maxMs: 0 },
-    lines: {},
   });
   return { bot, plyCurve: !flat };
 }
 
-/** 봇 이름(`1700` · `1700-flat`) → 정의. */
+/** 봇 이름(`1700` · `1700-flat` · 모양 점수는 `700L`) → 정의. */
 export function arenaBot(name: string): ArenaBot {
-  const m = /^(\d+)(-flat)?$/.exec(name);
+  const m = /^(\d+)(L|-flat)?$/.exec(name);
   if (!m) throw new Error(`모르는 봇: ${name}`);
-  return anchor(Number(m[1]), m[2] !== undefined);
+  return m[2] === "L" ? shapeAnchor(Number(m[1])) : anchor(Number(m[1]), m[2] !== undefined);
 }
