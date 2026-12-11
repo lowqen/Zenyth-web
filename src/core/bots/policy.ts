@@ -64,6 +64,14 @@ export interface BotDecision {
   state: BotGameState;
 }
 
+/** 둘 곳이 없다 — 판이 찼거나 남은 칸이 모두 흑의 금수. 부르는 쪽이 비김으로 끝낸다. */
+export class NoMoveError extends Error {
+  constructor() {
+    super("chooseMove: 둘 곳이 없어요");
+    this.name = "NoMoveError";
+  }
+}
+
 export interface ChooseArgs {
   /** 지금까지의 수순(흑부터). PASS 는 없다. */
   moves: readonly Move[];
@@ -259,7 +267,7 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
       for (let x = 0; x < size; x++)
         if (grid.isEmpty(x, y) && !isForbidden({ x, y }, ban))
           cands.push({ move: { x, y }, ev: 0, mate: null });
-    if (cands.length === 0) throw new Error("chooseMove: 둘 곳이 없어요");
+    if (cands.length === 0) throw new NoMoveError();
   }
 
   // 5. 시야 → Regan → 스타일.

@@ -29,6 +29,11 @@ env:
   PARTS: ${{ inputs.parts }}
   SCORE_NODES: ${{ inputs.score_nodes }}
 
+# `bash` 를 적어야 pipefail 이 켜진다 — 없으면 `| tee` 가 채점의 실패를 가린다.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   split:
     runs-on: ubuntu-26.04

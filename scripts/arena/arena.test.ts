@@ -3,7 +3,7 @@ import type { EnginePort } from "../../src/core/bots/engine-port";
 import { seededRng } from "../../src/core/bots/rng";
 import { heuristicCandidates } from "../../src/core/bots/heuristic";
 import { Grid, colorToMove } from "../../src/core/bots/grid";
-import { PASS, isPass } from "../../src/core/model/move";
+import { PASS, fromKey, isPass } from "../../src/core/model/move";
 import { anchor, ratingCurve, shapeAnchor } from "./anchors";
 import { fitElo, type Pairing } from "./elo";
 import { playGame } from "./game";
@@ -99,6 +99,17 @@ describe("한 판", () => {
     expect(a.moves).toEqual(b.moves);
     expect(a.moves.slice(0, spec.opening.length)).toEqual(spec.opening);
     expect(new Set(a.moves).size).toBe(a.moves.length);
+  });
+
+  it("남은 칸이 모두 흑의 금수면 비김으로 끝난다", async () => {
+    const all = Array.from({ length: 225 }, (_, k) => fromKey(k, 15));
+    const stuck: EnginePort = {
+      search: () => Promise.resolve({ candidates: [], best: null }),
+      forbidden: () => Promise.resolve(all),
+    };
+    const spec = { ...plan("curve-check")[0]!, opening: [112, 97, 110, 81] };
+    const r = await playGame(spec, stuck);
+    expect([r.score, r.moves.length]).toEqual([0.5, 4]);
   });
 });
 

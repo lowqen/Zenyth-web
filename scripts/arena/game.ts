@@ -4,7 +4,12 @@
  */
 import type { EnginePort } from "../../src/core/bots/engine-port";
 import { Grid, colorToMove } from "../../src/core/bots/grid";
-import { chooseMove, newBotGameState } from "../../src/core/bots/policy";
+import {
+  NoMoveError,
+  chooseMove,
+  newBotGameState,
+  type BotDecision,
+} from "../../src/core/bots/policy";
 import { seededRng } from "../../src/core/bots/rng";
 import { threatsAt } from "../../src/core/bots/shapes";
 import { fromKey, moveKey, type Move } from "../../src/core/model/move";
@@ -41,14 +46,21 @@ export async function playGame(g: GameSpec, engine: EnginePort): Promise<GameRes
   while (moves.length < SIZE * SIZE) {
     const k = moves.length % 2;
     const side = sides[k]!;
-    const d = await chooseMove({
-      moves,
-      bot: side.bot,
-      rng: rngs[k]!,
-      engine,
-      state: states[k]!,
-      plyCurve: side.plyCurve,
-    });
+    let d: BotDecision;
+    try {
+      d = await chooseMove({
+        moves,
+        bot: side.bot,
+        rng: rngs[k]!,
+        engine,
+        state: states[k]!,
+        plyCurve: side.plyCurve,
+      });
+    } catch (e) {
+      // 남은 칸이 모두 금수면 비김으로 끝낸다.
+      if (e instanceof NoMoveError) break;
+      throw e;
+    }
     const { x, y } = d.move;
     if (!grid.isEmpty(x, y)) throw new Error(`판 ${g.id}: 돌이 있는 칸에 뒀어요`);
     if (d.lapse) lapses.push(moves.length);
