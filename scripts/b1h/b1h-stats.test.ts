@@ -3,6 +3,7 @@ import { Grid } from "../../src/core/bots/grid";
 import { seededRng } from "../../src/core/bots/rng";
 import { EV_SCALE } from "../../src/core/bots/values";
 import { pick, reganWeights } from "../../src/core/bots/select";
+import { DEFAULT_PARAMS, decidedByQuick, type SearchRec } from "./common";
 import { canonicalLine, logistic, swapDeciders } from "./game-stats";
 import { LOSS_EDGES, estimator, lossBin, lossCurve } from "./rating-from-loss";
 import { fitRegan, logProb, type ChoiceSet } from "./regan-fit";
@@ -86,6 +87,23 @@ describe("타라구치 · 오프닝", () => {
   });
 });
 
+describe("1차 훑기의 결판 판정", () => {
+  const rec = (ev: number | null, mate: number | null): SearchRec => ({
+    c: [[0, ev, mate]],
+    d: 0,
+    n: 0,
+    b: 0,
+  });
+  it("승패 수순은 결판이고, -M0(JSON 에서는 0)도 그렇다", () => {
+    expect(decidedByQuick(rec(null, 3), DEFAULT_PARAMS)).toBe(true);
+    expect(decidedByQuick(rec(null, -0), DEFAULT_PARAMS)).toBe(true);
+    const saved = JSON.parse(JSON.stringify(rec(null, -0))) as SearchRec;
+    expect(saved.c[0]![2]).toBe(0);
+    expect(decidedByQuick(saved, DEFAULT_PARAMS)).toBe(true);
+    expect(decidedByQuick(rec(0, null), DEFAULT_PARAMS)).toBe(false);
+  });
+});
+
 describe("위협 응수 판정", () => {
   const grid = (black: [number, number][], white: [number, number][]) => {
     const g = new Grid(15);
@@ -100,10 +118,9 @@ describe("위협 응수 판정", () => {
     expect(block).toMatchObject({ cls: "openThree", neutral: true, diagonal: false });
     expect(shapeResponse(g, last, 2, { x: 1, y: 13 }, null).neutral).toBe(false);
   });
-  it("4 는 5 가 되는 칸을 알려 준다", () => {
+  it("한쪽이 막힌 4 를 막지 않으면 neutral 이 아니다", () => {
     const g = grid([[5, 7], [6, 7], [7, 7], [8, 7]], [[4, 7], [0, 0]]); // prettier-ignore
     const r = shapeResponse(g, { x: 8, y: 7 }, 2, { x: 0, y: 1 }, null);
     expect(r).toMatchObject({ cls: "four", openFour: false, neutral: false });
-    expect(r.fives).toEqual([7 * 15 + 9]);
   });
 });

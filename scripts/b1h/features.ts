@@ -20,11 +20,9 @@ export const FLAG = {
   neutral: 32,
   ownFive: 64,
   ownFour: 128,
-  /** 4 를 맞았는데 막을 자리가 금수라 막을 수 없다(`extract.ts` 의 `cannotBlock`). */
-  noBlock: 256,
 } as const;
 
-type Typed = Uint8Array | Uint16Array | Int8Array | Int16Array | Int32Array | Float32Array;
+type Typed = Uint8Array | Int8Array | Int16Array | Int32Array | Float32Array;
 
 /** 국면 열. 값(v · ch · q)은 모두 둘 차례 쪽의 `rawValue`(승패 수순은 ±(20000 − 10n)). */
 export interface PosCols {
@@ -40,7 +38,7 @@ export interface PosCols {
   pi: Int8Array;
   ch: Int16Array;
   threat: Uint8Array;
-  flags: Uint16Array;
+  flags: Uint8Array;
 }
 
 /** 판 열. 흑 · 백의 선수는 `disp_id` 에 붙인 번호다. */
@@ -72,7 +70,7 @@ export interface Features {
   games: GameCols;
 }
 
-const CTOR = { Uint8Array, Uint16Array, Int8Array, Int16Array, Int32Array, Float32Array };
+const CTOR = { Uint8Array, Int8Array, Int16Array, Int32Array, Float32Array };
 
 export function writeFeatures(dir: string, f: Features): void {
   const head: { group: "pos" | "games"; name: string; type: string; n: number }[] = [];

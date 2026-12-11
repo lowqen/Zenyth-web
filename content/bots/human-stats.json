@@ -31,7 +31,7 @@
     "gamesScored": 105855,
     "positionsScored": 3044222,
     "positionsUsed": 1139985,
-    "excluded": { "decided": 1307067, "forced": 305395, "sigma": 291775, "noValue": 0 },
+    "excluded": { "decided": 1309203, "forced": 303259, "sigma": 291775, "noValue": 0 },
     "rules": {
       "decidedLogit": 2.944,
       "forcedSecondLoss": 2,
@@ -607,7 +607,7 @@
       "tau": 0.5,
       "miss": "위협을 모양으로 풀지 않았고, 자기 4 · 5 도 아니며, 손실 δ ≥ tau. 4 는 막지도 5 를 만들지도 않은 수",
       "counter": "풀지 않았지만 자기 4 · 5 이거나 δ < tau",
-      "excluded": "이미 진 국면(승률 5% 이하) · 열린 4 를 맞음 · 4 를 막을 자리가 금수 · 상대의 마지막 수가 내 3 · 4 를 막은 돌",
+      "excluded": "이미 진 국면(승률 5% 이하, 막을 자리가 금수인 4 포함) · 열린 4 를 맞음 · 상대의 마지막 수가 내 3 · 4 를 막은 돌",
       "hidden": "상대의 마지막 수에 모양 위협이 없고 결판 전인데, 기준 엔진의 여섯 후보 안에 지는 수(−M)가 있는 국면. 지는 수를 두면 놓침. 길이는 가장 짧은 지는 수순에서 공격하는 쪽의 수(short 1~4 · medium 5~8 · long 9 이상)"
     },
     "byClass": {
@@ -770,9 +770,9 @@
         {
           "from": 1900,
           "to": 2000,
-          "n": 8105,
-          "missRate": 0.00284,
-          "se": 0.00059,
+          "n": 8104,
+          "missRate": 0.00271,
+          "se": 0.00058,
           "counterRate": 0.0988
         },
         {
@@ -957,9 +957,9 @@
         "near": { "ratio": 1.42, "ci95": [1.13, 1.79], "misses": 298 }
       },
       "openThree": {
-        "diagonal": { "ratio": 2.02, "ci95": [1.56, 2.62], "misses": 297 },
-        "multi": { "ratio": 1.36, "ci95": [0.44, 4.18], "misses": 297 },
-        "near": { "ratio": 0.95, "ci95": [0.72, 1.24], "misses": 297 }
+        "diagonal": { "ratio": 2.05, "ci95": [1.58, 2.66], "misses": 296 },
+        "multi": { "ratio": 1.36, "ci95": [0.44, 4.19], "misses": 296 },
+        "near": { "ratio": 0.94, "ci95": [0.72, 1.24], "misses": 296 }
       },
       "splitThree": {
         "diagonal": { "ratio": 2.5, "ci95": [1.92, 3.26], "misses": 232 },
@@ -1032,7 +1032,7 @@
     "openThreeMiss": [
       { "grade": "fast", "n": 28819, "missRate": 0.00264 },
       { "grade": "normal", "n": 30618, "missRate": 0.00314 },
-      { "grade": "slow", "n": 31767, "missRate": 0.00214 }
+      { "grade": "slow", "n": 31766, "missRate": 0.00211 }
     ],
     "regan": [
       {

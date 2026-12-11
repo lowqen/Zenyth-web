@@ -12,7 +12,7 @@ import { createReadStream, mkdirSync, readFileSync, writeFileSync } from "node:f
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { format } from "prettier";
-import { EV_SCALE, MATE_VALUE } from "../../src/core/bots/values";
+import { EV_SCALE, MATE_VALUE, mateSign } from "../../src/core/bots/values";
 import { mix32, type SearchRec } from "./common";
 import { FLAG, NBEST, NONE, THREAT, readFeatures } from "./features";
 import { COARSE, bandLabel, bandOf, rnd, sum } from "./bands";
@@ -419,9 +419,9 @@ function respond(i: number): { c: number; kind: Kind } | null {
   if (sigmaAt(i) > MAX_SIGMA) return null;
   const fl = P.flags[i]!;
   const c = P.threat[i]! - 1;
-  // 이미 진 국면 · 막을 수 없는 4 · 상대가 내 줄을 막은 수(봇은 여기서 실수하지 않는다)는 기회로 세지 않는다.
+  // 이미 진 국면(막을 자리가 금수인 4 는 엔진이 -M0 으로 알려 준다) · 열린 4 · 상대가 내 줄을 막은 수(봇은 여기서 실수하지 않는다)는 기회로 세지 않는다.
   if (c < 0 || best[i]! <= -DECIDED) return null;
-  if (fl & (FLAG.openFour | FLAG.noBlock | FLAG.blockedMe)) return null;
+  if (fl & (FLAG.openFour | FLAG.blockedMe)) return null;
   if (c === THREAT.four - 1)
     return { c, kind: fl & (FLAG.neutral | FLAG.ownFive) ? "answered" : "miss" };
   if (fl & FLAG.neutral) return { c, kind: "answered" };
@@ -500,7 +500,7 @@ const threats = {
     miss: "위협을 모양으로 풀지 않았고, 자기 4 · 5 도 아니며, 손실 δ ≥ tau. 4 는 막지도 5 를 만들지도 않은 수",
     counter: "풀지 않았지만 자기 4 · 5 이거나 δ < tau",
     excluded:
-      "이미 진 국면(승률 5% 이하) · 열린 4 를 맞음 · 4 를 막을 자리가 금수 · 상대의 마지막 수가 내 3 · 4 를 막은 돌",
+      "이미 진 국면(승률 5% 이하, 막을 자리가 금수인 4 포함) · 열린 4 를 맞음 · 상대의 마지막 수가 내 3 · 4 를 막은 돌",
     hidden:
       "상대의 마지막 수에 모양 위협이 없고 결판 전인데, 기준 엔진의 여섯 후보 안에 지는 수(−M)가 있는 국면. 지는 수를 두면 놓침. 길이는 가장 짧은 지는 수순에서 공격하는 쪽의 수(short 1~4 · medium 5~8 · long 9 이상)",
   },
@@ -649,7 +649,8 @@ const timeControl = {
 // ── 8. 깊이 점검 요약(`depth-bias.ts` 의 치우침 없는 부분집합)
 const depthAcc = range(2).map(() => range(NB).map(() => ({ n: 0, lo: 0, hi: 0, lb: 0, hb: 0 })));
 const noise: number[] = [];
-const val = (c: SearchRec["c"][number]) => clamp(c[2] ? Math.sign(c[2]) * CLAMP : (c[1] ?? 0));
+const val = (c: SearchRec["c"][number]) =>
+  clamp(c[2] !== null ? mateSign(c[2]) * CLAMP : (c[1] ?? 0));
 for await (const line of createInterface({
   input: createReadStream(join(inDir, "samples.jsonl")),
 })) {

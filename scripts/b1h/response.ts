@@ -8,7 +8,7 @@ import { hiddenBlockedBot, nearBotLast, neutralizes } from "../../src/core/bots/
 import { opponentOf, type Color, type Grid } from "../../src/core/bots/grid";
 import { classifyThreat, type ThreatClass } from "../../src/core/bots/salience";
 import { RENJU, threatsAt, threatsIfPlaced } from "../../src/core/bots/shapes";
-import { moveKey, type Move } from "../../src/core/model/move";
+import type { Move } from "../../src/core/model/move";
 
 /** 놓침으로 세는 손실(승률 로짓). `blind.ts` 의 ADEQUATE_DELTA 와 같은 값. */
 export const TAU = 0.5;
@@ -19,8 +19,6 @@ export interface ShapeResponse {
   /** 한 수로 두 줄 이상. */
   multi: boolean;
   near: boolean;
-  /** 4 를 맞았을 때 상대가 5 를 만드는 칸(보드 인덱스). */
-  fives: number[];
   /** 상대가 열린 4(이상)를 만들었다 — 이미 막을 수 없다. */
   openFour: boolean;
   /** 상대의 마지막 수가 내 3 · 4 를 막은 돌이다. 봇은 이때 지각 실수를 하지 않는다. */
@@ -53,7 +51,6 @@ export function shapeResponse(
       diagonal: false,
       multi: false,
       near: false,
-      fives: [],
       openFour: false,
       blockedMe: hiddenBlockedBot(grid, last, me, RENJU),
       neutral: false,
@@ -65,9 +62,6 @@ export function shapeResponse(
     diagonal: info.diagonal,
     multi: info.lines >= 2,
     near: nearBotLast(threats, last, myLast),
-    fives: threats
-      .filter((t) => t.kind === "four" || t.kind === "openFour")
-      .flatMap((t) => t.points.map((p) => moveKey(p, grid.size))),
     openFour: threats.some((t) => t.kind === "openFour"),
     blockedMe: hiddenBlockedBot(grid, last, me, RENJU),
     neutral: neutralizes(grid, played, me, last, RENJU),

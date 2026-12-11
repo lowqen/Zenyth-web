@@ -19,7 +19,7 @@ import {
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { Grid, colorToMove } from "../../src/core/bots/grid";
-import { MATE_VALUE } from "../../src/core/bots/values";
+import { MATE_VALUE, mateSign } from "../../src/core/bots/values";
 import { fromKey } from "../../src/core/model/move";
 import type { B1hPlan, GameRec, SearchRec } from "./common";
 import { FLAG, NBEST, NONE, THREAT, writeFeatures, type Features } from "./features";
@@ -39,17 +39,14 @@ const whrPath = resolve(opt("whr")!);
 const outDir = resolve(opt("out", "work/b1h/agg")!);
 mkdirSync(outDir, { recursive: true });
 
-/** 후보 [칸, ev, mate] → `rawValue` 와 같은 눈금. */
-const raw = (c: SearchRec["c"][number]): number =>
-  c[2] ? Math.sign(c[2]) * MATE_VALUE - c[2] * 10 : Math.max(-19000, Math.min(19000, c[1] ?? 0));
-
 /**
- * 4 를 맞았는데 막을 자리가 흑의 금수인 국면 — 엔진은 깊이 0 에서 아무 칸이나 하나 내고 값도 0 근처라 «진 국면»으로 보이지
- * 않는다. 4 를 막지 않은 흑의 국면 2,167개를 네이티브 엔진의 금수 질의로 확인했다(이 꼴 1,072개가 모두 금수, 다른 꼴의
- * 승패 없는 국면 323개는 모두 금수 아님, 2026-12-11).
+ * 후보 [칸, ev, mate] → `rawValue` 와 같은 눈금. mate 0 은 엔진의 `-M0`(막을 자리가 금수라 이미 짐, 기록에 2,136국면)이
+ * JSON 에서 부호를 잃은 것이라 진 국면이다.
  */
-const cannotBlock = (q: SearchRec, block: readonly number[]): boolean =>
-  q.c.length === 1 && q.d === 0 && !q.c[0]![2] && !block.includes(q.c[0]![0]);
+const raw = (c: SearchRec["c"][number]): number =>
+  c[2] !== null
+    ? mateSign(c[2]) * MATE_VALUE - c[2] * 10
+    : Math.max(-19000, Math.min(19000, c[1] ?? 0));
 
 const t0 = Date.now();
 const engines = new Set(
@@ -134,7 +131,7 @@ const pos: Features["pos"] = {
   pi: new Int8Array(N).fill(-1),
   ch: new Int16Array(N).fill(NONE),
   threat: new Uint8Array(N),
-  flags: new Uint16Array(N),
+  flags: new Uint8Array(N),
 };
 const sampleFd = openSync(join(outDir, "samples.jsonl"), "w");
 let sampleBuf: string[] = [];
@@ -197,8 +194,7 @@ for (const c of plan.chunks) {
         (r.blockedMe ? FLAG.blockedMe : 0) |
         (r.neutral ? FLAG.neutral : 0) |
         (r.ownFive ? FLAG.ownFive : 0) |
-        (r.ownFour ? FLAG.ownFour : 0) |
-        (r.cls === "four" && cannotBlock(p.q, r.fives) ? FLAG.noBlock : 0);
+        (r.ownFour ? FLAG.ownFour : 0);
       n++;
     }
   }

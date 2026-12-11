@@ -9,7 +9,7 @@
 import { createReadStream } from "node:fs";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { EV_SCALE, MATE_VALUE } from "../../src/core/bots/values";
+import { EV_SCALE, MATE_VALUE, mateSign } from "../../src/core/bots/values";
 import type { SearchRec } from "./common";
 import { readFeatures } from "./features";
 import { fitRegan, type ChoiceSet } from "./regan-fit";
@@ -25,7 +25,7 @@ const DECIDED = Math.log(19) * EV_SCALE;
 const F = readFeatures(dir);
 const G = F.games;
 const val = (c: SearchRec["c"][number]) =>
-  Math.max(-CLAMP, Math.min(CLAMP, c[2] ? Math.sign(c[2]) * MATE_VALUE : (c[1] ?? 0)));
+  Math.max(-CLAMP, Math.min(CLAMP, c[2] !== null ? mateSign(c[2]) * MATE_VALUE : (c[1] ?? 0)));
 
 const EDGES = [0, 1800, 2000, 2200, 2400, 2600, 9999];
 interface Row {

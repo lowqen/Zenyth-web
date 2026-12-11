@@ -64,7 +64,7 @@ export interface B1hPlan {
 
 /** 탐색 하나의 결과. 칸은 보드 인덱스(y × 15 + x), 값은 둘 차례 쪽. */
 export interface SearchRec {
-  /** 다 끝난 반복의 후보: [칸, ev, mate]. */
+  /** 다 끝난 반복의 후보: [칸, ev, mate]. mate 0 은 엔진의 `-M0`(둘 수가 없어 이미 짐)이다 — 부호는 `mateSign`. */
   c: [number, number | null, number | null][];
   /** 그 반복의 깊이(없으면 0) · 엔진이 센 노드 · 엔진의 최종 수(-1 없음). */
   d: number;
@@ -112,7 +112,7 @@ export function decidedByQuick(q: SearchRec, p: B1hParams): boolean {
   if (q.t) return true;
   const top = q.c[0];
   if (!top) return true;
-  if (top[2] !== null && top[2] !== 0) return true;
+  if (top[2] !== null) return true;
   return top[1] !== null && Math.abs(top[1]) >= p.decidedEv;
 }
 

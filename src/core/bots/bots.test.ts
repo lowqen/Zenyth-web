@@ -9,7 +9,7 @@ import { seededRng } from "./rng";
 import { classifyThreat, lapseProbability } from "./salience";
 import { reganWeights } from "./select";
 import { fivePoints, threatsAt } from "./shapes";
-import { attackerMoves, parseEval, type Candidate } from "./values";
+import { attackerMoves, mateSign, parseEval, rawValue, type Candidate } from "./values";
 import { valuesWithVision } from "./vision";
 
 const m = (x: number, y: number): Move => ({ x, y });
@@ -101,6 +101,21 @@ describe("값 · 시야 · 선택", () => {
     expect(parseEval("-45")).toEqual({ ev: -45, mate: null });
     expect(attackerMoves(7)).toBe(4);
     expect(attackerMoves(-2)).toBe(1);
+  });
+
+  it("-M0 은 이미 진 국면이다 — JSON 을 거쳐 0 이 돼도, 시야가 짧아도", () => {
+    const lost = parseEval("-M0");
+    expect(lost.ev).toBeNull();
+    for (const mate of [lost.mate, JSON.parse(JSON.stringify(lost)).mate as number, 0]) {
+      const c: Candidate = { move: m(0, 0), ev: null, mate };
+      expect(rawValue(c)).toBeLessThan(-10_000);
+      expect(valuesWithVision([c], 1)[0]!).toBeLessThan(-10_000);
+    }
+    expect(mateSign(-0)).toBe(-1);
+    // 지는 수순은 길수록 낫고, 이미 진 것이 가장 나쁘다.
+    expect(rawValue({ move: m(0, 0), ev: null, mate: -4 })).toBeGreaterThan(
+      rawValue({ move: m(0, 0), ev: null, mate: -0 }),
+    );
   });
 
   it("시야 밖 승리는 승리로 치지 않되 일반 수보다 조금 낫다", () => {
