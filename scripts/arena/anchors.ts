@@ -24,8 +24,8 @@ const curve = JSON.parse(
   ),
 ) as Curve;
 
-/** 기준 폰(갤럭시 A16)에서 한 수 2초 안에 드는 노드(§4.3). */
-export const N_CAP = 44_000;
+/** 노드 상한. 기준 폰(갤럭시 A16)에서 한 수 약 2초(§4.3). */
+export const N_CAP = 50_000;
 
 /** 기보로 잰 구간의 아래 끝. */
 const DATA_FROM = 1600;
