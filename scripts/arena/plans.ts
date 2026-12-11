@@ -56,6 +56,15 @@ export const GAP_TOP: readonly string[] = [
   "max",
 ];
 
+/** 봇 점수를 사람 레이팅으로 옮기는 식(§4.1)을 맞출 앵커. 둔 수를 채점해 손실 분포가 닮은 사람 레이팅을 찾는다. */
+export const SCALE: readonly string[] = [
+  "1400x16",
+  ...LADDER.filter((n) => /^\d+$/.test(n)),
+  "2800x4",
+  "2800x2",
+  "max",
+];
+
 /** 앞뒤 `reach` 칸까지의 상대와 모두 `pairs` 쌍씩. */
 function ladder(names: readonly string[], reach: number, pairs: number, from: number): GameSpec[] {
   const out: GameSpec[] = [];
@@ -74,6 +83,8 @@ export function plan(name: string): GameSpec[] {
       return ladder(GAP_LOW, 2, 40, 400_000);
     case "gap-top":
       return ladder(GAP_TOP, 2, 40, 410_000);
+    case "scale":
+      return ladder(SCALE, 1, 25, 500_000);
     case "smoke":
       return ladder(["700L", "1500", "2000", "max"], 1, 1, 900_000);
     default:
