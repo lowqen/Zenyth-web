@@ -50,6 +50,20 @@ export const LADDER = [
   "2800",
 ] as const;
 
+/** L 과 M 의 경계 메우기 — 더 센 모양 점수 봇과 더 약한 엔진 봇. 앞뒤 세 칸씩 둬서 두 방식이 서로 섞이게 한다. */
+export const BOUNDARY = [
+  "850L",
+  "1000L",
+  "1150L",
+  "1300L",
+  "400",
+  "550",
+  "700",
+  "850",
+  "1000",
+  "1300",
+] as const;
+
 /** 앞뒤 `reach` 칸까지의 상대와 모두 `pairs` 쌍씩. */
 function ladder(names: readonly string[], reach: number, pairs: number, from: number): GameSpec[] {
   const out: GameSpec[] = [];
@@ -66,6 +80,8 @@ export function plan(name: string): GameSpec[] {
       return CURVE_CHECK.flatMap((r, k) => match(`${r}`, `${r}-flat`, 150, k * 1000));
     case "ladder":
       return ladder(LADDER, 2, 40, 100_000);
+    case "boundary":
+      return ladder(BOUNDARY, 3, 40, 200_000);
     case "smoke":
       return CURVE_CHECK.flatMap((r, k) => match(`${r}`, `${r}-flat`, 1, 900_000 + k * 10));
     default:

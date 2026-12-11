@@ -102,7 +102,8 @@ export function anchor(r: number, flat = false): ArenaBot {
       nbest: tier === "M" ? 8 : 6,
       s: ratingCurve(flat ? curve.flat.s : curve.s.rating, r),
       c: ratingCurve(flat ? curve.flat.c : curve.c.rating, r),
-      vcfVision: 2 + (r - 1000) / 150,
+      // 1000 아래(경계 메우기)에서도 바로 이기는 수는 본다.
+      vcfVision: Math.max(1, 2 + (r - 1000) / 150),
       lapse: {
         ...NO_LAPSE,
         rates: { ...NO_LAPSE.rates, indirect },
