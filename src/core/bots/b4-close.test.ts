@@ -241,7 +241,7 @@ describe("타라구치-10 후보 10개", () => {
     expect(out).toHaveLength(T10_OFFER);
     for (let i = 0; i < out.length; i++)
       expect(offerAllowed(four, out.slice(0, i), out[i]!)).toBe(true);
-    const bands = (offersJson as { bands: { s: number; games: number }[] }).bands;
+    const bands = (offersJson as unknown as { bands: { s: number }[] }).bands;
     expect(OFFER_S).toEqual(bands.map((b) => b.s));
     for (const s of OFFER_S) expect(s).toBeGreaterThan(0);
   });
