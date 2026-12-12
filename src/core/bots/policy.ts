@@ -3,6 +3,7 @@ import type { BotDefinition } from "./definition";
 import { filterBlind, hiddenBlockedBot, nearBotLast } from "./blind";
 import { bookMove } from "./book";
 import { blindPlacements, candidatesOf, placementsFor, type EnginePort } from "./engine-port";
+import { balancedMoves } from "./five-table";
 import { BLACK, EMPTY, WHITE, Grid, colorToMove, opponentOf, type Color } from "./grid";
 import { heuristicCandidates } from "./heuristic";
 import type { Rng } from "./rng";
@@ -17,7 +18,7 @@ import {
   type Threat,
 } from "./shapes";
 import { EV_SCALE, rawValue, type Candidate } from "./values";
-import { valuesWithVision } from "./vision";
+import { guardLosses, valuesWithVision } from "./vision";
 
 /**
  * 봇의 한 수(docs/봇-대국-설계.md §3.3). 순서:
@@ -28,7 +29,8 @@ import { valuesWithVision } from "./vision";
  *      엔진에 다시 묻는다(마지막 수 자리에 PASS). 봇의 4 를 막은 수는 놓치지 않는다.
  *   5. 승리 수순 시야 → Regan 선택 → 스타일 가중.
  *
- * 북이 있는 봇은 2 와 3 사이에서, 상대의 마지막 수가 위협을 만들지 않았으면 북의 수를 둔다(§3.3 의 1).
+ * 북이 있는 봇은 2 와 3 사이에서, 상대의 마지막 수가 위협을 만들지 않았으면 북의 수를 둔다(§3.3 의 1). 그 앞에서
+ * 엔진 봇(M · H)은 4 · 5수에 5수 유불리 표의 «정확히 동등»인 수를 먼저 본다(`five-table.ts`).
  *
  * 무작위는 모두 `rng` 하나에서 정해진 순서로 뽑는다. 같은 씨앗 + 같은 엔진 응답이면 같은 수다.
  * (WASM 엔진 응답 자체는 같은 노드에서도 갈릴 수 있다 — `scripts/joseki-facts.ts` 머리말의 측정.)
@@ -209,6 +211,24 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
     }
   }
 
+  // 5수 표로 동등 두기(§3.3): 엔진 봇이 4 · 5수를 둘 차례면 표에서 «정확히 동등»으로 가는 수를 둔다.
+  // 표에 그런 수가 없으면 난수를 쓰지 않고 지나간다(균형 개시 다섯 수 뒤에서 시작하는 아레나 판은 그대로다).
+  if (
+    bot.tier !== "L" &&
+    lapseClass === null &&
+    !dead &&
+    threats.length === 0 &&
+    (moves.length === 3 || moves.length === 4)
+  ) {
+    const ban = await forbidden();
+    const eq = balancedMoves(moves, (m) => !isForbidden(m, ban));
+    if (eq.length > 0) {
+      state.lastValue = null;
+      const mv = eq[Math.min(eq.length - 1, Math.floor(rng.next() * eq.length))]!;
+      return done({ move: mv, reason: "book", lapse: null, value: null, considered: [] }, 0);
+    }
+  }
+
   // 북: 상대가 위협을 만들지 않은 개시 국면.
   if (bot.book && lapseClass === null && !dead && threats.length === 0) {
     const ban = await forbidden();
@@ -309,19 +329,24 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
     state.vision =
       v === null || Number.isInteger(v) ? v : Math.floor(v) + (rng.next() < v % 1 ? 1 : 0);
   }
-  const values = valuesWithVision(cands, bot.tier === "L" ? null : state.vision);
+  let values = valuesWithVision(cands, bot.tier === "L" ? null : state.vision);
+  // 패배 가드(`skill.lossGuard`): 안전한 수가 있으면 본 패배를 고르지 않고, 진 판에서는 오래 버틴다.
+  let banned: boolean[] | null = null;
+  if (skill.lossGuard && bot.tier !== "L" && !shapeOnly)
+    ({ values, banned } = guardLosses(cands, values, state.vision));
   let weights = reganWeights(values, skill.s, skill.c);
   const features = styleFeatures(grid, cands, me, rule);
   if (bot.style.trap !== 0 && me === WHITE) {
     // 손실이 작아 스타일이 닿는 후보만 엔진에 묻는다.
     const best = Math.max(...values);
     for (let k = 0; k < cands.length; k++) {
-      if ((best - values[k]!) / EV_SCALE > bot.style.window) continue;
+      if ((best - values[k]!) / EV_SCALE > bot.style.window || banned?.[k]) continue;
       const mv = cands[k]!.move;
       features[k]!.trap = trapScore(grid, mv, await engine.forbidden([...moves, mv]), rule);
     }
   }
   weights = applyStyle(weights, values, features, bot.style);
+  if (banned) weights = weights.map((w, k) => (banned[k] ? 0 : w));
   const i = pick(weights, rng);
   const chosen = cands[i]!;
   state.lastValue = lapseClass === null && !shapeOnly ? clampEv(rawValue(chosen)) : null;

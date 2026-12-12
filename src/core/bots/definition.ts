@@ -1,6 +1,6 @@
 /**
  * 봇 정의(docs/봇-대국-설계.md §3.7). JSON 한 개가 봇 하나다. `target` 은 사람이 정하고,
- * `rating` · `ratingCi` · `colorTheta` 는 아레나가 쓴다(§4.4).
+ * `rating` · `ratingCi` 는 아레나가 쓴다(§4.4).
  */
 export type BotTier = "L" | "M" | "H";
 export type BotCategory =
@@ -43,6 +43,12 @@ export interface BotSkill {
   /** 승리 수순 시야(공격하는 쪽의 수). 소수면 판마다 위 · 아래 정수로 뽑는다. `null` 이면 다 본다. */
   vcfVision: number | null;
   lapse: LapseParams;
+  /**
+   * 패배 가드(§3.6, B4 마감). 켜면 둔 수가 시야 안의 패배(`-M`)인 후보는 안전한 후보가 하나라도 있으면 아예 고르지 않고,
+   * 공격하는 쪽 3수 안의 패배는 시야와 상관없이 보며, 모든 후보가 지는 판에서는 오래 버티는 수를 강하게 고른다.
+   * 사람 1500 이상의 봇만 켠다 — 그 아래는 이런 실수도 그 세기의 몫이다.
+   */
+  lossGuard?: boolean;
 }
 
 export interface BotStyle {
@@ -76,6 +82,11 @@ export interface BotBook {
   band?: number;
   /** 빈도의 지수. 1 이면 사람 빈도 그대로, 0 이면 나무의 수를 고르게, 음수면 드문 수를 더 자주. 없으면 1. */
   temperature?: number;
+  /**
+   * 공식 정석(배포 커리큘럼, `content/bots/joseki-book.json`)의 수순 위에 있을 때 정석의 다음 수를 둘 확률(0 ~ 1).
+   * 없으면 0. 정석 밖이거나 정석의 다음 수가 없으면 사람 기보 나무로 간다.
+   */
+  joseki?: number;
 }
 
 /**
@@ -105,7 +116,6 @@ export interface BotDefinition {
   rating: number | null;
   ratingCi: number | null;
   skill: BotSkill;
-  colorTheta?: { freeRenjuBlack: number; freeRenjuWhite: number };
   style: BotStyle;
   book?: BotBook;
   think: { minMs: number; maxMs: number };
@@ -191,6 +201,8 @@ export function botIssues(x: unknown): string[] {
     needNum(s, "s", "skill.", out, 0.001, 100);
     needNum(s, "c", "skill.", out, 0.1, 10);
     if (s.vcfVision !== null) needNum(s, "vcfVision", "skill.", out, 0, 225);
+    if (s.lossGuard !== undefined && typeof s.lossGuard !== "boolean")
+      out.push("skill.lossGuard: 참 · 거짓이에요");
     if (!isObj(s.lapse)) out.push("skill.lapse: 객체가 필요해요");
     else {
       const l = s.lapse;
@@ -234,6 +246,7 @@ export function botIssues(x: unknown): string[] {
       needNum(x.book, "depth", "book.", out, 0, 10);
       if (x.book.band !== undefined) needNum(x.book, "band", "book.", out, 0, 3);
       if (x.book.temperature !== undefined) needNum(x.book, "temperature", "book.", out, -3, 3);
+      if (x.book.joseki !== undefined) needNum(x.book, "joseki", "book.", out, 0, 1);
     }
   }
   if (x.measured !== undefined) {
@@ -246,13 +259,7 @@ export function botIssues(x: unknown): string[] {
       needNum(m, "games", "measured.", out, 0);
     }
   }
-  if (x.colorTheta !== undefined) {
-    if (!isObj(x.colorTheta)) out.push("colorTheta: 객체예요");
-    else {
-      needNum(x.colorTheta, "freeRenjuBlack", "colorTheta.", out);
-      needNum(x.colorTheta, "freeRenjuWhite", "colorTheta.", out);
-    }
-  }
+
   return out;
 }
 

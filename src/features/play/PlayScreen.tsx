@@ -2,16 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { BoardCanvas } from "../../core/board/BoardCanvas";
 import type { BoardRender } from "../../core/board/board-renderer";
-import { BLACK, WHITE } from "../../core/bots/grid";
-import {
-  COLOR_FIT,
-  ENGINE_LEVELS,
-  feltRating,
-  freeRenjuAdvantage,
-  freeRenjuPick,
-  levelOf,
-  ratingOf,
-} from "../../core/bots/levels";
+import { ENGINE_LEVELS, levelOf, ratingOf } from "../../core/bots/levels";
 import { botsIn } from "../../core/bots/roster";
 import type { BotDefinition } from "../../core/bots/definition";
 import { T10_OFFER } from "../../core/bots/taraguchi";
@@ -178,15 +169,7 @@ function BotFace({ bot }: { bot: BotDefinition }) {
   );
 }
 
-function BotHeader({
-  bot,
-  bubble,
-  felt,
-}: {
-  bot: BotDefinition;
-  bubble: string | null;
-  felt?: string | undefined;
-}) {
+function BotHeader({ bot, bubble }: { bot: BotDefinition; bubble: string | null }) {
   const outside = bot.tier === "L" || bot.id === ENGINE_LEVELS[ENGINE_LEVELS.length - 1]!.bot.id;
   return (
     <div className="bothead" data-k="bot-head">
@@ -200,7 +183,6 @@ function BotHeader({
         <p className="bothead__name">
           {botName(bot)} <span className="bothead__rating tnum">{ratingOf(bot)}</span>
         </p>
-        {felt && <p className="panel__hint">{felt}</p>}
         {outside && (
           <p className="panel__hint">{t("사람 기보 밖의 구간이라 늘인 추정 레이팅이에요")}</p>
         )}
@@ -275,41 +257,12 @@ function SetupSide() {
   const chosen = levelOf(setup.level);
   const bot = engine ? chosen.bot : chosenBot(setup);
 
-  // 자유 렌주면 고른 색에서의 체감(§4.5). 목록 봇은 단계를 옮기지 않고 체감만 보인다.
-  let felt: string | undefined;
-  let tooStrong = false;
-  if (!engine && setup.rule === "renju" && setup.opening === "none") {
-    tooStrong = freeRenjuAdvantage(ratingOf(bot)) > 2 * COLOR_FIT;
-    felt = t("자유 렌주 체감: 내가 흑이면 {b}, 백이면 {w}", {
-      b: feltRating(bot, WHITE),
-      w: feltRating(bot, BLACK),
-    });
-  } else if (setup.rule === "renju" && setup.opening === "none") {
-    const asBlack = freeRenjuPick(chosen, BLACK);
-    const asWhite = freeRenjuPick(chosen, WHITE);
-    const showFor = (c: ColorChoice) => (c === "black" ? asWhite : c === "white" ? asBlack : null);
-    const pick = showFor(setup.color);
-    tooStrong = !asBlack.fits || !asWhite.fits;
-    felt = pick
-      ? pick.fits
-        ? t("자유 렌주 색 보정: 봇은 {n}단계로 둬요(체감 {r})", {
-            n: pick.level.level,
-            r: pick.felt,
-          })
-        : t("자유 렌주에서는 보정이 안 돼요. 체감 {r}", { r: pick.felt })
-      : t("자유 렌주 체감: 내가 흑이면 {b}, 백이면 {w}", {
-          b: asWhite.felt,
-          w: asBlack.felt,
-        });
-  }
-
   return (
     <>
       <section className="panel" data-k="play-setup">
         <BotHeader
           bot={bot}
           bubble={engine ? t("엔진 {n}단계예요", { n: chosen.level }) : greeting(bot)}
-          felt={felt}
         />
         <Segmented<PlayCategory>
           label={t("봇 분류")}
@@ -386,9 +339,9 @@ function SetupSide() {
                   onChange={(opening) => setSetup({ opening })}
                 />
               </OptRow>
-              {tooStrong && setup.opening === "none" && (
+              {setup.opening === "none" && (
                 <p className="panel__hint" data-k="t10-advice">
-                  {t("이 세기에서는 자유 렌주의 흑이 크게 유리해요. 타라구치-10 을 권해요")}
+                  {t("자유 렌주는 흑이 유리한 규칙이에요(균형 대국은 타라구치-10 추천)")}
                 </p>
               )}
             </>
@@ -484,10 +437,6 @@ function GameSide({ game }: { game: PlayGame }) {
   const left = remaining(game);
   const n = game.moves.length;
   const myTurn = !game.result && !ask && !thinking;
-  const felt =
-    game.setup.rule === "renju" && game.setup.opening === "none"
-      ? t("자유 렌주 체감 {r}", { r: feltRating(bot, game.humanBlack ? WHITE : BLACK) })
-      : undefined;
 
   const status = game.result
     ? null
@@ -500,7 +449,7 @@ function GameSide({ game }: { game: PlayGame }) {
   return (
     <>
       <section className="panel" data-k="play-game">
-        <BotHeader bot={bot} bubble={bubble} felt={felt} />
+        <BotHeader bot={bot} bubble={bubble} />
         <p className="playcolors" data-k="play-colors">
           <span className="playcolors__side">
             <span

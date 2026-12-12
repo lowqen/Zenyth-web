@@ -131,6 +131,35 @@ const LEVELS_1: readonly string[] = [
   "max",
 ];
 
+/** B4 마감의 단계 봇(2026-12-12): 사람 1500 이상(11~24단계)에 패배 가드를 켰다. 25단계는 후보가 하나라 그대로다. */
+export const LEVELS_3: readonly string[] = [
+  "457L",
+  "595L",
+  "720L",
+  "868L",
+  "976L",
+  "1102L",
+  "1240L",
+  "1400x16b0.7",
+  "1400x16",
+  "1400",
+  "1500g",
+  "1556g",
+  "1640g",
+  "1749g",
+  "1851g",
+  "1957g",
+  "2055g",
+  "2189g",
+  "2355g",
+  "2552g",
+  "2734g",
+  "2800x4s0.2g",
+  "2800x3g",
+  "2800x2s0.05g",
+  "max",
+];
+
 /**
  * 단계 측정(§4.2): 이웃 단계끼리, 그리고 단계마다 이미 잰 봇 가장 가까운 둘과 `pairs` 쌍씩. 잰 봇이 이어 주어 지난
  * 대국과 한 번에 맞출 수 있다. `only` 가 있으면 그 봇이 낀 대진만(바뀐 단계만 다시 잴 때).
@@ -275,6 +304,15 @@ export function plan(name: string): GameSpec[] {
       const now = LEVELS_1.map((b, i) => ({ 7: "1400x16b0.7", 10: "1500", 11: "1570" })[i] ?? b);
       return levels(now, 40, 610_000, MEASURED, new Set(now.filter((b) => !LEVELS_1.includes(b))));
     }
+    case "levels-3":
+      // B4 마감: 패배 가드(`g`)를 켠 11~24단계만 다시 잰다(이웃 단계 · 가장 가까운 잰 봇 둘과 40쌍씩).
+      return levels(
+        LEVELS_3,
+        40,
+        620_000,
+        MEASURED,
+        new Set(LEVELS_3.filter((b) => b.endsWith("g"))),
+      );
     case "free":
       return free(40, 700_000);
     case "device":

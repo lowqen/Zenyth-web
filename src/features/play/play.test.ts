@@ -91,10 +91,12 @@ describe("봇과 대국 — 렌주", () => {
     expect(s().game!.humanBlack).toBe(false);
   });
 
-  it("자유 렌주는 색마다 단계를 옮긴다", () => {
-    startWith({ color: "black", level: 16, opening: "none" });
-    // 내가 흑 → 봇은 백 → 더 센 단계로.
-    expect(s().game!.botId).not.toBe("engine-16");
+  it("자유 렌주에서도 고른 단계 그대로 둔다(색 보정 없음, §4.5)", () => {
+    for (const color of ["black", "white"] as const) {
+      startWith({ color, level: 16, opening: "none" });
+      expect(s().game!.botId).toBe("engine-16");
+      s().leave();
+    }
   });
 
   it("도전 모드는 힌트 · 무르기가 없고, 친선은 세 번씩", async () => {

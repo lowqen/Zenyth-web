@@ -1858,12 +1858,6 @@ export const EN: Readonly<Record<string, string>> = {
   "도움 없이 둬요": "No help",
   "힌트 3번 · 무르기 3번": "3 hints · 3 takebacks",
   "평가 막대 · 위협 표시 · 무르기 무제한": "Eval bar · threat marks · unlimited takebacks",
-  "자유 렌주 색 보정: 봇은 {n}단계로 둬요(체감 {r})":
-    "Free renju color adjustment: the bot plays as level {n} (feels like {r})",
-  "자유 렌주에서는 보정이 안 돼요. 체감 {r}":
-    "Free renju can't be balanced at this strength. Feels like {r}",
-  "자유 렌주 체감: 내가 흑이면 {b}, 백이면 {w}":
-    "Free renju feel: {b} if I'm Black, {w} if I'm White",
   "엔진 {n}단계예요": "I'm engine level {n}",
   "성격 없는 순수 세기 사다리예요. 레이팅은 대국으로 잰 값이에요":
     "A plain strength ladder with no personality. Ratings were measured from games",
@@ -1875,8 +1869,8 @@ export const EN: Readonly<Record<string, string>> = {
   무작위: "Random",
   개시: "Opening",
   "첫 수 교환": "Swap after 1st",
-  "이 세기에서는 자유 렌주의 흑이 크게 유리해요. 타라구치-10 을 권해요":
-    "At this strength Black has a big edge in free renju. Try Taraguchi-10",
+  "자유 렌주는 흑이 유리한 규칙이에요(균형 대국은 타라구치-10 추천)":
+    "Free renju favors Black (for an even game, try Taraguchi-10)",
   "처음 흑": "First Black",
   "처음 흑을 쥘 쪽": "Who starts as Black",
   나: "Me",
@@ -1890,7 +1884,6 @@ export const EN: Readonly<Record<string, string>> = {
     "Position proving is using the engine. Stop it and start?",
   "멈추고 시작": "Stop and start",
   플레이: "Play",
-  "자유 렌주 체감 {r}": "Free renju feel {r}",
   "봇이 생각 중이에요": "The bot is thinking",
   "내 차례예요 ({color})": "Your move ({color})",
   "봇 {color}": "Bot {color}",

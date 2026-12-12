@@ -1,5 +1,7 @@
+import josekiJson from "../../../content/bots/joseki-book.json";
 import openingsJson from "../../../content/bots/human-openings.json";
-import type { Move } from "../model/move";
+import { fromKey, sameMove, type Move } from "../model/move";
+import { inverse, tf as posTf } from "../model/pos-key";
 import type { BotBook } from "./definition";
 import type { Rng } from "./rng";
 
@@ -43,6 +45,8 @@ export interface BookChoice {
   move: Move;
   /** 그 레이팅대에서 그 마디를 지난 판 수. */
   games: number;
+  /** 공식 정석의 수였나. */
+  joseki?: boolean;
 }
 
 /** 수순이 닿는 마디의 다음 수들(판 위 좌표, 같은 마디로 가는 대칭 수는 모두). 나무 밖이면 null. */
@@ -73,8 +77,30 @@ export function bookOptions(moves: readonly Move[]): { node: Node; boards: Move[
   return out.length > 0 ? out : null;
 }
 
+const JOSEKI = (josekiJson as { lines: number[][] }).lines.map((l) =>
+  l.map((k) => fromKey(k, SIZE)),
+);
+
 /**
- * 북의 한 수. 무게는 (그 레이팅대 판 수 + ½)^temperature 이고, 같은 마디로 가는 대칭 수 사이는 고르게 뽑는다.
+ * 공식 정석 수순 위의 다음 수들(판 위 좌표). 지금 수순이 어떤 정석 수순의 앞부분과 대칭 하나로 겹치면 그 수순의 다음
+ * 수를 그 대칭으로 되돌린다. 없으면 빈 목록.
+ */
+export function josekiNext(moves: readonly Move[]): Move[] {
+  const out: Move[] = [];
+  for (const line of JOSEKI) {
+    if (line.length <= moves.length) continue;
+    for (let t = 0; t < 8; t++) {
+      if (!moves.every((m, i) => sameMove(posTf(t, SIZE, m), line[i]!))) continue;
+      const next = posTf(inverse(t), SIZE, line[moves.length]!);
+      if (!out.some((o) => sameMove(o, next)) && !moves.some((m) => sameMove(m, next)))
+        out.push(next);
+    }
+  }
+  return out;
+}
+
+/**
+ * 북의 한 수. 정의의 `joseki` 확률로 공식 정석의 다음 수를 먼저 보고(§3.3), 아니면 사람 기보 나무에서 뽑는다. 무게는 (그 레이팅대 판 수 + ½)^temperature 이고, 같은 마디로 가는 대칭 수 사이는 고르게 뽑는다.
  * 북을 쓰지 않을 수 번호이거나 나무 밖이면 null. 둘 수 없는 칸(흑의 금수)은 `blocked` 로 거른다.
  */
 export function bookMove(a: {
@@ -86,6 +112,16 @@ export function bookMove(a: {
 }): BookChoice | null {
   const { book, moves, rng } = a;
   if (moves.length >= Math.min(book.depth, BOOK_PLIES)) return null;
+  if ((book.joseki ?? 0) > 0) {
+    const j = josekiNext(moves).filter((m) => !a.blocked?.(m));
+    // 정석이 있을 때만 난수를 쓴다 — 정석이 없는 국면에서는 예전과 같은 수가 나온다.
+    if (j.length > 0 && rng.next() < book.joseki!)
+      return {
+        move: j[Math.min(j.length - 1, Math.floor(rng.next() * j.length))]!,
+        games: 0,
+        joseki: true,
+      };
+  }
   const opts = bookOptions(moves)
     ?.map((o) => ({ ...o, boards: o.boards.filter((m) => !a.blocked?.(m)) }))
     .filter((o) => o.boards.length > 0);

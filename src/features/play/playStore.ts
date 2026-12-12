@@ -7,7 +7,7 @@ import {
   type EnginePort,
 } from "../../core/bots/engine-port";
 import { BLACK, Grid, WHITE } from "../../core/bots/grid";
-import { ENGINE_LEVELS, LEVELS_ENGINE_SHA, freeRenjuPick, levelOf } from "../../core/bots/levels";
+import { ENGINE_LEVELS, LEVELS_ENGINE_SHA, levelOf } from "../../core/bots/levels";
 import { LINE_CHANCE, LINE_GAP, lineEvent, pickLine } from "../../core/bots/lines";
 import { anyBot, botsIn } from "../../core/bots/roster";
 import {
@@ -660,17 +660,13 @@ export const usePlayStore = create<PlayState>((set, get) => {
   }
 
   const newGame = (setup: PlaySetup): PlayGame => {
-    const chosen = chosenBot(setup);
+    // 자유 렌주에서도 고른 봇 그대로 둔다 — 색마다 단계를 바꾸지 않는다(§4.5).
+    const bot = chosenBot(setup);
     const rnd = Math.random() < 0.5;
     const humanBlack =
       setup.rule === "taraguchi10"
         ? setup.first === "me" || (setup.first === "random" && rnd)
         : setup.color === "black" || (setup.color === "random" && rnd);
-    // 자유 렌주는 색마다 단계를 옮겨 체감을 맞춘다(§4.5 `colorTheta`). 엔진 단계만 — 목록 봇은 체감을 보여 주기만 한다.
-    const bot =
-      setup.category === "engine" && setup.rule === "renju" && setup.opening === "none"
-        ? freeRenjuPick(levelOf(setup.level), humanBlack ? WHITE : BLACK).level.bot
-        : chosen;
     return {
       setup,
       botId: bot.id,

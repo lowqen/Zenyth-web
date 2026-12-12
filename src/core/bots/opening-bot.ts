@@ -1,8 +1,10 @@
+import offersJson from "../../../content/bots/t10-offers.json";
 import { sameMove, type Move } from "../model/move";
 import { tf } from "../model/pos-key";
 import { COUNT, representative } from "../opening/opening26";
 import { BOT_NODE_CAP, candidatesOf, placementsFor, type EnginePort } from "./engine-port";
 import type { BotDefinition } from "./definition";
+import { balancedMoves, fifthOptions } from "./five-table";
 import { Grid, colorToMove } from "./grid";
 import { heuristicCandidates } from "./heuristic";
 import { ratingOf } from "./levels";
@@ -102,6 +104,11 @@ export async function botZoneMove(a: {
   const n = a.moves.length + 1;
   const grid = Grid.fromMoves(a.moves, size);
   const free = (m: Move) => grid.isEmpty(m.x, m.y) && inZone(m, n, size);
+  // 4 · 5수는 5수 유불리 표의 «정확히 동등»인 수를 먼저(`policy.ts` 와 같다, 엔진 봇만).
+  if (a.bot.tier !== "L") {
+    const eq = balancedMoves(a.moves, free);
+    if (eq.length > 0) return eq[Math.min(eq.length - 1, Math.floor(a.rng.next() * eq.length))]!;
+  }
   const r = await a.engine.search(placementsFor(a.moves), { nodes: OPENING_NODES, nbest: 12 });
   let cands: Candidate[] = candidatesOf(r).filter((c) => free(c.move));
   if (cands.length === 0) {
@@ -113,9 +120,84 @@ export async function botZoneMove(a: {
   return cands[choose(cands.map(rawValue), a.bot, a.rng)]!.move;
 }
 
+/** 5수 표 등급(흑 기준 −5 ~ +5)을 흑 쪽 ev 로. ±5 는 승패에 가까운 큰 값이다. */
+export const GRADE_EV: readonly number[] = [
+  -3000, -1200, -600, -300, -120, 0, 120, 300, 600, 1200, 3000,
+];
+
+export interface OfferOption {
+  move: Move;
+  /** 봇이 보는 값(흑 쪽 ev). */
+  value: number;
+  /** 5수 유불리 표에서 온 값인가. */
+  table: boolean;
+}
+
 /**
- * 후보 10개 내기(봇이 흑). 백이 그중 흑에게 가장 나쁜 것을 고를 테니 흑에게 좋은 수 열 개를 낸다 — 서로 대칭인
- * 것은 하나만. 낮은 봇은 Regan 무게로 뽑아 덜 좋은 수가 섞인다. 엔진 후보가 모자라면 모양 점수로 채운다.
+ * 후보 10개를 고를 바탕(봇이 흑). 서로 대칭인 수는 하나만:
+ *  1. 5수 유불리 표에 실린 5수, 등급이 높은 것부터(사람이 정리한 값이라 엔진보다 먼저 믿는다).
+ *  2. 엔진 후보(`YXNBEST 20`, `OPENING_NODES`).
+ *  3. 모자라면 모양 점수(엔진 후보보다 400 낮게 친다).
+ */
+export async function offerPool(
+  engine: EnginePort,
+  four: readonly Move[],
+  size = 15,
+): Promise<OfferOption[]> {
+  const pool: OfferOption[] = [];
+  const add = (move: Move, value: number, table: boolean) => {
+    if (
+      offerAllowed(
+        four,
+        pool.map((p) => p.move),
+        move,
+        size,
+      )
+    )
+      pool.push({ move, value, table });
+  };
+  for (const o of fifthOptions(four).sort((x, y) => y.grade - x.grade))
+    add(o.move, GRADE_EV[o.grade + 5]!, true);
+  const r = await engine.search(placementsFor(four), { nodes: OPENING_NODES, nbest: 20 });
+  for (const c of candidatesOf(r)) add(c.move, rawValue(c), false);
+  const grid = Grid.fromMoves(four, size);
+  if (pool.length < T10_OFFER + 4)
+    for (const c of heuristicCandidates(grid, colorToMove(4), { limit: 40 }))
+      add(c.move, (c.ev ?? 0) - 400, false);
+  return pool;
+}
+
+/**
+ * 제시 후보를 고르는 Regan 의 s(레이팅대 넷) — RenjuNet 타라구치-10 대국에서 사람이 실제로 낸 10개(`alt`)의 질에
+ * 맞춘 값이다(`content/bots/t10-offers.json`, `scripts/b1h/t10-offers.ts`). c 는 1.5.
+ */
+export const OFFER_S: readonly number[] = (offersJson as { bands: { s: number }[] }).bands.map(
+  (b) => b.s,
+);
+export const OFFER_C = 1.5;
+
+/** 바탕에서 10개를 고른다(되돌려 넣지 않고). */
+export function pickOffers(pool: readonly OfferOption[], s: number, rng: Rng): Move[] {
+  const out: Move[] = [];
+  const left = [...pool];
+  while (out.length < T10_OFFER && left.length > 0) {
+    const i = sampleIndex(
+      reganWeights(
+        left.map((p) => p.value),
+        s,
+        OFFER_C,
+      ),
+      rng,
+    );
+    out.push(left[i]!.move);
+    left.splice(i, 1);
+  }
+  return out;
+}
+
+/**
+ * 후보 10개 내기(봇이 흑). 백이 그중 흑에게 가장 나쁜 것을 고를 테니 흑에게 좋은 수를 낸다 — 바탕은 5수 표를 먼저
+ * 쓰고(`offerPool`), 고르는 잡음은 그 레이팅대 사람이 낸 10개의 질에 맞춘다(`OFFER_S`).
  */
 export async function botOffer(a: {
   bot: BotDefinition;
@@ -125,31 +207,8 @@ export async function botOffer(a: {
   size?: number;
 }): Promise<Move[]> {
   const size = a.size ?? 15;
-  const r = await a.engine.search(placementsFor(a.four), { nodes: OPENING_NODES, nbest: 20 });
-  const pool: Candidate[] = [];
-  const add = (c: Candidate) => {
-    if (
-      offerAllowed(
-        a.four,
-        pool.map((p) => p.move),
-        c.move,
-        size,
-      )
-    )
-      pool.push(c);
-  };
-  for (const c of candidatesOf(r)) add(c);
-  const grid = Grid.fromMoves(a.four, size);
-  if (pool.length < T10_OFFER + 4)
-    for (const c of heuristicCandidates(grid, colorToMove(4), { limit: 40 }))
-      add({ ...c, ev: (c.ev ?? 0) - 400 });
-  const out: Move[] = [];
-  const left = [...pool];
-  while (out.length < T10_OFFER && left.length > 0) {
-    const i = choose(left.map(rawValue), a.bot, a.rng);
-    out.push(left[i]!.move);
-    left.splice(i, 1);
-  }
+  const pool = await offerPool(a.engine, a.four, size);
+  const out = pickOffers(pool, OFFER_S[humanBand(ratingOf(a.bot))]!, a.rng);
   // 그래도 모자라면(거의 없다) 천원 가까운 빈칸에서.
   for (const m of zoneCells(a.four, 99, size)) {
     if (out.length >= T10_OFFER) break;

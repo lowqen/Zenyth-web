@@ -170,7 +170,7 @@ export const rosterName = (b: BotDefinition): string => `bot:${b.id}@${strengthH
 
 /**
  * 봇 이름 → 정의. 명단 봇은 `rosterName`(지금 정의와 해시가 같아야 한다). `1700` · 모양 점수 `700L` · `max`, 엔진 봇 뒤에는 손잡이를 붙인다: 후보 수 `x3`, s `s0.2`,
- * 경계 실수 `b0.5`(`bridgeLapse`). 예: `2800x2s0.05`, `1400x16b0.5`.
+ * 경계 실수 `b0.5`(`bridgeLapse`), 패배 가드 `g`(`skill.lossGuard`, B4 마감). 예: `2800x2s0.05`, `1400x16b0.5`, `1957g`.
  */
 export function arenaBot(name: string): BotDefinition {
   if (name === "max") return maxBot();
@@ -179,15 +179,16 @@ export function arenaBot(name: string): BotDefinition {
     if (!b) throw new Error(`명단에 없거나 정의가 바뀐 봇: ${name}`);
     return b;
   }
-  const m = /^(\d+)(?:(L)|((?:[xsb]\d+(?:\.\d+)?)*))$/.exec(name);
+  const m = /^(\d+)(?:(L)|((?:[xsb]\d+(?:\.\d+)?|g)*))$/.exec(name);
   if (!m) throw new Error(`모르는 봇: ${name}`);
   if (m[2]) return shapeAnchor(Number(m[1]));
   const bot = anchor(Number(m[1]));
   if (!m[3]) return bot;
   const skill = { ...bot.skill };
-  for (const [, k, v] of m[3].matchAll(/([xsb])(\d+(?:\.\d+)?)/g)) {
+  for (const [, k, v] of m[3].matchAll(/([xsbg])(\d+(?:\.\d+)?)?/g)) {
     const x = Number(v);
-    if (k === "x") skill.nbest = x;
+    if (k === "g") skill.lossGuard = true;
+    else if (k === "x") skill.nbest = x;
     else if (k === "s") skill.s = x;
     else skill.lapse = bridgeLapse(x);
   }

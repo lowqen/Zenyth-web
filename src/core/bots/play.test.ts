@@ -1,18 +1,9 @@
 import { describe, expect, it } from "vitest";
 import openingsJson from "../../../content/bots/human-openings.json";
 import statsJson from "../../../content/bots/human-stats.json";
-import freeJson from "../../../content/bots/free-renju.json";
 import { openingAreaOk } from "../model/referee";
 import type { Move } from "../model/move";
-import { BLACK, WHITE } from "./grid";
-import {
-  ENGINE_LEVELS,
-  feltRating,
-  freeRenjuAdvantage,
-  freeRenjuPick,
-  levelOf,
-  ratingOf,
-} from "./levels";
+import { ENGINE_LEVELS, levelOf, ratingOf } from "./levels";
 import { OPENING26_FREQ, T10_HUMAN, botRifOpening, humanBand } from "./opening-bot";
 import { seededRng } from "./rng";
 import { inZone, newT10, offerAllowed, pendingStep, zoneCells } from "./taraguchi";
@@ -26,28 +17,6 @@ describe("엔진 25단계", () => {
     for (let i = 1; i < r.length; i++) expect(r[i]).toBeGreaterThan(r[i - 1]!);
     expect(levelOf(0).level).toBe(1);
     expect(levelOf(99).level).toBe(25);
-  });
-});
-
-describe("자유 렌주 색 보정(§4.5)", () => {
-  const bands = (freeJson as { bands: { from: number; to: number; advantage: number }[] }).bands;
-  it("흑 이점은 대의 가운데에서 잰 값이다", () => {
-    for (const b of bands.slice(0, -1))
-      expect(freeRenjuAdvantage((b.from + b.to) / 2)).toBeCloseTo(b.advantage, 5);
-  });
-  it("봇이 흑이면 낮은 단계, 백이면 높은 단계로 체감을 맞춘다", () => {
-    const l16 = levelOf(16); // 2015, A ≈ +250 대
-    const asBlack = freeRenjuPick(l16, BLACK);
-    const asWhite = freeRenjuPick(l16, WHITE);
-    expect(asBlack.level.level).toBeLessThan(16);
-    expect(asWhite.level.level).toBeGreaterThan(16);
-    expect(asBlack.fits && asWhite.fits).toBe(true);
-    expect(Math.abs(asBlack.felt - ratingOf(l16.bot))).toBeLessThanOrEqual(50);
-  });
-  it("꼭대기는 백으로 보정이 안 된다(타라구치-10 권함)", () => {
-    const top = levelOf(25);
-    expect(freeRenjuPick(top, WHITE).fits).toBe(false);
-    expect(feltRating(top.bot, BLACK)).toBeGreaterThan(ratingOf(top.bot));
   });
 });
 
