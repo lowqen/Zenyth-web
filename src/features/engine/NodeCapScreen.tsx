@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { placementsFor } from "../../core/bots/engine-port";
+import { BOT_NODE_CAP, placementsFor } from "../../core/bots/engine-port";
 import { useEngineStore } from "../../engine/engine-state";
 import { t } from "../../i18n/i18n";
 import { nodeCap, percentile, type CapSample } from "./nodeCap";
@@ -27,10 +27,11 @@ export function NodeCapScreen() {
   const [failed, setFailed] = useState(false);
   const variant = useEngineStore((s) => s.engine.variant);
 
-  const run = async () => {
+  /** `fixed` 가 있으면 1차 측정 없이 그 노드로만 둬서 시간을 잰다(정한 상한의 확인). */
+  const run = async (fixed?: number) => {
     setFailed(false);
     setResult(null);
-    const total = NODE_CAP_POSITIONS.length * 2;
+    const total = NODE_CAP_POSITIONS.length * (fixed ? 1 : 2);
     let done = 0;
     const pass = async (nodes: number): Promise<CapSample[]> => {
       const out: CapSample[] = [];
@@ -51,8 +52,7 @@ export function NodeCapScreen() {
       await useEngineStore
         .getState()
         .botSearch(placementsFor(NODE_CAP_POSITIONS[0]!), { nodes: PROBE_NODES, nbest: 6 });
-      const probe = await pass(PROBE_NODES);
-      const cap = nodeCap(probe, PROBE_NODES / 2);
+      const cap = fixed ?? nodeCap(await pass(PROBE_NODES), PROBE_NODES / 2);
       if (cap === null || cap <= 0) throw new Error("no samples");
       const check = (await pass(cap)).filter((s) => s.nodes >= cap / 2);
       const ms = check.map((s) => s.ms);
@@ -85,6 +85,14 @@ export function NodeCapScreen() {
           onClick={() => void run()}
         >
           {step ? t("재는 중 {done}/{total}", step) : t("재기")}
+        </button>
+        <button
+          type="button"
+          className="button--tonal"
+          disabled={step !== null}
+          onClick={() => void run(BOT_NODE_CAP)}
+        >
+          {t("{nodes}노드로 확인", { nodes: BOT_NODE_CAP.toLocaleString() })}
         </button>
       </div>
       {failed && <p className="panel__hint">{t("엔진을 쓸 수 없어 재지 못했어요")}</p>}

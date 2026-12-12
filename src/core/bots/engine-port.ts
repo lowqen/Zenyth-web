@@ -23,6 +23,9 @@ export const BOT_ENGINE = {
   vcThread: 0,
 } as const;
 
+/** 봇 노드 상한(`N_cap`). 기준 폰(갤럭시 A16 크롬)에서 한 수 약 2초(docs/봇-대국-설계.md §4.3). */
+export const BOT_NODE_CAP = 50_000;
+
 /** 봇 질의의 `INFO` 키 · 값(노드만 봇마다). 깊이 상한은 칸 수 — 노드 상한이 끝을 정한다. */
 export function botInfoPairs(nodes: number, size: number): [string, number][] {
   return [

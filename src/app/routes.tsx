@@ -8,6 +8,7 @@ import {
   DatabaseScreen,
   JosekiScreen,
   LibraryScreen,
+  BotCheckScreen,
   NodeCapScreen,
   OpeningExplorer,
   RankingScreen,
@@ -117,6 +118,8 @@ export const router = createBrowserRouter(
 
         // 봇 노드 상한 측정(docs/봇-대국-설계.md §4.3) — 메뉴에 없고 기준 폰에서 주소로 연다.
         { path: "dev/node-cap", element: <NodeCapScreen /> },
+        // 기준 폰 확인(§4.4): 아레나와 같은 판을 이 기기에서 둬서 결과를 견준다.
+        { path: "dev/bot-check", element: <BotCheckScreen /> },
 
         { path: "*", element: <Navigate to="/board" replace /> },
       ],

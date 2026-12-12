@@ -3,8 +3,10 @@
  * `arenaBot`)으로 정한다. 이름은 «세기 곡선»(앵커의 아레나 레이팅, §4.4)을 거꾸로 읽어 골랐다:
  * 목표 → 아레나(`arena-scale.json` 의 식을 거꾸로) → 그 아레나 레이팅이 나오는 공칭 · 후보 수 · s · 경계 실수.
  *
- * 25단계는 노드 상한의 엔진 최대(`max`)이고 잰 값을 그대로 보인다. 그 값이 3000 보다 낮아 21~24 는 2400 과 그 값
- * 사이를 다섯으로 나눴다(§4.2).
+ * 25단계는 노드 상한의 엔진 최대(`max`)이고 잰 값을 그대로 보인다. 그 값(약 2830)이 3000 보다 낮아 21~24 는 2400
+ * 과 그 값 사이를 다섯으로 나눴다(§4.2).
+ *
+ * 첫 측정(`levels-1`) 뒤 목표에서 30점 넘게 벗어난 8 · 11 · 12단계만 그 측정의 이웃 값으로 다시 골랐다(`levels-2`).
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -26,11 +28,11 @@ export const LEVELS: readonly Level[] = (
     [850, "976L"],
     [1000, "1102L"],
     [1100, "1240L"],
-    [1200, "1400x16b0.5"],
+    [1200, "1400x16b0.7"],
     [1300, "1400x16"],
     [1400, "1400"],
-    [1500, "1485"],
-    [1600, "1556"],
+    [1500, "1500"],
+    [1600, "1570"],
     [1700, "1640"],
     [1800, "1749"],
     [1900, "1851"],
@@ -61,10 +63,49 @@ export const toDisplay = (arena: number): number => SCALE_LINE.a * arena + SCALE
 export const toArena = (display: number): number => (display - SCALE_LINE.b) / SCALE_LINE.a;
 
 /**
- * 2026-12-12 까지 잰 봇의 아레나 레이팅(사다리 두 번째 · 틈 메우기 · 환산식 대국 6,050판을 한 번에, 2000 고정).
+ * 잰 봇의 아레나 레이팅(2026-12-12, 사다리 두 번째 · 틈 메우기 · 환산식 대국 · 단계 첫 측정 12,770판을 한 번에, 2000 고정).
  * 단계 봇의 대국 상대를 고르는 데만 쓴다 — 단계의 레이팅은 새 대국까지 모두 넣어 다시 맞춘다.
  */
 export const MEASURED: Readonly<Record<string, number>> = {
+  "250L": 228,
+  "400L": 275,
+  "550L": 414,
+  "700L": 564,
+  "850L": 725,
+  "1000L": 931,
+  "1150L": 1082,
+  "1300L": 1151,
+  "1450L": 1168,
+  "1400x16b1": 1116,
+  "1400x16b0.5": 1253,
+  "1400x16b0.25": 1282,
+  "1400x16": 1318,
+  "1400x12": 1341,
+  "1400": 1381,
+  "1485": 1435,
+  "1500": 1496,
+  "1556": 1548,
+  "1600": 1641,
+  "1700": 1728,
+  "1800": 1820,
+  "1900": 1901,
+  "2000": 2000,
+  "2100": 2104,
+  "2200": 2139,
+  "2300": 2163,
+  "2400": 2268,
+  "2500": 2276,
+  "2600": 2332,
+  "2700": 2369,
+  "2800": 2437,
+  "2800x4": 2535,
+  "2800x3": 2569,
+  "2800x2": 2635,
+  max: 2719,
+};
+
+/** 첫 단계 측정(`levels-1`)의 상대를 고른 표(그때까지의 6,050판). 그 대진표를 그대로 재현하려고 남긴다. */
+export const MEASURED_6050: Readonly<Record<string, number>> = {
   "250L": 164,
   "400L": 206,
   "550L": 355,
@@ -98,8 +139,13 @@ export const MEASURED: Readonly<Record<string, number>> = {
 };
 
 /** 아레나 레이팅 `r` 에 가장 가까운 잰 봇 `k` 개(자기 자신은 뺀다). */
-export function nearestMeasured(r: number, k: number, except: string): string[] {
-  return Object.entries(MEASURED)
+export function nearestMeasured(
+  r: number,
+  k: number,
+  except: string,
+  table: Readonly<Record<string, number>> = MEASURED,
+): string[] {
+  return Object.entries(table)
     .filter(([n]) => n !== except)
     .sort((a, b) => Math.abs(a[1] - r) - Math.abs(b[1] - r))
     .slice(0, k)

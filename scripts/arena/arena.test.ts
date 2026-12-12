@@ -4,11 +4,16 @@ import { seededRng } from "../../src/core/bots/rng";
 import { heuristicCandidates } from "../../src/core/bots/heuristic";
 import { Grid, colorToMove } from "../../src/core/bots/grid";
 import { PASS, fromKey, isPass } from "../../src/core/model/move";
-import { N_CAP, anchor, pathSkill, shapeAnchor } from "./anchors";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { N_CAP, anchor, arenaBot, pathSkill, shapeAnchor } from "./anchors";
+import { PLAN_FILE } from "./device-plan";
 import { fitElo, type Pairing } from "./elo";
-import { playGame } from "./game";
+import { gameSeeds, playGame } from "./game";
+import { LEVELS } from "./levels";
 import { moveLoss } from "./loss";
 import { pairOf, plan } from "./plans";
+import { WASM_FILE, sha } from "./pool";
 
 describe("Bradley-Terry", () => {
   it("정한 레이팅 차이와 흑 이점을 되찾는다", () => {
@@ -165,5 +170,49 @@ describe("L 앵커 · 사다리", () => {
       expect(pairOf(g[i]!.id)).toBe(pairOf(g[i + 1]!.id));
       expect([g[i]!.black, g[i]!.opening]).toEqual([g[i + 1]!.white, g[i + 1]!.opening]);
     }
+  });
+});
+
+describe("25단계 · 기준 폰 확인", () => {
+  it("이름의 손잡이가 정의에 들어간다", () => {
+    const b = arenaBot("1400x16b0.5");
+    expect([b.skill.nbest, b.skill.lapse.perGame, b.skill.lapse.rates.openThree]).toEqual([
+      16, 2, 0.06,
+    ]);
+    const t = arenaBot("2800x2s0.05");
+    expect([t.skill.nbest, t.skill.s, t.skill.nodes]).toEqual([2, 0.05, N_CAP]);
+    expect(() => arenaBot("2800y2")).toThrow();
+  });
+
+  it("단계는 25개이고, 목표가 오르며, 단계 대진표의 판 번호가 겹치지 않는다", () => {
+    expect(LEVELS).toHaveLength(25);
+    const targets = LEVELS.flatMap((l) => (l.target === null ? [] : [l.target]));
+    expect(targets).toHaveLength(24);
+    targets.slice(1).forEach((x, i) => expect(x).toBeGreaterThan(targets[i]!));
+    for (const n of ["levels-1", "free", "device"]) {
+      const g = plan(n);
+      expect(new Set(g.map((x) => x.id)).size).toBe(g.length);
+    }
+  });
+
+  it("폰 확인 화면의 대진 파일이 지금 단계 · 엔진과 같다(`device.ts plan` 으로 다시 쓴다)", () => {
+    const file = JSON.parse(
+      readFileSync(fileURLToPath(new URL(`../../${PLAN_FILE}`, import.meta.url)), "utf8"),
+    ) as {
+      engine: string;
+      bots: Record<string, unknown>;
+      games: { id: number; black: string; white: string; opening: number[]; seeds: number[] }[];
+    };
+    expect(file.engine).toBe(sha(fileURLToPath(new URL(`../../${WASM_FILE}`, import.meta.url))));
+    expect(file.games).toEqual(
+      plan("device").map((g) => ({
+        id: g.id,
+        black: g.black,
+        white: g.white,
+        opening: g.opening,
+        seeds: gameSeeds(g.id),
+      })),
+    );
+    for (const [n, def] of Object.entries(file.bots)) expect(def).toEqual(arenaBot(n));
   });
 });

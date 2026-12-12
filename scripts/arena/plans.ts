@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { GameSpec } from "./game";
-import { LEVELS, MEASURED, nearestMeasured, toArena } from "./levels";
+import { LEVELS, MEASURED, MEASURED_6050, nearestMeasured, toArena } from "./levels";
 
 const openings = (
   JSON.parse(
@@ -80,8 +80,8 @@ function ladder(names: readonly string[], reach: number, pairs: number, from: nu
 }
 
 /** 단계 봇의 이웃을 고르는 데 쓰는 아레나 레이팅: 잰 값이 있으면 그것, 없으면 목표. */
-const guess = (bot: string, target: number | null) =>
-  MEASURED[bot] ?? (target === null ? MEASURED.max! : toArena(target));
+const guess = (bot: string, target: number | null, table: Readonly<Record<string, number>>) =>
+  table[bot] ?? (target === null ? table.max! : toArena(target));
 
 /**
  * 경계 · 꼭대기에서 손잡이의 기울기를 보려고 단계 봇 옆에 함께 재는 봇과 그 상대. 단계가 목표에서 벗어나면 이 값으로
@@ -95,19 +95,57 @@ export const LEVEL_PROBES: readonly [string, string[]][] = [
   ["2800x2s0.02", ["2800x2", "max"]],
 ];
 
+/** 첫 측정 때의 단계 봇(2026-12-12, 실행 48915729786). 대진표가 늘 같은 판을 내도록 얼려 둔다. */
+const LEVELS_1: readonly string[] = [
+  "457L",
+  "595L",
+  "720L",
+  "868L",
+  "976L",
+  "1102L",
+  "1240L",
+  "1400x16b0.5",
+  "1400x16",
+  "1400",
+  "1485",
+  "1556",
+  "1640",
+  "1749",
+  "1851",
+  "1957",
+  "2055",
+  "2189",
+  "2355",
+  "2552",
+  "2734",
+  "2800x4s0.2",
+  "2800x3",
+  "2800x2s0.05",
+  "max",
+];
+
 /**
- * 25단계 첫 측정(§4.2): 이웃 단계끼리, 그리고 단계마다 이미 잰 봇 가장 가까운 둘과 40쌍씩. 잰 봇이 이어 주어
- * 지난 6,050판과 한 번에 맞출 수 있다.
+ * 단계 측정(§4.2): 이웃 단계끼리, 그리고 단계마다 이미 잰 봇 가장 가까운 둘과 `pairs` 쌍씩. 잰 봇이 이어 주어 지난
+ * 대국과 한 번에 맞출 수 있다. `only` 가 있으면 그 봇이 낀 대진만(바뀐 단계만 다시 잴 때).
  */
-function levels(pairs: number, from: number): GameSpec[] {
+function levels(
+  bots: readonly string[],
+  pairs: number,
+  from: number,
+  table: Readonly<Record<string, number>>,
+  only?: ReadonlySet<string>,
+): GameSpec[] {
   const out: GameSpec[] = [];
-  const add = (a: string, b: string) => out.push(...match(a, b, pairs, from + out.length));
-  LEVELS.forEach((l, i) => {
-    const next = LEVELS[i + 1];
-    if (next) add(l.bot, next.bot);
-    for (const ref of nearestMeasured(guess(l.bot, l.target), 2, l.bot)) add(l.bot, ref);
+  const add = (a: string, b: string) => {
+    if (!only || only.has(a) || only.has(b)) out.push(...match(a, b, pairs, from + out.length));
+  };
+  bots.forEach((bot, i) => {
+    const next = bots[i + 1];
+    if (next) add(bot, next);
+    if (only && !only.has(bot)) return;
+    const target = LEVELS[i]!.target;
+    for (const ref of nearestMeasured(guess(bot, target, table), 2, bot, table)) add(bot, ref);
   });
-  for (const [bot, refs] of LEVEL_PROBES) for (const ref of refs) add(bot, ref);
   return out;
 }
 
@@ -122,6 +160,24 @@ function free(pairs: number, from: number): GameSpec[] {
   return out;
 }
 
+/**
+ * 기준 폰 확인(§4.4 «같은지 확인»): 폰(`/dev/bot-check`)과 CI 가 같은 판을 두고 결과를 견준다. [단계, 단계, 쌍 수].
+ * 노드가 적은 단계 · 중간 · 상한 단계에서 하나씩. 폰에서 약 30분.
+ */
+export const DEVICE_MATCHES: readonly [number, number, number][] = [
+  [10, 11, 10],
+  [14, 15, 10],
+  [19, 20, 8],
+];
+
+function device(from: number): GameSpec[] {
+  const out: GameSpec[] = [];
+  const bot = (k: number) => LEVELS[k - 1]!.bot;
+  for (const [a, b, pairs] of DEVICE_MATCHES)
+    out.push(...match(bot(a), bot(b), pairs, from + out.length));
+  return out;
+}
+
 export function plan(name: string): GameSpec[] {
   switch (name) {
     case "ladder":
@@ -132,10 +188,20 @@ export function plan(name: string): GameSpec[] {
       return ladder(GAP_TOP, 2, 40, 410_000);
     case "scale":
       return ladder(SCALE, 1, 25, 500_000);
-    case "levels-1":
-      return levels(40, 600_000);
+    case "levels-1": {
+      const out = levels(LEVELS_1, 40, 600_000, MEASURED_6050);
+      for (const [bot, refs] of LEVEL_PROBES)
+        for (const ref of refs) out.push(...match(bot, ref, 40, 600_000 + out.length));
+      return out;
+    }
+    case "levels-2": {
+      const now = LEVELS.map((l) => l.bot);
+      return levels(now, 40, 610_000, MEASURED, new Set(now.filter((b) => !LEVELS_1.includes(b))));
+    }
     case "free":
       return free(40, 700_000);
+    case "device":
+      return device(800_000);
     case "smoke":
       return ladder(["700L", "1500", "2000", "max"], 1, 1, 900_000);
     default:

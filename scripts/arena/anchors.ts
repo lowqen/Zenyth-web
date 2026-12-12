@@ -11,9 +11,10 @@
  * 열린 3 · 띈 3 을 못 보는 비율은 기보의 추세(1400대 8~9%, 낮을수록 늘어남)를 이어 10~50% · 15~60% 로 늘린다.
  */
 import { NO_LAPSE, parseBot, type BotDefinition } from "../../src/core/bots/definition";
+import { BOT_NODE_CAP } from "../../src/core/bots/engine-port";
 
 /** 노드 상한. 기준 폰(갤럭시 A16)에서 한 수 약 2초(§4.3). */
-export const N_CAP = 50_000;
+export const N_CAP = BOT_NODE_CAP;
 
 export const visionFor = (nodes: number): number => Math.max(1, 2 + 6.7 * Math.log10(nodes / 1000));
 
