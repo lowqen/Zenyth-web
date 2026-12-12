@@ -5,6 +5,7 @@ import { NO_LAPSE, botIssues, strengthHash, type BotDefinition } from "./definit
 import type { BotPlacement, EnginePort } from "./engine-port";
 import { Grid } from "./grid";
 import { ENGINE_LEVELS } from "./levels";
+import { lineEvent, pickLine } from "./lines";
 import { chooseMove, newBotGameState, trapScore } from "./policy";
 import { ROSTER, anyBot, botsIn } from "./roster";
 import { seededRng } from "./rng";
@@ -222,5 +223,33 @@ describe("명단(입문 · 스타일)", () => {
     ).toBe(h);
     expect(strengthHash({ ...b, skill: { ...b.skill, s: b.skill.s + 0.01 } })).not.toBe(h);
     expect(strengthHash({ ...b, book: { from: "renjunet", depth: 3 } })).not.toBe(h);
+  });
+});
+
+describe("말풍선", () => {
+  const four = [{ kind: "four" as const, dir: 0, diagonal: false, split: false, points: [] }];
+  const m4 = bot({ tier: "M" });
+  const l4 = bot({ tier: "L" });
+  it("값이 크게 오르면 상대의 실수, 크게 내리면 상대의 좋은 수, 봇의 4 면 위협", () => {
+    const base = { reason: "select" as const, humanThreats: [], botThreats: [] };
+    expect(lineEvent({ ...base, bot: m4, value: 300, prevValue: 0 })).toBe("blunder");
+    expect(lineEvent({ ...base, bot: m4, value: -250, prevValue: 0 })).toBe("goodMove");
+    expect(lineEvent({ ...base, bot: m4, value: 50, prevValue: 0 })).toBeNull();
+    expect(lineEvent({ ...base, bot: m4, value: 50, prevValue: 0, botThreats: four })).toBe(
+      "threat",
+    );
+    // 메이트 값끼리는 자른 뒤 견준다: 이기던 판에서 조금 덜 이기는 건 급변이 아니다.
+    expect(lineEvent({ ...base, bot: m4, value: 19_000, prevValue: 19_960 })).toBeNull();
+    expect(lineEvent({ ...base, bot: m4, value: 300, prevValue: 0, reason: "book" })).toBeNull();
+  });
+  it("L 봇은 값 대신 상대의 4 · 열린 3 을 좋은 수로 본다", () => {
+    const base = { reason: "select" as const, value: 900, prevValue: 0, botThreats: [] };
+    expect(lineEvent({ ...base, bot: l4, humanThreats: four })).toBe("goodMove");
+    expect(lineEvent({ ...base, bot: l4, humanThreats: [] })).toBeNull();
+  });
+  it("정의에 말이 없으면 null(기본 문구를 쓴다)", () => {
+    expect(pickLine(l4, "win", "ko", seededRng(1))).toBeNull();
+    const k = ROSTER[0]!;
+    expect(k.lines.win!.map((l) => l.en)).toContain(pickLine(k, "win", "en", seededRng(1)));
   });
 });

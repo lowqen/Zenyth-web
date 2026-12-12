@@ -9,6 +9,7 @@ import {
   JosekiScreen,
   LibraryScreen,
   BotCheckScreen,
+  BotReviewScreen,
   NodeCapScreen,
   OpeningExplorer,
   PlayScreen,
@@ -131,6 +132,8 @@ export const router = createBrowserRouter(
         { path: "dev/node-cap", element: <NodeCapScreen /> },
         // 기준 폰 확인(§4.4): 아레나와 같은 판을 이 기기에서 둬서 결과를 견준다.
         { path: "dev/bot-check", element: <BotCheckScreen /> },
+        // 사람 눈 검수(§8 B4): 봇끼리 한 판을 보며 어색한 수에 표시를 단다.
+        { path: "dev/bot-review", element: <BotReviewScreen /> },
 
         { path: "*", element: <Navigate to="/board" replace /> },
       ],

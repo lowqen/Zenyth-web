@@ -49,9 +49,19 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
       );
     },
   },
+  // 입문 · 스타일 목록(B4) — 분류 단추는 고르기 패널의 첫 라디오 묶음(입문 · 스타일 · 엔진).
+  ...[0, 1].map((nth) => ({
+    path: "/play",
+    prepare: async (p: Page) => {
+      await p.locator('[data-k="play-setup"] [role="radio"]').nth(nth).click();
+      await p.locator('[data-k="bot-list"]').waitFor({ timeout: 5000 });
+    },
+  })),
   {
     path: "/play",
     prepare: async (p) => {
+      // 엔진 분류로 되돌리고 시작한다(목록 장면이 고른 분류가 남아 있다).
+      await p.locator('[data-k="play-setup"] [role="radio"]').nth(2).click();
       await p.locator('[data-k="play-start"]').click();
       await p.locator('[data-k="play-game"]').waitFor({ timeout: 5000 });
     },

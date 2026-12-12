@@ -4,18 +4,21 @@ import { BoardCanvas } from "../../core/board/BoardCanvas";
 import type { BoardRender } from "../../core/board/board-renderer";
 import { BLACK, WHITE } from "../../core/bots/grid";
 import {
+  COLOR_FIT,
   ENGINE_LEVELS,
   feltRating,
+  freeRenjuAdvantage,
   freeRenjuPick,
   levelOf,
   ratingOf,
 } from "../../core/bots/levels";
+import { botsIn } from "../../core/bots/roster";
 import type { BotDefinition } from "../../core/bots/definition";
 import { T10_OFFER } from "../../core/bots/taraguchi";
 import { moveKey, type Move } from "../../core/model/move";
 import { Segmented } from "../../components/controls";
 import { ConfirmBox } from "../../components/ConfirmBox";
-import { msg, t } from "../../i18n/i18n";
+import { getLang, msg, t } from "../../i18n/i18n";
 import { IS_DESKTOP } from "../../app/desktop/platform";
 import { useBoardStore } from "../board/boardStore";
 import { useClockStore } from "../board/clockStore";
@@ -25,13 +28,16 @@ import { useGameStore } from "../board/gameStore";
 import {
   botName,
   botOf,
+  chosenBot,
   needsForbidden,
+  nextSetup,
   remaining,
   threatCells,
   usePlayStore,
   zoneFor,
   type ColorChoice,
   type FirstChoice,
+  type PlayCategory,
   type PlayGame,
   type PlayMode,
   type PlayRule,
@@ -211,19 +217,74 @@ const MODE_NOTE: Record<PlayMode, string> = {
   custom: msg("평가 막대 · 위협 표시 · 무르기 무제한"),
 };
 
+const CATEGORY_LABEL: Record<PlayCategory, string> = {
+  intro: msg("입문"),
+  style: msg("스타일"),
+  engine: msg("엔진"),
+};
+const CATEGORY_NOTE: Record<PlayCategory, string> = {
+  intro: msg("오목을 막 배우는 봇이에요. 바로 생긴 4 도 가끔 못 봐요"),
+  style: msg("성격이 있는 봇이에요. 레이팅은 대국으로 잰 값이에요"),
+  engine: msg("성격 없는 순수 세기 사다리예요. 레이팅은 대국으로 잰 값이에요"),
+};
+
+const lang = () => (getLang() === "en" ? "en" : "ko");
+
+/** 고르는 화면의 말풍선 — 봇의 첫 인사, 없으면 소개. */
+function greeting(bot: BotDefinition): string | null {
+  const g = bot.lines.greet?.[0] ?? bot.blurb;
+  return g ? g[lang()] : null;
+}
+
+function BotList({ category }: { category: Exclude<PlayCategory, "engine"> }) {
+  const setup = usePlayStore((s) => s.setup);
+  const setSetup = usePlayStore((s) => s.setSetup);
+  const chosen = chosenBot(setup);
+  return (
+    <ul className="botlist" data-k="bot-list">
+      {botsIn(category).map((b) => (
+        <li key={b.id}>
+          <button
+            type="button"
+            className="botlist__item"
+            aria-pressed={b.id === chosen.id}
+            data-bot={b.id}
+            onClick={() => setSetup({ botId: b.id })}
+          >
+            <BotFace bot={b} />
+            <span className="botlist__text">
+              <span className="botlist__name">
+                {botName(b)} <span className="bothead__rating tnum">{ratingOf(b)}</span>
+              </span>
+              {b.blurb && <span className="botlist__blurb">{b.blurb[lang()]}</span>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function SetupSide() {
   const setup = usePlayStore((s) => s.setup);
   const setSetup = usePlayStore((s) => s.setSetup);
   const start = usePlayStore((s) => s.start);
   const busy = usePlayStore((s) => s.busy);
   const stopOther = usePlayStore((s) => s.stopOtherAndStart);
+  const engine = setup.category === "engine";
   const chosen = levelOf(setup.level);
-  const bot = chosen.bot;
+  const bot = engine ? chosen.bot : chosenBot(setup);
 
-  // 자유 렌주면 고른 색에서의 체감(§4.5).
+  // 자유 렌주면 고른 색에서의 체감(§4.5). 목록 봇은 단계를 옮기지 않고 체감만 보인다.
   let felt: string | undefined;
   let tooStrong = false;
-  if (setup.rule === "renju" && setup.opening === "none") {
+  if (!engine && setup.rule === "renju" && setup.opening === "none") {
+    tooStrong = freeRenjuAdvantage(ratingOf(bot)) > 2 * COLOR_FIT;
+    felt = t("자유 렌주 체감: 내가 흑이면 {b}, 백이면 {w}", {
+      b: feltRating(bot, WHITE),
+      w: feltRating(bot, BLACK),
+    });
+  } else if (setup.rule === "renju" && setup.opening === "none") {
     const asBlack = freeRenjuPick(chosen, BLACK);
     const asWhite = freeRenjuPick(chosen, WHITE);
     const showFor = (c: ColorChoice) => (c === "black" ? asWhite : c === "white" ? asBlack : null);
@@ -245,30 +306,44 @@ function SetupSide() {
   return (
     <>
       <section className="panel" data-k="play-setup">
-        <BotHeader bot={bot} bubble={t("엔진 {n}단계예요", { n: chosen.level })} felt={felt} />
-        <h2 className="panel__title">{t("엔진")}</h2>
-        <p className="panel__hint">
-          {t("성격 없는 순수 세기 사다리예요. 레이팅은 대국으로 잰 값이에요")}
-        </p>
-        <label className="levelslider">
-          <span className="levelslider__label">
-            {t("{n}단계", { n: chosen.level })} · <span className="tnum">{ratingOf(bot)}</span>
-          </span>
-          <input
-            type="range"
-            min={1}
-            max={ENGINE_LEVELS.length}
-            step={1}
-            value={setup.level}
-            aria-label={t("엔진 단계")}
-            aria-valuetext={t("{n}단계, 레이팅 {r}", { n: chosen.level, r: ratingOf(bot) })}
-            onChange={(e) => setSetup({ level: Number(e.target.value) })}
-          />
-          <span className="levelslider__ends tnum" aria-hidden="true">
-            <span>{ratingOf(ENGINE_LEVELS[0]!.bot)}</span>
-            <span>{ratingOf(ENGINE_LEVELS[ENGINE_LEVELS.length - 1]!.bot)}</span>
-          </span>
-        </label>
+        <BotHeader
+          bot={bot}
+          bubble={engine ? t("엔진 {n}단계예요", { n: chosen.level }) : greeting(bot)}
+          felt={felt}
+        />
+        <Segmented<PlayCategory>
+          label={t("봇 분류")}
+          value={setup.category}
+          options={(["intro", "style", "engine"] as const).map((c) => ({
+            value: c,
+            label: t(CATEGORY_LABEL[c]),
+          }))}
+          onChange={(category) => setSetup({ category })}
+        />
+        <p className="panel__hint">{t(CATEGORY_NOTE[setup.category])}</p>
+        {setup.category !== "engine" ? (
+          <BotList category={setup.category} />
+        ) : (
+          <label className="levelslider">
+            <span className="levelslider__label">
+              {t("{n}단계", { n: chosen.level })} · <span className="tnum">{ratingOf(bot)}</span>
+            </span>
+            <input
+              type="range"
+              min={1}
+              max={ENGINE_LEVELS.length}
+              step={1}
+              value={setup.level}
+              aria-label={t("엔진 단계")}
+              aria-valuetext={t("{n}단계, 레이팅 {r}", { n: chosen.level, r: ratingOf(bot) })}
+              onChange={(e) => setSetup({ level: Number(e.target.value) })}
+            />
+            <span className="levelslider__ends tnum" aria-hidden="true">
+              <span>{ratingOf(ENGINE_LEVELS[0]!.bot)}</span>
+              <span>{ratingOf(ENGINE_LEVELS[ENGINE_LEVELS.length - 1]!.bot)}</span>
+            </span>
+          </label>
+        )}
       </section>
 
       <section className="panel" data-k="play-options">
@@ -649,7 +724,7 @@ function ResultCard({ game }: { game: PlayGame }) {
         <button type="button" className="button--tonal" onClick={rematch}>
           {t("다시 하기")}
         </button>
-        {game.setup.level < ENGINE_LEVELS.length && (
+        {nextSetup(game.setup) && (
           <button type="button" onClick={nextBot}>
             {t("다음 봇")}
           </button>

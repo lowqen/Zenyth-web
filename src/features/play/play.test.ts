@@ -3,8 +3,11 @@ import type { BotPlacement, EnginePort } from "../../core/bots/engine-port";
 import { inZone } from "../../core/bots/taraguchi";
 import type { Move } from "../../core/model/move";
 import { useEngineStore } from "../../engine/engine-state";
+import { anyBot, botsIn } from "../../core/bots/roster";
 import {
   DEFAULT_SETUP,
+  chosenBot,
+  nextSetup,
   setPlayEnginePortForTest,
   setThinkScaleForTest,
   undoFloor,
@@ -208,5 +211,32 @@ describe("봇과 대국 — 타라구치-10", () => {
     const g = s().game!;
     expect(g.moves.length).toBe(6);
     expect(g.t10!.offers.some((o) => o.x === g.moves[4]!.x && o.y === g.moves[4]!.y)).toBe(true);
+  });
+});
+
+describe("봇과 대국 — 입문 · 스타일 (B4)", () => {
+  it("목록에서 고른 봇이 두고, 인사 · 끝 말이 그 봇의 말이며, 기록에 고른 봇이 남는다", async () => {
+    startWith({ category: "style", botId: "seongbyeok", color: "black", rule: "renju" });
+    const g = s().game!;
+    expect(g.botId).toBe("seongbyeok"); // 목록 봇은 자유 렌주에서도 단계를 옮기지 않는다
+    const greet = anyBot("seongbyeok")!.lines.greet!.map((l) => l.ko);
+    expect(greet).toContain(s().bubble);
+    s().tap({ x: 7, y: 7 });
+    await settle();
+    expect(s().game!.moves).toHaveLength(2);
+    s().resign();
+    const lose = anyBot("seongbyeok")!.lines.win!.map((l) => l.ko);
+    expect(lose).toContain(s().bubble); // 내가 기권하면 봇이 이긴 말
+  });
+
+  it("다음 봇은 같은 분류에서 레이팅이 바로 위인 봇이고, 끝이면 없다", () => {
+    const intro = botsIn("intro");
+    const first: PlaySetup = { ...DEFAULT_SETUP, category: "intro", botId: intro[0]!.id };
+    expect(nextSetup(first)!.botId).toBe(intro[1]!.id);
+    expect(nextSetup({ ...first, botId: intro.at(-1)!.id })).toBeNull();
+    expect(nextSetup({ ...DEFAULT_SETUP, level: 25 })).toBeNull();
+    expect(nextSetup({ ...DEFAULT_SETUP, level: 3 })!.level).toBe(4);
+    // 없는 봇을 고르면 그 분류의 첫 봇.
+    expect(chosenBot({ ...first, botId: "nobody" }).id).toBe(intro[0]!.id);
   });
 });

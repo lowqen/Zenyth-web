@@ -56,6 +56,9 @@ export const CurriculumStudio = lazyScreen(
 export const NodeCapScreen = lazy(async () => ({
   default: (await import("../features/engine/NodeCapScreen")).NodeCapScreen,
 }));
+export const BotReviewScreen = lazy(async () => ({
+  default: (await import("../features/engine/BotReviewScreen")).BotReviewScreen,
+}));
 export const BotCheckScreen = lazy(async () => ({
   default: (await import("../features/engine/BotCheckScreen")).BotCheckScreen,
 }));

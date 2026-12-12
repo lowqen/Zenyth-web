@@ -9913,6 +9913,76 @@ button.libopenings__row:hover:not(:disabled) {
   margin-left: var(--space-s);
   color: var(--c-on-surface-variant);
 }
+/* 목록 분류(입문 · 스타일)의 봇 고르기. 한 줄이 얼굴 · 이름과 레이팅 · 소개다. */
+.botlist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: var(--space-l) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.botlist__item {
+  display: flex;
+  gap: var(--space-l);
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-s) var(--space-l);
+  text-align: left;
+  color: var(--c-on-surface);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+}
+.botlist__item:hover {
+  background: var(--c-surface-container-high);
+}
+.botlist__item[aria-pressed="true"] {
+  background: var(--c-secondary-container);
+  border-color: var(--c-primary);
+}
+.botlist__item .botface {
+  width: 40px;
+  height: 40px;
+  font: var(--type-title-small);
+}
+.botlist__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.botlist__name {
+  font: var(--type-title-small);
+}
+.botlist__blurb {
+  font: var(--type-body-small);
+  color: var(--c-on-surface-variant);
+}
+/* 검수 화면(/dev/bot-review)의 수 목록 — 개발용이라 단순하게. */
+.reviewlist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  max-height: 60vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  font: var(--type-body-small);
+  list-style: none;
+}
+.reviewlist li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+  align-items: center;
+}
+.reviewlist li[data-cur] {
+  background: var(--c-secondary-container);
+}
+.reviewlist strong {
+  color: var(--c-error);
+}
 .levelslider {
   display: flex;
   flex-direction: column;

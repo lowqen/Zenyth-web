@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { BotDefinition } from "../../core/bots/definition";
+import type { BotDefinition, LineEvent } from "../../core/bots/definition";
 import {
   BOT_NODE_CAP,
   candidatesOf,
@@ -7,14 +7,9 @@ import {
   type EnginePort,
 } from "../../core/bots/engine-port";
 import { BLACK, Grid, WHITE } from "../../core/bots/grid";
-import {
-  ENGINE_LEVELS,
-  LEVELS_ENGINE_SHA,
-  findBot,
-  freeRenjuPick,
-  levelOf,
-  type EngineLevel,
-} from "../../core/bots/levels";
+import { ENGINE_LEVELS, LEVELS_ENGINE_SHA, freeRenjuPick, levelOf } from "../../core/bots/levels";
+import { LINE_CHANCE, LINE_GAP, lineEvent, pickLine } from "../../core/bots/lines";
+import { anyBot, botsIn } from "../../core/bots/roster";
 import {
   botOffer,
   botOffersTen,
@@ -70,8 +65,13 @@ export type RenjuOpening = "none" | "rif" | "swapFirst";
 export type ColorChoice = "black" | "white" | "random";
 export type FirstChoice = "me" | "bot" | "random";
 export type PlayMode = "challenge" | "friendly" | "custom";
+/** 고르는 화면의 분류(§6). 엔진은 슬라이더, 나머지는 목록이다. */
+export type PlayCategory = "intro" | "style" | "engine";
 
 export interface PlaySetup {
+  category: PlayCategory;
+  /** 목록 분류에서 고른 봇. 엔진 분류면 쓰지 않는다. */
+  botId: string | null;
   /** 고른 엔진 단계(1..25). */
   level: number;
   rule: PlayRule;
@@ -84,6 +84,8 @@ export interface PlaySetup {
 }
 
 export const DEFAULT_SETUP: PlaySetup = {
+  category: "engine",
+  botId: null,
   level: 10,
   rule: "renju",
   opening: "none",
@@ -127,6 +129,8 @@ export interface PlayGame {
   startedAt: number;
   /** 기록에 넣었는가(한 번만). */
   saved: boolean;
+  /** 말풍선: 마지막으로 말한 수 번호와 지난 봇 수의 값(대국 중 말을 고른다, `core/bots/lines.ts`). */
+  talk?: { lastPly: number; prevValue: number | null };
 }
 
 /** 사람에게 기다리는 판 바깥의 결정. */
@@ -190,8 +194,34 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const colorOf = (n: number): StoneColor => (n % 2 === 0 ? "black" : "white");
 const humanColor = (g: PlayGame): StoneColor => (g.humanBlack ? "black" : "white");
 const humanToMove = (g: PlayGame): boolean => colorOf(g.moves.length) === humanColor(g);
-export const botOf = (g: PlayGame): BotDefinition =>
-  (findBot(g.botId) ?? levelOf(g.setup.level)).bot;
+export const botOf = (g: PlayGame): BotDefinition => anyBot(g.botId) ?? levelOf(g.setup.level).bot;
+
+/** 고르는 화면에서 고른 봇(자유 렌주의 색 보정 전). 목록 분류인데 고른 봇이 없으면 그 분류의 첫 봇. */
+export function chosenBot(s: PlaySetup): BotDefinition {
+  if (s.category === "engine") return levelOf(s.level).bot;
+  const list = botsIn(s.category);
+  return list.find((b) => b.id === s.botId) ?? list[0] ?? levelOf(s.level).bot;
+}
+
+/** 끝난 판 뒤 «다음 봇»: 같은 분류에서 레이팅이 바로 위인 봇. 없으면 null. */
+export function nextSetup(s: PlaySetup): PlaySetup | null {
+  if (s.category === "engine")
+    return s.level < ENGINE_LEVELS.length ? { ...s, level: s.level + 1 } : null;
+  const list = botsIn(s.category);
+  const i = list.findIndex((b) => b.id === chosenBot(s).id);
+  const next = list[i + 1];
+  return next ? { ...s, botId: next.id } : null;
+}
+
+/** 봇의 말 한 줄 — 정의에 없으면 기본 문구. */
+function lineOf(
+  bot: BotDefinition,
+  ev: LineEvent,
+  rng: Rng,
+  fallback: string | null,
+): string | null {
+  return pickLine(bot, ev, getLang() === "en" ? "en" : "ko", rng) ?? fallback;
+}
 
 /** 판 번호 · 수 번호 · 쓰임마다 다른 씨앗 — 새로고침 뒤 이어 두어도 같은 판이면 같은 수가 나온다. */
 function rngFor(g: PlayGame, salt: number): Rng {
@@ -262,6 +292,7 @@ function loadSaved(): { setup: PlaySetup; game: PlayGame | null } {
       game?: PlayGame | null;
     } | null;
     const setup = { ...DEFAULT_SETUP, ...(x?.setup ?? {}) };
+    if (!["intro", "style", "engine"].includes(setup.category)) setup.category = "engine";
     const game = x?.game && Array.isArray(x.game.moves) ? x.game : null;
     return { setup, game };
   } catch {
@@ -333,13 +364,14 @@ export const usePlayStore = create<PlayState>((set, get) => {
     dropLock();
     const bot = botOf(g);
     const me = humanColor(g);
+    const rng = rngFor(g, 41);
     set({
       bubble:
         result.winner === null
-          ? t("비겼어요. 좋은 판이었어요")
+          ? lineOf(bot, "draw", rng, t("비겼어요. 좋은 판이었어요"))
           : result.winner === me
-            ? t("졌어요. 잘 두셨어요")
-            : t("이겼어요. 한 판 더 해요"),
+            ? lineOf(bot, "lose", rng, t("졌어요. 잘 두셨어요"))
+            : lineOf(bot, "win", rng, t("이겼어요. 한 판 더 해요")),
     });
     void record({ ...g, result }, bot);
   };
@@ -353,7 +385,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
       date: Date.now(),
       botId: bot.id,
       botVersion: bot.version,
-      chosenBotId: levelOf(g.setup.level).bot.id,
+      chosenBotId: chosenBot(g.setup).id,
       engineSha: LEVELS_ENGINE_SHA,
       rule: g.setup.rule,
       opening: g.setup.rule === "renju" ? g.setup.opening : null,
@@ -487,6 +519,8 @@ export const usePlayStore = create<PlayState>((set, get) => {
       let moveTo: Move | null = null;
       let think = 0;
       let nextState: BotGameState | null = null;
+      let said: string | null = null;
+      let talk = g0.talk ?? { lastPly: -LINE_GAP, prevValue: null };
       if (g0.setup.rule === "renju" && g0.setup.opening === "rif" && n === 0) {
         // RIF: 흑을 쥔 봇이 첫 세 수를 한꺼번에.
         const three = botRifOpening(bot, rngFor(g0, 29));
@@ -527,9 +561,30 @@ export const usePlayStore = create<PlayState>((set, get) => {
         moveTo = d.move;
         think = d.thinkMs;
         nextState = d.state;
+        // 말풍선: 봇이 가진 판단(고른 수의 값 · 모양)만으로.
+        const grid = Grid.fromMoves(g0.moves, BOARD);
+        const last = g0.moves.at(-1);
+        const humanThreats = last ? threatsAt(grid, last) : [];
+        grid.set(d.move.x, d.move.y, g0.moves.length % 2 === 0 ? BLACK : WHITE);
+        const ev = lineEvent({
+          bot,
+          reason: d.reason,
+          value: d.value,
+          prevValue: talk.prevValue,
+          humanThreats,
+          botThreats: threatsAt(grid, d.move),
+        });
+        const rng = rngFor(g0, 43);
+        if (ev && n - talk.lastPly >= LINE_GAP && rng.next() < LINE_CHANCE) {
+          said = lineOf(bot, ev, rng, null);
+          if (said) talk = { ...talk, lastPly: n };
+        }
+        talk = { ...talk, prevValue: d.value };
       }
       if (!(await waitThink(e, t0, think))) return;
-      if (nextState) patchGame({ botState: nextState });
+      if (nextState) patchGame({ botState: nextState, talk });
+      // 말이 없으면 지난 말풍선을 걷는다(인사 · 지난 말이 판 내내 남지 않게).
+      if (nextState) set({ bubble: said });
       set({ thinking: false });
       place(moveTo, false);
       advance();
@@ -605,17 +660,17 @@ export const usePlayStore = create<PlayState>((set, get) => {
   }
 
   const newGame = (setup: PlaySetup): PlayGame => {
-    const chosen = levelOf(setup.level);
+    const chosen = chosenBot(setup);
     const rnd = Math.random() < 0.5;
     const humanBlack =
       setup.rule === "taraguchi10"
         ? setup.first === "me" || (setup.first === "random" && rnd)
         : setup.color === "black" || (setup.color === "random" && rnd);
-    // 자유 렌주는 색마다 단계를 옮겨 체감을 맞춘다(§4.5 `colorTheta`).
+    // 자유 렌주는 색마다 단계를 옮겨 체감을 맞춘다(§4.5 `colorTheta`). 엔진 단계만 — 목록 봇은 체감을 보여 주기만 한다.
     const bot =
-      setup.rule === "renju" && setup.opening === "none"
-        ? freeRenjuPick(chosen, humanBlack ? WHITE : BLACK).level.bot
-        : chosen.bot;
+      setup.category === "engine" && setup.rule === "renju" && setup.opening === "none"
+        ? freeRenjuPick(levelOf(setup.level), humanBlack ? WHITE : BLACK).level.bot
+        : chosen;
     return {
       setup,
       botId: bot.id,
@@ -631,6 +686,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
       result: null,
       startedAt: Date.now(),
       saved: false,
+      talk: { lastPly: -LINE_GAP, prevValue: null },
     };
   };
 
@@ -648,7 +704,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
       hint: null,
       evalBlack: null,
       stalled: false,
-      bubble: t("잘 부탁해요"),
+      bubble: lineOf(botOf(g), "greet", rngFor(g, 47), t("잘 부탁해요")),
     });
     clock().reset();
     clock().setActive(timed() && get().attached);
@@ -674,6 +730,8 @@ export const usePlayStore = create<PlayState>((set, get) => {
     setSetup: (patch) => {
       const setup = { ...get().setup, ...patch };
       setup.level = Math.max(1, Math.min(ENGINE_LEVELS.length, Math.round(setup.level)));
+      if (setup.category !== "engine" && !botsIn(setup.category).some((b) => b.id === setup.botId))
+        setup.botId = botsIn(setup.category)[0]?.id ?? null;
       set({ setup });
     },
 
@@ -852,8 +910,8 @@ export const usePlayStore = create<PlayState>((set, get) => {
     },
 
     nextBot: () => {
-      const cur = get().game?.setup ?? get().setup;
-      const setup = { ...cur, level: Math.min(ENGINE_LEVELS.length, cur.level + 1) };
+      const setup = nextSetup(get().game?.setup ?? get().setup);
+      if (!setup) return;
       set({ setup });
       if (!holdLock()) return;
       begin(setup);
@@ -900,8 +958,6 @@ export function threatCells(g: PlayGame): Move[] {
     x.kind === "three" || x.kind === "four" || x.kind === "openFour" ? x.points : [],
   );
 }
-
-export const levelEntry = (g: PlayGame): EngineLevel => findBot(g.botId) ?? levelOf(g.setup.level);
 
 // 대국과 고르기는 이 브라우저에 남긴다 — 새로고침해도 판이 이어진다.
 if (typeof localStorage !== "undefined") {
