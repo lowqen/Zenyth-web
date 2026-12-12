@@ -173,6 +173,25 @@ const scenes = only.length ? SCENES.filter((s) => only.includes(s.name)) : SCENE
 const shotName = (scene: string, v: Variant) =>
   `${scene}-${v.width}-${v.amoled ? "amoled" : v.theme}.png`;
 
+/**
+ * 연속으로 찍은 두 장이 바이트까지 같을 때까지 다시 찍는다(Playwright `toHaveScreenshot` 과 같은 방법, 최대 5번).
+ * 2026-12-12 studio-wizard-wide-light 에서 방금 «완료»가 된 걸음의 원만 반 픽셀쯤 내려 그려진 판이 한 번 찍혔다
+ * (가장자리 13픽셀, 채널 최대 16). 바로 앞의 기록 실행에서는 같은 장면이 골든과 바이트까지 같았다.
+ */
+async function stableShot(page: Page): Promise<Buffer> {
+  const shoot = () => page.screenshot({ animations: "disabled", caret: "hide", fullPage: false });
+  let prev = await shoot();
+  for (let i = 0; i < 5; i++) {
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    );
+    const next = await shoot();
+    if (next.equals(prev)) return next;
+    prev = next;
+  }
+  return prev;
+}
+
 async function shootVariant(browser: Browser, v: Variant) {
   const out: Array<{ name: string; png: Buffer; errors: string[] }> = [];
   for (const scene of scenes.filter((s) => !v.scenes || v.scenes.includes(s.name))) {
@@ -234,7 +253,7 @@ async function shootVariant(browser: Browser, v: Variant) {
       // 두 프레임 — 글꼴이 들어온 뒤의 배치가 칠해질 때까지.
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     });
-    const png = await page.screenshot({ animations: "disabled", caret: "hide", fullPage: false });
+    const png = await stableShot(page);
     out.push({ name: shotName(scene.name, v), png, errors });
     await context.close();
   }
