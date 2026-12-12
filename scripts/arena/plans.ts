@@ -223,6 +223,7 @@ export const ANCHOR_TABLE = JSON.parse(
   ),
 ) as {
   engine: { sha256: string };
+  games: number;
   blackAdvantage: number;
   ratings: Record<string, { arena: number; se: number; games: number }>;
 };

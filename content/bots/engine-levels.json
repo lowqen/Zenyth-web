@@ -18,14 +18,14 @@
     "a95": [0.9154, 1.2409],
     "b95": [-451.6, 238.3]
   },
-  "games": 13650,
+  "games": 17090,
   "levels": [
     {
       "level": 1,
       "target": 250,
       "arenaBot": "457L",
       "arena": 359,
-      "arenaSe": 60,
+      "arenaSe": 61,
       "games": 240,
       "bot": {
         "id": "engine-01",
@@ -136,7 +136,7 @@
       "level": 3,
       "target": 550,
       "arenaBot": "720L",
-      "arena": 590,
+      "arena": 591,
       "arenaSe": 55,
       "games": 320,
       "bot": {
@@ -249,7 +249,7 @@
       "target": 850,
       "arenaBot": "976L",
       "arena": 888,
-      "arenaSe": 50,
+      "arenaSe": 51,
       "games": 320,
       "bot": {
         "id": "engine-05",
@@ -583,13 +583,13 @@
     {
       "level": 11,
       "target": 1500,
-      "arenaBot": "1500",
-      "arena": 1491,
-      "arenaSe": 36,
-      "games": 1060,
+      "arenaBot": "1500g",
+      "arena": 1487,
+      "arenaSe": 38,
+      "games": 320,
       "bot": {
         "id": "engine-11",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 11단계",
           "en": "Engine level 11"
@@ -597,8 +597,8 @@
         "category": "engine",
         "color": "#799e38",
         "target": 1500,
-        "rating": 1508,
-        "ratingCi": 75,
+        "rating": 1503,
+        "ratingCi": 81,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -632,20 +632,21 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
     {
       "level": 12,
       "target": 1600,
-      "arenaBot": "1556",
-      "arena": 1559,
-      "arenaSe": 36,
-      "games": 480,
+      "arenaBot": "1556g",
+      "arena": 1591,
+      "arenaSe": 31,
+      "games": 320,
       "bot": {
         "id": "engine-12",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 12단계",
           "en": "Engine level 12"
@@ -653,8 +654,8 @@
         "category": "engine",
         "color": "#839e38",
         "target": 1600,
-        "rating": 1581,
-        "ratingCi": 77,
+        "rating": 1615,
+        "ratingCi": 66,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -688,20 +689,21 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
     {
       "level": 13,
       "target": 1700,
-      "arenaBot": "1640",
-      "arena": 1693,
-      "arenaSe": 34,
-      "games": 400,
+      "arenaBot": "1640g",
+      "arena": 1680,
+      "arenaSe": 31,
+      "games": 320,
       "bot": {
         "id": "engine-13",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 13단계",
           "en": "Engine level 13"
@@ -709,8 +711,8 @@
         "category": "engine",
         "color": "#8d9e38",
         "target": 1700,
-        "rating": 1725,
-        "ratingCi": 71,
+        "rating": 1712,
+        "ratingCi": 65,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -744,20 +746,21 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
     {
       "level": 14,
       "target": 1800,
-      "arenaBot": "1749",
-      "arena": 1781,
-      "arenaSe": 31,
+      "arenaBot": "1749g",
+      "arena": 1776,
+      "arenaSe": 29,
       "games": 320,
       "bot": {
         "id": "engine-14",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 14단계",
           "en": "Engine level 14"
@@ -765,8 +768,8 @@
         "category": "engine",
         "color": "#979e38",
         "target": 1800,
-        "rating": 1820,
-        "ratingCi": 64,
+        "rating": 1815,
+        "ratingCi": 60,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -800,20 +803,21 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
     {
       "level": 15,
       "target": 1900,
-      "arenaBot": "1851",
-      "arena": 1866,
+      "arenaBot": "1851g",
+      "arena": 1867,
       "arenaSe": 27,
       "games": 320,
       "bot": {
         "id": "engine-15",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 15단계",
           "en": "Engine level 15"
@@ -822,7 +826,7 @@
         "color": "#9e9b38",
         "target": 1900,
         "rating": 1912,
-        "ratingCi": 56,
+        "ratingCi": 57,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -856,20 +860,21 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
     {
       "level": 16,
       "target": 2000,
-      "arenaBot": "1957",
-      "arena": 1962,
+      "arenaBot": "1957g",
+      "arena": 1948,
       "arenaSe": 23,
       "games": 320,
       "bot": {
         "id": "engine-16",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 16단계",
           "en": "Engine level 16"
@@ -877,7 +882,7 @@
         "category": "engine",
         "color": "#9e9138",
         "target": 2000,
-        "rating": 2015,
+        "rating": 1999,
         "ratingCi": 48,
         "style": {
           "attack": 0,
@@ -912,20 +917,21 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
     {
       "level": 17,
       "target": 2100,
-      "arenaBot": "2055",
-      "arena": 2032,
+      "arenaBot": "2055g",
+      "arena": 2045,
       "arenaSe": 23,
       "games": 320,
       "bot": {
         "id": "engine-17",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 17단계",
           "en": "Engine level 17"
@@ -933,8 +939,8 @@
         "category": "engine",
         "color": "#9e8738",
         "target": 2100,
-        "rating": 2090,
-        "ratingCi": 49,
+        "rating": 2105,
+        "ratingCi": 48,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -968,20 +974,21 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
     {
       "level": 18,
       "target": 2200,
-      "arenaBot": "2189",
+      "arenaBot": "2189g",
       "arena": 2128,
-      "arenaSe": 29,
+      "arenaSe": 28,
       "games": 320,
       "bot": {
         "id": "engine-18",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 18단계",
           "en": "Engine level 18"
@@ -990,7 +997,7 @@
         "color": "#9e7e38",
         "target": 2200,
         "rating": 2194,
-        "ratingCi": 60,
+        "ratingCi": 58,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1024,20 +1031,21 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
     {
       "level": 19,
       "target": 2300,
-      "arenaBot": "2355",
-      "arena": 2220,
-      "arenaSe": 34,
+      "arenaBot": "2355g",
+      "arena": 2254,
+      "arenaSe": 30,
       "games": 320,
       "bot": {
         "id": "engine-19",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 19단계",
           "en": "Engine level 19"
@@ -1045,8 +1053,8 @@
         "category": "engine",
         "color": "#9e7438",
         "target": 2300,
-        "rating": 2292,
-        "ratingCi": 72,
+        "rating": 2329,
+        "ratingCi": 64,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1080,20 +1088,21 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
     {
       "level": 20,
       "target": 2400,
-      "arenaBot": "2552",
-      "arena": 2302,
-      "arenaSe": 37,
+      "arenaBot": "2552g",
+      "arena": 2308,
+      "arenaSe": 33,
       "games": 320,
       "bot": {
         "id": "engine-20",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 20단계",
           "en": "Engine level 20"
@@ -1101,8 +1110,8 @@
         "category": "engine",
         "color": "#9e6a38",
         "target": 2400,
-        "rating": 2381,
-        "ratingCi": 79,
+        "rating": 2387,
+        "ratingCi": 69,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1136,20 +1145,21 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
     {
       "level": 21,
       "target": 2490,
-      "arenaBot": "2734",
-      "arena": 2393,
-      "arenaSe": 40,
+      "arenaBot": "2734g",
+      "arena": 2391,
+      "arenaSe": 34,
       "games": 320,
       "bot": {
         "id": "engine-21",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 21단계",
           "en": "Engine level 21"
@@ -1157,8 +1167,8 @@
         "category": "engine",
         "color": "#9e6038",
         "target": 2490,
-        "rating": 2479,
-        "ratingCi": 84,
+        "rating": 2477,
+        "ratingCi": 71,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1192,20 +1202,21 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
     {
       "level": 22,
       "target": 2570,
-      "arenaBot": "2800x4s0.2",
-      "arena": 2480,
-      "arenaSe": 42,
+      "arenaBot": "2800x4s0.2g",
+      "arena": 2500,
+      "arenaSe": 35,
       "games": 320,
       "bot": {
         "id": "engine-22",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 22단계",
           "en": "Engine level 22"
@@ -1213,8 +1224,8 @@
         "category": "engine",
         "color": "#9e5638",
         "target": 2570,
-        "rating": 2573,
-        "ratingCi": 89,
+        "rating": 2594,
+        "ratingCi": 75,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1248,20 +1259,21 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
     {
       "level": 23,
       "target": 2660,
-      "arenaBot": "2800x3",
-      "arena": 2569,
-      "arenaSe": 41,
-      "games": 800,
+      "arenaBot": "2800x3g",
+      "arena": 2567,
+      "arenaSe": 34,
+      "games": 320,
       "bot": {
         "id": "engine-23",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 23단계",
           "en": "Engine level 23"
@@ -1269,8 +1281,8 @@
         "category": "engine",
         "color": "#9e4c38",
         "target": 2660,
-        "rating": 2669,
-        "ratingCi": 87,
+        "rating": 2666,
+        "ratingCi": 72,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1304,20 +1316,21 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
     {
       "level": 24,
       "target": 2740,
-      "arenaBot": "2800x2s0.05",
-      "arena": 2662,
-      "arenaSe": 44,
+      "arenaBot": "2800x2s0.05g",
+      "arena": 2670,
+      "arenaSe": 40,
       "games": 320,
       "bot": {
         "id": "engine-24",
-        "version": 1,
+        "version": 2,
         "name": {
           "ko": "엔진 24단계",
           "en": "Engine level 24"
@@ -1325,8 +1338,8 @@
         "category": "engine",
         "color": "#9e4238",
         "target": 2740,
-        "rating": 2769,
-        "ratingCi": 93,
+        "rating": 2778,
+        "ratingCi": 85,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1360,7 +1373,8 @@
             "scale": 1,
             "perGame": 1,
             "swingThreshold": 400
-          }
+          },
+          "lossGuard": true
         }
       }
     },
