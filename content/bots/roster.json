@@ -1053,8 +1053,8 @@
       "tier": "M",
       "color": "#d2691e",
       "target": 1900,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1934,
+      "ratingCi": 61,
       "basis": "엔진 앵커 1830, 금수 함정 +1.5 · 공격 +0.3, 북 6수",
       "skill": {
         "theta": 1.83,
@@ -1152,6 +1152,13 @@
             "en": "Neither of us got fooled"
           }
         ]
+      },
+      "measured": {
+        "defHash": "dc6bd6f2f00db6fb",
+        "arena": 1887,
+        "arenaSe": 29.1,
+        "games": 480,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
