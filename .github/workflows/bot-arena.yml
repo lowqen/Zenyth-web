@@ -90,8 +90,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+      # 배포 WASM 의 망 파일(대국)과 채점 엔진을 받는다 — 대국만 해도 망 파일이 있어야 한다.
       - uses: ./.github/actions/score-engine
-        if: env.SCORE_NODES != '0'
 
       - name: 대국
         run: |
