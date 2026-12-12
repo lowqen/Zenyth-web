@@ -34,5 +34,12 @@ desktop
 # 엔진 패치 짝 목록 — tools/ci/patch_pairs.py --update 가 다시 쓴다(json.dumps 그대로 두어야 재기록 diff 가 깨끗하다).
 tools/patches/android-pairs.json
 
+# 정석 초안과 엔진 사실 — scripts/joseki-draft.ts · joseki-facts.ts 가 JSON.stringify 로 쓴다(사실은 들여쓰기 1).
+# 그대로 두어야 다시 뽑을 때 diff 가 깨끗하다. 내용 검증은 단위 시험(curriculum · facts)이 한다.
+content/joseki/drafts
+
 # B1h 오프닝 수순 나무 — scripts/b1h/stats.ts 가 한 줄로 쓴다(들여쓰면 몇 배로 커진다)
 content/bots/human-openings.json
+
+# 봇 점수 → 사람 레이팅 환산 — scripts/arena/scale.ts 가 JSON.stringify 로 쓴다
+content/bots/arena-scale.json

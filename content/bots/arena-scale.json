@@ -1,0 +1,577 @@
+{
+ "method": "docs/봇-대국-설계.md §4.1 1차 보정, scripts/arena/scale.ts",
+ "games": 6050,
+ "scoredGames": 850,
+ "positions": 10638,
+ "boot": 1000,
+ "humanRange": [
+  1421,
+  2847
+ ],
+ "line": {
+  "a": 1.0295,
+  "b": -21,
+  "a95": [
+   0.8525,
+   1.205
+  ],
+  "b95": [
+   -392,
+   342.9
+  ]
+ },
+ "chosen": "직선",
+ "looRmse": {
+  "직선": 86.2,
+  "2000 에서 꺾인 직선": 70,
+  "단조 스플라인": 80.4
+ },
+ "error": {
+  "residual": 79.7,
+  "noise": 97.9,
+  "scatter": 0,
+  "method": 44.8,
+  "floor95": 150,
+  "neighbourRms": 89.9,
+  "neighbourNoise": 122.6
+ },
+ "band": [
+  {
+   "arena": 1400,
+   "display": 1420,
+   "boot": 66,
+   "ci95": 156
+  },
+  {
+   "arena": 1500,
+   "display": 1523,
+   "boot": 58,
+   "ci95": 150
+  },
+  {
+   "arena": 1600,
+   "display": 1626,
+   "boot": 51,
+   "ci95": 150
+  },
+  {
+   "arena": 1700,
+   "display": 1729,
+   "boot": 45,
+   "ci95": 150
+  },
+  {
+   "arena": 1800,
+   "display": 1832,
+   "boot": 39,
+   "ci95": 150
+  },
+  {
+   "arena": 1900,
+   "display": 1935,
+   "boot": 35,
+   "ci95": 150
+  },
+  {
+   "arena": 2000,
+   "display": 2038,
+   "boot": 33,
+   "ci95": 150
+  },
+  {
+   "arena": 2100,
+   "display": 2141,
+   "boot": 33,
+   "ci95": 150
+  },
+  {
+   "arena": 2200,
+   "display": 2244,
+   "boot": 35,
+   "ci95": 150
+  },
+  {
+   "arena": 2300,
+   "display": 2347,
+   "boot": 39,
+   "ci95": 150
+  },
+  {
+   "arena": 2400,
+   "display": 2450,
+   "boot": 44,
+   "ci95": 150
+  },
+  {
+   "arena": 2500,
+   "display": 2553,
+   "boot": 50,
+   "ci95": 150
+  },
+  {
+   "arena": 2600,
+   "display": 2656,
+   "boot": 57,
+   "ci95": 150
+  },
+  {
+   "arena": 2700,
+   "display": 2759,
+   "boot": 65,
+   "ci95": 154
+  },
+  {
+   "arena": 2800,
+   "display": 2862,
+   "boot": 73,
+   "ci95": 167
+  },
+  {
+   "arena": 2900,
+   "display": 2965,
+   "boot": 80,
+   "ci95": 180
+  },
+  {
+   "arena": 3000,
+   "display": 3068,
+   "boot": 89,
+   "ci95": 194
+  }
+ ],
+ "sensitivity": [
+  {
+   "name": "무게 없이",
+   "a": 1.215,
+   "b": -317,
+   "shiftAt": {
+    "1600": 1,
+    "2000": 75,
+    "2400": 149,
+    "2800": 223
+   }
+  },
+  {
+   "name": "60수 앞만",
+   "a": 1.0039,
+   "b": 6.4,
+   "shiftAt": {
+    "1600": -14,
+    "2000": -24,
+    "2400": -34,
+    "2800": -44
+   }
+  }
+ ],
+ "anchors": [
+  {
+   "bot": "1400x16",
+   "arena": 1295,
+   "arenaSd": 52,
+   "human": 1440,
+   "humanSd": 138,
+   "phase": [
+    1130,
+    1665,
+    1340
+   ],
+   "unweighted": 1250,
+   "before60": 1440,
+   "positions": 111,
+   "used": true
+  },
+  {
+   "bot": "1400",
+   "arena": 1383,
+   "arenaSd": 47,
+   "human": 1450,
+   "humanSd": 91,
+   "phase": [
+    1525,
+    1475,
+    1400
+   ],
+   "unweighted": 1490,
+   "before60": 1450,
+   "positions": 198,
+   "used": true
+  },
+  {
+   "bot": "1500",
+   "arena": 1494,
+   "arenaSd": 42,
+   "human": 1510,
+   "humanSd": 100,
+   "phase": [
+    1600,
+    1565,
+    1340
+   ],
+   "unweighted": 1540,
+   "before60": 1510,
+   "positions": 186,
+   "used": true
+  },
+  {
+   "bot": "1600",
+   "arena": 1638,
+   "arenaSd": 37,
+   "human": 1660,
+   "humanSd": 139,
+   "phase": [
+    1570,
+    1535,
+    2010
+   ],
+   "unweighted": 1610,
+   "before60": 1660,
+   "positions": 218,
+   "used": true
+  },
+  {
+   "bot": "1700",
+   "arena": 1722,
+   "arenaSd": 33,
+   "human": 1625,
+   "humanSd": 65,
+   "phase": [
+    1650,
+    1850,
+    1390
+   ],
+   "unweighted": 1650,
+   "before60": 1625,
+   "positions": 227,
+   "used": true
+  },
+  {
+   "bot": "1800",
+   "arena": 1817,
+   "arenaSd": 29,
+   "human": 1770,
+   "humanSd": 106,
+   "phase": [
+    1830,
+    1730,
+    1780
+   ],
+   "unweighted": 1800,
+   "before60": 1715,
+   "positions": 240,
+   "used": true
+  },
+  {
+   "bot": "1900",
+   "arena": 1913,
+   "arenaSd": 22,
+   "human": 2035,
+   "humanSd": 108,
+   "phase": [
+    1915,
+    2120,
+    2050
+   ],
+   "unweighted": 2030,
+   "before60": 2025,
+   "positions": 371,
+   "used": true
+  },
+  {
+   "bot": "2000",
+   "arena": 2000,
+   "arenaSd": 0,
+   "human": 1940,
+   "humanSd": 100,
+   "phase": [
+    2120,
+    1910,
+    1865
+   ],
+   "unweighted": 2150,
+   "before60": 1885,
+   "positions": 474,
+   "used": true
+  },
+  {
+   "bot": "2100",
+   "arena": 2109,
+   "arenaSd": 24,
+   "human": 2020,
+   "humanSd": 70,
+   "phase": [
+    2095,
+    1960,
+    2035
+   ],
+   "unweighted": 2250,
+   "before60": 1960,
+   "positions": 566,
+   "used": true
+  },
+  {
+   "bot": "2200",
+   "arena": 2163,
+   "arenaSd": 25,
+   "human": 2175,
+   "humanSd": 73,
+   "phase": [
+    2265,
+    2245,
+    2025
+   ],
+   "unweighted": 2385,
+   "before60": 2120,
+   "positions": 640,
+   "used": true
+  },
+  {
+   "bot": "2300",
+   "arena": 2188,
+   "arenaSd": 30,
+   "human": 2215,
+   "humanSd": 84,
+   "phase": [
+    2150,
+    2120,
+    2460
+   ],
+   "unweighted": 2225,
+   "before60": 2175,
+   "positions": 527,
+   "used": true
+  },
+  {
+   "bot": "2400",
+   "arena": 2310,
+   "arenaSd": 34,
+   "human": 2425,
+   "humanSd": 57,
+   "phase": [
+    2500,
+    2340,
+    2425
+   ],
+   "unweighted": 2460,
+   "before60": 2410,
+   "positions": 601,
+   "used": true
+  },
+  {
+   "bot": "2500",
+   "arena": 2319,
+   "arenaSd": 39,
+   "human": 2395,
+   "humanSd": 77,
+   "phase": [
+    2460,
+    2355,
+    2350
+   ],
+   "unweighted": 2540,
+   "before60": 2370,
+   "positions": 779,
+   "used": true
+  },
+  {
+   "bot": "2600",
+   "arena": 2383,
+   "arenaSd": 41,
+   "human": 2455,
+   "humanSd": 69,
+   "phase": [
+    2610,
+    2225,
+    2495
+   ],
+   "unweighted": 2615,
+   "before60": 2435,
+   "positions": 839,
+   "used": true
+  },
+  {
+   "bot": "2700",
+   "arena": 2420,
+   "arenaSd": 42,
+   "human": 2535,
+   "humanSd": 59,
+   "phase": [
+    2700,
+    2555,
+    2250
+   ],
+   "unweighted": 2710,
+   "before60": 2515,
+   "positions": 855,
+   "used": true
+  },
+  {
+   "bot": "2800x4",
+   "arena": 2560,
+   "arenaSd": 47,
+   "human": 2665,
+   "humanSd": 54,
+   "phase": [
+    2625,
+    2820,
+    2485
+   ],
+   "unweighted": 2755,
+   "before60": 2645,
+   "positions": 809,
+   "used": true
+  },
+  {
+   "bot": "2800x2",
+   "arena": 2668,
+   "arenaSd": 50,
+   "human": 2930,
+   "humanSd": 53,
+   "phase": [
+    2900,
+    2940,
+    3030
+   ],
+   "unweighted": 3065,
+   "before60": 2915,
+   "positions": 1700,
+   "used": false
+  },
+  {
+   "bot": "max",
+   "arena": 2774,
+   "arenaSd": 49,
+   "human": 3005,
+   "humanSd": 64,
+   "phase": [
+    2895,
+    3140,
+    3040
+   ],
+   "unweighted": 3235,
+   "before60": 2990,
+   "positions": 1297,
+   "used": false
+  }
+ ],
+ "neighbours": [
+  {
+   "a": "1400x16",
+   "b": "1400",
+   "actual": 0.692,
+   "predicted": 0.514,
+   "n": 130
+  },
+  {
+   "a": "1400",
+   "b": "1500",
+   "actual": 0.671,
+   "predicted": 0.583,
+   "n": 210
+  },
+  {
+   "a": "1500",
+   "b": "1600",
+   "actual": 0.677,
+   "predicted": 0.698,
+   "n": 130
+  },
+  {
+   "a": "1600",
+   "b": "1700",
+   "actual": 0.608,
+   "predicted": 0.451,
+   "n": 130
+  },
+  {
+   "a": "1700",
+   "b": "1800",
+   "actual": 0.654,
+   "predicted": 0.692,
+   "n": 130
+  },
+  {
+   "a": "1800",
+   "b": "1900",
+   "actual": 0.658,
+   "predicted": 0.815,
+   "n": 130
+  },
+  {
+   "a": "1900",
+   "b": "2000",
+   "actual": 0.635,
+   "predicted": 0.37,
+   "n": 130
+  },
+  {
+   "a": "2000",
+   "b": "2100",
+   "actual": 0.627,
+   "predicted": 0.61,
+   "n": 130
+  },
+  {
+   "a": "2100",
+   "b": "2200",
+   "actual": 0.565,
+   "predicted": 0.704,
+   "n": 130
+  },
+  {
+   "a": "2200",
+   "b": "2300",
+   "actual": 0.546,
+   "predicted": 0.556,
+   "n": 130
+  },
+  {
+   "a": "2300",
+   "b": "2400",
+   "actual": 0.688,
+   "predicted": 0.764,
+   "n": 130
+  },
+  {
+   "a": "2400",
+   "b": "2500",
+   "actual": 0.55,
+   "predicted": 0.458,
+   "n": 130
+  },
+  {
+   "a": "2500",
+   "b": "2600",
+   "actual": 0.592,
+   "predicted": 0.583,
+   "n": 130
+  },
+  {
+   "a": "2600",
+   "b": "2700",
+   "actual": 0.523,
+   "predicted": 0.61,
+   "n": 130
+  },
+  {
+   "a": "2700",
+   "b": "2800x4",
+   "actual": 0.692,
+   "predicted": 0.674,
+   "n": 130
+  },
+  {
+   "a": "2800x4",
+   "b": "2800x2",
+   "actual": 0.654,
+   "predicted": 0.815,
+   "n": 130
+  },
+  {
+   "a": "2800x2",
+   "b": "max",
+   "actual": 0.646,
+   "predicted": 0.603,
+   "n": 130
+  }
+ ]
+}

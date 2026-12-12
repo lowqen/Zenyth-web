@@ -15,8 +15,9 @@ import { EV_SCALE } from "../../src/core/bots/values";
 import { valuesWithVision } from "../../src/core/bots/vision";
 import { fromKey } from "../../src/core/model/move";
 import { sum } from "../b1h/bands";
-import { LOSS_EDGES, estimator, logpAt, lossBin, type LossCurve } from "../b1h/rating-from-loss";
+import { estimator, logpAt, lossBin } from "../b1h/rating-from-loss";
 import { visionFor } from "./anchors";
+import { HUMAN_PLY, curves, human, plyBin } from "./human-loss";
 import { PHASES, emptyHist, lossOf, phaseOf } from "./loss";
 import type { PolicyRec } from "./policy-score";
 import type { ScoreRec } from "./run";
@@ -30,62 +31,6 @@ const list = (k: string, d: string) => opt(k, d).split(",").map(Number);
 const CS = list("c", "0.7,1,1.5,2,3");
 const TARGETS = list("targets", "1400,1500,1600,1700,1800,1900,2000,2100,2200,2300,2400,2500,2600");
 
-/** 사람 기보(채점에 쓴 국면)의 수 번호 구간별 국면 수. B1h 특징 파일에서 센 값이다. */
-const PLY_EDGES = [5, 8, 11, 15, 20, 25, 30, 40, 50, 60, 80, 226];
-const HUMAN_PLY = [
-  52464, 80128, 131078, 165327, 146555, 116441, 168908, 109404, 69596, 68195, 31889,
-];
-const plyBin = (ply: number) => PLY_EDGES.findIndex((_, i) => ply < PLY_EDGES[i + 1]!);
-
-const human = JSON.parse(readFileSync(resolve("content/bots/human-stats.json"), "utf8")) as {
-  scoring: { childOffset: number };
-  bands: { rating: number; phaseHist: number[][] }[];
-};
-const centers = human.bands.map((b) => b.rating);
-const humanHist = PHASES.map((_, h) => human.bands.map((b) => b.phaseHist[h]!));
-
-function solve(A: number[][], b: number[]): number[] {
-  const M = A.map((r, i) => [...r, b[i]!]);
-  for (let c = 0; c < b.length; c++)
-    for (let r = 0; r < b.length; r++) {
-      if (r === c) continue;
-      const f = M[r]![c]! / M[c]![c]!;
-      for (let j = c; j <= b.length; j++) M[r]![j]! -= f * M[c]![j]!;
-    }
-  return M.map((r, i) => r[b.length]! / r[i]!);
-}
-
-/** 구간마다 로그 비율을 레이팅의 2차식으로 — 자료가 얇은 1700 아래에서 구간마다 튀는 것을 줄인다. */
-function smooth(hist: number[][]): LossCurve {
-  const basis = (R: number) => {
-    const x = (R - 2200) / 400;
-    return [1, x, x * x];
-  };
-  const coef = LOSS_EDGES.map((_, b) => {
-    const A = [0, 1, 2].map(() => [0, 0, 0]);
-    const y = [0, 0, 0];
-    hist.forEach((row, i) => {
-      const f = basis(centers[i]!);
-      const w = row[b]! + 0.5;
-      const l = Math.log(w / (sum(row) + 0.5 * row.length));
-      f.forEach((u, p) => {
-        y[p]! += w * u * l;
-        f.forEach((v, q) => (A[p]![q]! += w * u * v));
-      });
-    });
-    return solve(A, y);
-  });
-  const at: number[] = [];
-  const logp: number[][] = [];
-  for (let R = 1000; R <= 3000; R += 50) {
-    const l = coef.map((k) => sum(basis(R).map((v, i) => v * k[i]!)));
-    const z = Math.log(sum(l.map(Math.exp)));
-    at.push(R);
-    logp.push(l.map((v) => v - z));
-  }
-  return { centers: at, logp };
-}
-const curves = humanHist.map(smooth);
 const est = curves.map((c) => estimator(c, 1000, 3000));
 
 const read = <T>(dir: string, prefix: string): T[] =>
