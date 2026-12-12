@@ -10,7 +10,13 @@
  * L 구간(모양 점수, 250~1000)은 기보가 닿지 않아 눈대중 시작값이다. x = (1000 − r) / 750 로 s 는 0.1 에서 1 로,
  * 열린 3 · 띈 3 을 못 보는 비율은 기보의 추세(1400대 8~9%, 낮을수록 늘어남)를 이어 10~50% · 15~60% 로 늘린다.
  */
-import { NO_LAPSE, parseBot, type BotDefinition } from "../../src/core/bots/definition";
+import {
+  NO_LAPSE,
+  parseBot,
+  strengthHash,
+  type BotDefinition,
+} from "../../src/core/bots/definition";
+import { ROSTER } from "../../src/core/bots/roster";
 import { BOT_NODE_CAP } from "../../src/core/bots/engine-port";
 
 /** 노드 상한. 기준 폰(갤럭시 A16)에서 한 수 약 2초(§4.3). */
@@ -159,12 +165,20 @@ export function bridgeLapse(u: number): BotDefinition["skill"]["lapse"] {
   };
 }
 
+/** 명단 봇의 아레나 이름: `bot:<id>@<세기 해시>`. 정의를 바꾸면 이름이 바뀌어 옛 판이 섞이지 않는다. */
+export const rosterName = (b: BotDefinition): string => `bot:${b.id}@${strengthHash(b)}`;
+
 /**
- * 봇 이름 → 정의. `1700` · 모양 점수 `700L` · `max`, 엔진 봇 뒤에는 손잡이를 붙인다: 후보 수 `x3`, s `s0.2`,
+ * 봇 이름 → 정의. 명단 봇은 `rosterName`(지금 정의와 해시가 같아야 한다). `1700` · 모양 점수 `700L` · `max`, 엔진 봇 뒤에는 손잡이를 붙인다: 후보 수 `x3`, s `s0.2`,
  * 경계 실수 `b0.5`(`bridgeLapse`). 예: `2800x2s0.05`, `1400x16b0.5`.
  */
 export function arenaBot(name: string): BotDefinition {
   if (name === "max") return maxBot();
+  if (name.startsWith("bot:")) {
+    const b = ROSTER.find((x) => rosterName(x) === name);
+    if (!b) throw new Error(`명단에 없거나 정의가 바뀐 봇: ${name}`);
+    return b;
+  }
   const m = /^(\d+)(?:(L)|((?:[xsb]\d+(?:\.\d+)?)*))$/.exec(name);
   if (!m) throw new Error(`모르는 봇: ${name}`);
   if (m[2]) return shapeAnchor(Number(m[1]));

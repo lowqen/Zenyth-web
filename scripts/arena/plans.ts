@@ -1,8 +1,12 @@
 /** 아레나 대진표. 이름 하나가 판 목록 하나이고, 판 번호로 작업을 나눈다(같은 쌍은 늘 같은 작업). */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { strengthHash, type BotDefinition } from "../../src/core/bots/definition";
+import { ROSTER } from "../../src/core/bots/roster";
+import { rosterName } from "./anchors";
 import type { GameSpec } from "./game";
-import { LEVELS, MEASURED, MEASURED_6050, nearestMeasured } from "./levels";
+import { LEVELS, MEASURED, MEASURED_6050, nearestMeasured, toArena } from "./levels";
+import { WASM_FILE, sha } from "./pool";
 
 const openings = (
   JSON.parse(
@@ -182,7 +186,75 @@ function device(from: number): GameSpec[] {
   return out;
 }
 
+/** 고정한 앵커 표(`levels-fit.ts --anchors`). 새 봇은 이 값에 대어 잰다(§4.4). */
+export const ANCHOR_TABLE = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL("../../content/bots/arena-anchors.json", import.meta.url)),
+    "utf8",
+  ),
+) as {
+  engine: { sha256: string };
+  blackAdvantage: number;
+  ratings: Record<string, { arena: number; se: number; games: number }>;
+};
+
+const ENGINE_SHA = sha(fileURLToPath(new URL(`../../${WASM_FILE}`, import.meta.url)));
+
+/** 다시 재야 하는 명단 봇: 잰 적이 없거나, 세기 칸 · 대국 엔진이 잰 때와 다르다. */
+export const isStale = (b: BotDefinition): boolean =>
+  !b.measured || b.measured.defHash !== strengthHash(b) || b.measured.engine !== ENGINE_SHA;
+
+const fnv = (s: string) => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return h;
+};
+
+/** 대진(두 이름 · 차례)마다 정해진 판 번호 묶음 — 어느 대진표로 돌려도 같은 대진은 같은 판이다. */
+export const rosterBase = (a: string, b: string, round: number): number =>
+  5_000_000 + (fnv(`${a}|${b}|${round}`) % 400_000) * 100;
+
+/** 명단 봇의 상대: 지난 측정(없으면 목표를 아레나로 옮긴 값)에 가장 가까운 앵커 `k` 개. */
+export function rosterRefs(b: BotDefinition, k = 3): string[] {
+  const guess = b.measured?.arena ?? toArena(b.target);
+  return Object.entries(ANCHOR_TABLE.ratings)
+    .sort((x, y) => Math.abs(x[1].arena - guess) - Math.abs(y[1].arena - guess))
+    .slice(0, k)
+    .map(([n]) => n);
+}
+
+/**
+ * 명단 봇 측정(§4.4 «다른 봇»): 봇마다 가까운 앵커 셋과 `pairs` 쌍씩. `roster` 는 다시 재야 하는 봇만, `roster:a,b`
+ * 는 그 봇들, `roster-all` 은 모두. 이름 뒤 숫자(`roster2:a`)는 차례라서, 같은 봇을 한 번 더 잴 때 다른 판이 나온다.
+ */
+function roster(spec: string, pairs = 40): GameSpec[] {
+  const m = /^roster(\d*)(?::(.+))?$/.exec(spec);
+  if (!m) throw new Error(`모르는 대진표: ${spec}`);
+  const round = Number(m[1] || 1);
+  const bots = m[2]
+    ? m[2].split(",").map((id) => {
+        const b = ROSTER.find((x) => x.id === id);
+        if (!b) throw new Error(`명단에 없는 봇: ${id}`);
+        return b;
+      })
+    : ROSTER.filter(isStale);
+  const out: GameSpec[] = [];
+  const used = new Set<number>();
+  for (const b of bots) {
+    const name = rosterName(b);
+    for (const ref of rosterRefs(b)) {
+      let base = rosterBase(name, ref, round);
+      while (used.has(base)) base += 100;
+      used.add(base);
+      out.push(...match(name, ref, pairs, base));
+    }
+  }
+  return out;
+}
+
 export function plan(name: string): GameSpec[] {
+  if (name === "roster-all") return roster(`roster:${ROSTER.map((b) => b.id).join(",")}`);
+  if (name.startsWith("roster")) return roster(name);
   switch (name) {
     case "ladder":
       return ladder(LADDER, 2, 40, 300_000);

@@ -5,12 +5,20 @@ name: 봇 아레나
 #   gh workflow run bot-arena.yml -f plan=ladder -f score_nodes=0
 #   gh run download <run id> -D work/arena/ladder --pattern 'arena-*'
 #
+# 명단 봇(content/bots/roster.json)의 정의가 바뀐 푸시에서는 **다시 재야 하는 봇만** 저절로 잰다(plan=roster,
+# 채점 없이). 앵커 표(content/bots/arena-anchors.json)에 대어 맞춘 결과는 요약에 적고, 레이팅을 써 넣은 정의 파일을
+# 아티팩트(roster-fit)로 올린다. 내려받아 content/bots/roster.json 에 덮어 커밋한다.
+#
 # 기보 원본은 쓰지 않는다(균형 개시에서 봇이 둔 판만). 대진은 쌍 단위로 작업에 나눠, 어느 러너가 돌려도 같은 판이 나온다.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "content/bots/roster.json"
   workflow_dispatch:
     inputs:
       plan:
-        description: "대진표 (scripts/arena/plans.ts)"
+        description: "대진표 (scripts/arena/plans.ts). roster · roster:a,b · roster-all 은 명단 봇"
         default: "ladder"
         type: string
       parts:
@@ -25,10 +33,15 @@ on:
 permissions:
   contents: read
 
+# 같은 명단을 두 번 재지 않게 — 정의를 연달아 고친 푸시는 마지막 것만.
+concurrency:
+  group: bot-arena-${{ github.event_name == 'push' && 'roster' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 env:
-  PLAN: ${{ inputs.plan }}
-  PARTS: ${{ inputs.parts }}
-  SCORE_NODES: ${{ inputs.score_nodes }}
+  PLAN: ${{ inputs.plan || 'roster' }}
+  PARTS: ${{ inputs.parts || '12' }}
+  SCORE_NODES: ${{ inputs.score_nodes || '0' }}
 
 # `bash` 를 적어야 pipefail 이 켜진다 — 없으면 `| tee` 가 대국 · 채점의 실패를 가린다.
 defaults:
@@ -38,20 +51,33 @@ defaults:
 jobs:
   split:
     runs-on: ubuntu-26.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       parts: ${{ steps.p.outputs.parts }}
+      games: ${{ steps.n.outputs.games }}
     steps:
       - id: p
         name: 입력 확인
         run: |
-          [[ "$PLAN" =~ ^[a-z0-9-]+$ ]] || { echo "::error::대진표 이름이 이상해요: $PLAN"; exit 1; }
+          [[ "$PLAN" =~ ^[a-z0-9-]+(:[a-z0-9,-]+)?$ ]] || { echo "::error::대진표 이름이 이상해요: $PLAN"; exit 1; }
           [[ "$PARTS" =~ ^[0-9]+$ ]] && (( PARTS >= 1 && PARTS <= 20 )) || { echo "::error::작업 수는 1~20: $PARTS"; exit 1; }
           [[ "$SCORE_NODES" =~ ^[0-9]+$ ]] || { echo "::error::채점 노드는 숫자예요: $SCORE_NODES"; exit 1; }
           echo "parts=[$(seq -s, 0 $((PARTS - 1)))]" >> "$GITHUB_OUTPUT"
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+
+      # 다시 잴 봇이 없으면(이름 · 말만 바꾼 푸시) 대국을 건너뛴다.
+      - id: n
+        name: 대진 수
+        run: |
+          n=$(pnpm exec tsx -e "import { plan } from './scripts/arena/plans.ts'; console.log(plan(process.env.PLAN).length)")
+          echo "games=$n" >> "$GITHUB_OUTPUT"
+          echo "대진표 \`$PLAN\` · $n판" | tee -a "$GITHUB_STEP_SUMMARY"
+
   play:
     needs: split
+    if: needs.split.outputs.games != '0'
     runs-on: ubuntu-26.04
     timeout-minutes: 350
     strategy:
@@ -65,6 +91,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/score-engine
+        if: env.SCORE_NODES != '0'
 
       - name: 대국
         run: |
@@ -72,7 +99,7 @@ jobs:
             | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: 채점
-        if: inputs.score_nodes != '0'
+        if: env.SCORE_NODES != '0'
         run: |
           pnpm exec tsx scripts/arena/run.ts --plan "$PLAN" --part "$PART/$PARTS" --out work/arena \
             --score work/score-engine/pbrain-rapfi --score-nodes "$SCORE_NODES" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -82,4 +109,33 @@ jobs:
         with:
           name: arena-${{ matrix.part }}
           path: work/arena
+          retention-days: 30
+
+  # 명단 봇이면 앵커 표에 대어 레이팅을 맞추고, 써 넣은 정의 파일을 올린다.
+  fit:
+    needs: [split, play]
+    if: needs.split.outputs.games != '0' && startsWith(inputs.plan || 'roster', 'roster')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: arena-*
+          path: work/arena-dl
+
+      - name: 레이팅 맞추기
+        run: |
+          {
+            echo '```'
+            pnpm exec tsx scripts/arena/roster-fit.ts --games work/arena-dl --write work/roster.json
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          pnpm exec prettier --write work/roster.json > /dev/null
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: roster-fit
+          path: work/roster.json
           retention-days: 30

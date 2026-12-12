@@ -3,7 +3,7 @@
  * (2000 고정), 환산식(§4.1)으로 표시 레이팅을 낸다. 1~24단계가 목표 ±50 안인지, 세기 순서가 지켜지는지 본다.
  *
  *   pnpm exec tsx scripts/arena/levels-fit.ts --games work/arena/ladder2,work/arena/gap-low,work/arena/gap-top,work/arena/scale,work/arena/levels-1 \
- *     [--out content/bots/engine-levels.json]
+ *     [--out content/bots/engine-levels.json] [--anchors content/bots/arena-anchors.json]
  *
  * 판은 아레나 이름으로 묶인다. 이름이 같으면 정의가 같다(`anchors.ts`) — 정의를 바꾼 옛 대국(첫 사다리 · 경계 시험)은
  * 넣지 않는다. 모든 판의 대국 엔진이 지금 배포 WASM 과 같아야 한다(§4.4 «엔진과 레이팅을 묶어요»).
@@ -102,6 +102,40 @@ const colorOf = (k: number) => {
   };
   return `#${f(0)}${f(8)}${f(4)}`;
 };
+
+// 앵커 표(`--anchors`): 지금 정의의 모든 봇의 아레나 레이팅. 새 봇(입문 · 스타일)은 이 값을 고정하고 잰다
+// (§4.4 «앵커 레이팅은 고정해요», `roster-fit.ts`).
+const anchorsOut = opt("anchors");
+if (anchorsOut) {
+  const ratings = Object.fromEntries(
+    [...fit.rating]
+      .sort((x, y) => x[1] - y[1])
+      .map(([n, r]) => [
+        n,
+        {
+          arena: Math.round(r * 10) / 10,
+          se: n === "2000" ? 0 : Math.round(fit.diff(n, "2000").se * 10) / 10,
+          games: countOf(n),
+        },
+      ]),
+  );
+  writeFileSync(
+    resolve(anchorsOut),
+    JSON.stringify(
+      {
+        method: "docs/봇-대국-설계.md §4.4, scripts/arena/levels-fit.ts --anchors",
+        note: "균형 개시 판 전부를 한 번에 맞춘 아레나 레이팅(2000 고정)과 1σ(2000 기준). 새 봇은 이 값을 고정하고 잰다.",
+        engine: { wasm: WASM_FILE, sha256: engine },
+        games: games.length,
+        blackAdvantage: Math.round(fit.blackAdvantage * 10) / 10,
+        ratings,
+      },
+      null,
+      1,
+    ) + "\n",
+  );
+  console.log(`썼어요: ${anchorsOut}`);
+}
 
 const out = opt("out");
 if (out) {

@@ -23,12 +23,15 @@ export interface StyleFeatures {
   defense: number;
   /** 가운데에 가까울수록 1. */
   center: number;
+  /** 백이 흑을 금수로 몰아넣는 정도(0~1.5). 함정 스타일이 없으면 0. */
+  trap?: number;
 }
 
 export interface StyleWeights {
   attack: number;
   defense: number;
   center: number;
+  trap?: number;
   /** 스타일을 곱할 손실의 한도(승률 로짓 단위). 이보다 나쁜 후보에는 스타일이 닿지 않는다. */
   window: number;
 }
@@ -47,7 +50,13 @@ export function applyStyle(
     if (delta > style.window) return w;
     const f = features[i]!;
     return (
-      w * Math.exp(style.attack * f.attack + style.defense * f.defense + style.center * f.center)
+      w *
+      Math.exp(
+        style.attack * f.attack +
+          style.defense * f.defense +
+          style.center * f.center +
+          (style.trap ?? 0) * (f.trap ?? 0),
+      )
     );
   });
 }

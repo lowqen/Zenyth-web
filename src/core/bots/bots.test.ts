@@ -40,7 +40,7 @@ function bot(
     },
     style: { attack: 0, defense: 0, center: 0, trap: 0, window: 0.3 },
     think: { minMs: 500, maxMs: 4000 },
-    lines: { greet: ["안녕하세요"] },
+    lines: { greet: [{ ko: "안녕하세요", en: "Hello" }] },
     ...over,
   };
 }

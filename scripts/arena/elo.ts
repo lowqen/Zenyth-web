@@ -107,3 +107,70 @@ export function fitElo(games: readonly Pairing[], anchor: string, at = 0): EloFi
     blackAdvantageSe: Math.sqrt(varOf(beta.map((_, i) => (i === n - 1 ? 1 : 0)))),
   };
 }
+
+export interface FixedFit {
+  rating: Map<string, number>;
+  /** 맞춘 봇의 1σ(고정한 봇의 오차는 넣지 않음). */
+  se: Map<string, number>;
+}
+
+/**
+ * 몇 봇의 레이팅과 흑 이점을 고정하고 나머지만 맞춘다(새 봇을 앵커 표에 대어 잴 때, §4.4). 오차는 `fitElo` 와 같은
+ * 쌍 묶음 샌드위치다. 고정한 봇끼리의 판은 아무것도 알려 주지 않아 뺀다.
+ */
+export function fitEloFixed(
+  games: readonly Pairing[],
+  fixed: ReadonlyMap<string, number>,
+  blackAdvantage: number,
+): FixedFit {
+  const used = games.filter((g) => !fixed.has(g.black) || !fixed.has(g.white));
+  const names = [...new Set(used.flatMap((g) => [g.black, g.white]))].filter((x) => !fixed.has(x));
+  const idx = new Map(names.map((x, i) => [x, i]));
+  const n = names.length;
+  const beta = new Array<number>(n).fill(1500);
+  const eta = (g: Pairing) => {
+    const r = (x: string) => fixed.get(x) ?? beta[idx.get(x)!]!;
+    return K * (r(g.black) - r(g.white) + blackAdvantage);
+  };
+  const xOf = (g: Pairing) => {
+    const x = new Array<number>(n).fill(0);
+    if (!fixed.has(g.black)) x[idx.get(g.black)!]! += K;
+    if (!fixed.has(g.white)) x[idx.get(g.white)!]! -= K;
+    return x;
+  };
+  let H: number[][] = [];
+  for (let it = 0; it < 200; it++) {
+    const grad = beta.map((b) => -(b - 1500) / 2000 ** 2);
+    H = beta.map((_, i) => beta.map((__, j) => (i === j ? 1 / 2000 ** 2 : 0)));
+    for (const g of used) {
+      const x = xOf(g);
+      const p = 1 / (1 + Math.exp(-eta(g)));
+      for (let i = 0; i < n; i++) {
+        if (!x[i]) continue;
+        grad[i]! += (g.score - p) * x[i]!;
+        for (let j = 0; j < n; j++) H[i]![j]! += p * (1 - p) * x[i]! * x[j]!;
+      }
+    }
+    const inv = invert(H);
+    const step = inv.map((r) => r.reduce((s, v, j) => s + v * grad[j]!, 0));
+    const cap = Math.min(1, 400 / Math.max(1e-9, ...step.map(Math.abs)));
+    step.forEach((v, i) => (beta[i]! += cap * v));
+    if (Math.max(0, ...step.map(Math.abs)) < 1e-6) break;
+  }
+  const inv = n > 0 ? invert(H) : [];
+  const by = new Map<number, number[]>();
+  for (const g of used) {
+    const u = by.get(g.pair) ?? new Array<number>(n).fill(0);
+    const e = g.score - 1 / (1 + Math.exp(-eta(g)));
+    xOf(g).forEach((v, i) => (u[i]! += e * v));
+    by.set(g.pair, u);
+  }
+  const se = new Map<string, number>();
+  names.forEach((name, k) => {
+    const z = inv.map((r) => r[k]!);
+    let v = 0;
+    for (const u of by.values()) v += u.reduce((s, q, i) => s + q * z[i]!, 0) ** 2;
+    se.set(name, Math.sqrt(v));
+  });
+  return { rating: new Map(names.map((x, i) => [x, beta[i]!])), se };
+}

@@ -49,10 +49,47 @@ export interface BotStyle {
   attack: number;
   defense: number;
   center: number;
-  /** 백의 금수 함정 선호(B4 에서 쓴다). */
+  /**
+   * 백의 금수 함정 선호. 0 이 아니면 봇이 백일 때 손실이 작은 후보마다 «두고 난 뒤 흑의 금수 자리»를 엔진에 물어,
+   * 흑이 막아야 할 자리나 그 수 가까이를 금수로 만드는 수를 더 자주 둔다(`policy.ts` 의 `trapScore`).
+   */
   trap: number;
   /** 스타일을 곱할 손실 한도(승률 로짓). */
   window: number;
+}
+
+/** 한 상황의 말 한 줄. 화면 언어에 맞는 쪽을 보인다. */
+export interface BotLine {
+  ko: string;
+  en: string;
+}
+
+/**
+ * 오프닝 북(§3.3). 재료는 RenjuNet 기보의 10수 나무(`content/bots/human-openings.json`)다. 그 레이팅대 사람이 실제로
+ * 많이 둔 수를 많이 둔다.
+ */
+export interface BotBook {
+  from: "renjunet";
+  /** 판 위 돌이 이 수보다 적을 때만 북을 따른다. 나무가 10수라 10 이 끝이다. */
+  depth: number;
+  /** 빈도를 볼 레이팅대(0 ~ 3, 1800 · 2100 · 2400 에서 나뉨). 없으면 봇 레이팅의 대. */
+  band?: number;
+  /** 빈도의 지수. 1 이면 사람 빈도 그대로, 0 이면 나무의 수를 고르게, 음수면 드문 수를 더 자주. 없으면 1. */
+  temperature?: number;
+}
+
+/**
+ * 아레나가 쓰는 측정 기록(`scripts/arena/roster-fit.ts`). `defHash` 는 세기에 닿는 칸(tier · skill · style · book)의
+ * 해시다. 정의를 바꾸고 다시 재지 않으면 시험이 막는다.
+ */
+export interface BotMeasured {
+  defHash: string;
+  /** 아레나 레이팅(2000 기준)과 1σ(앵커의 오차 포함). */
+  arena: number;
+  arenaSe: number;
+  games: number;
+  /** 대국 엔진(배포 WASM)의 SHA-256. */
+  engine: string;
 }
 
 export interface BotDefinition {
@@ -70,9 +107,14 @@ export interface BotDefinition {
   skill: BotSkill;
   colorTheta?: { freeRenjuBlack: number; freeRenjuWhite: number };
   style: BotStyle;
-  book?: { from: string; depth: number };
+  book?: BotBook;
   think: { minMs: number; maxMs: number };
-  lines: Partial<Record<LineEvent, string[]>>;
+  lines: Partial<Record<LineEvent, BotLine[]>>;
+  /** 고르는 화면의 한 줄 소개. */
+  blurb?: BotLine;
+  /** 세기 칸을 어디서 가져와 무엇을 바꿨나(사람이 읽는 메모). */
+  basis?: string;
+  measured?: BotMeasured;
 }
 
 export const NO_LAPSE: LapseParams = {
@@ -176,16 +218,33 @@ export function botIssues(x: unknown): string[] {
     if (num(x.think.minMs) && num(x.think.maxMs) && x.think.minMs > x.think.maxMs)
       out.push("think: minMs 가 maxMs 보다 커요");
   }
+  const isLine = (v: unknown) =>
+    isObj(v) && typeof v.ko === "string" && typeof v.en === "string" && v.ko !== "" && v.en !== "";
   if (!isObj(x.lines)) out.push("lines: 객체가 필요해요");
   else
     for (const [k, v] of Object.entries(x.lines)) {
       if (!EVENTS.includes(k as LineEvent)) out.push(`lines.${k}: 알 수 없는 상황이에요`);
-      else if (!Array.isArray(v) || v.some((s) => typeof s !== "string"))
-        out.push(`lines.${k}: 글 배열이에요`);
+      else if (!Array.isArray(v) || v.length === 0 || !v.every(isLine))
+        out.push(`lines.${k}: { ko, en } 배열이에요`);
     }
+  if (x.blurb !== undefined && !isLine(x.blurb)) out.push("blurb: { ko, en } 예요");
   if (x.book !== undefined) {
-    if (!isObj(x.book) || typeof x.book.from !== "string") out.push("book: { from, depth } 예요");
-    else needNum(x.book, "depth", "book.", out, 0, 30);
+    if (!isObj(x.book) || x.book.from !== "renjunet") out.push('book.from: "renjunet" 이에요');
+    else {
+      needNum(x.book, "depth", "book.", out, 0, 10);
+      if (x.book.band !== undefined) needNum(x.book, "band", "book.", out, 0, 3);
+      if (x.book.temperature !== undefined) needNum(x.book, "temperature", "book.", out, -3, 3);
+    }
+  }
+  if (x.measured !== undefined) {
+    const m = x.measured;
+    if (!isObj(m) || typeof m.defHash !== "string" || typeof m.engine !== "string")
+      out.push("measured: { defHash, arena, arenaSe, games, engine } 예요");
+    else {
+      needNum(m, "arena", "measured.", out);
+      needNum(m, "arenaSe", "measured.", out, 0);
+      needNum(m, "games", "measured.", out, 0);
+    }
   }
   if (x.colorTheta !== undefined) {
     if (!isObj(x.colorTheta)) out.push("colorTheta: 객체예요");
@@ -195,6 +254,34 @@ export function botIssues(x: unknown): string[] {
     }
   }
   return out;
+}
+
+/** 키 순서와 무관한 JSON(해시용). */
+function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
+  if (isObj(v))
+    return `{${Object.keys(v)
+      .filter((k) => v[k] !== undefined)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stable(v[k])}`)
+      .join(",")}}`;
+  return JSON.stringify(v);
+}
+
+/**
+ * 세기에 닿는 칸(tier · skill · style · book)의 해시(32비트 FNV-1a 두 벌, 16자리). 이름 · 색 · 말 · 생각 시간은 수를
+ * 바꾸지 않아 넣지 않는다. 생각 시간은 난수를 늘 같은 수만큼 뽑아서 바꿔도 수순이 그대로다.
+ */
+export function strengthHash(b: BotDefinition): string {
+  const text = stable({ tier: b.tier, skill: b.skill, style: b.style, book: b.book });
+  let h1 = 0x811c9dc5;
+  let h2 = 0x050c5d1f;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ c ^ (h1 >>> 7), 0x01000193) >>> 0;
+  }
+  return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
 }
 
 export function parseBot(x: unknown): BotDefinition {

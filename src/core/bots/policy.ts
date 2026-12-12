@@ -1,8 +1,9 @@
 import { center, isPass, sameMove, type Move } from "../model/move";
 import type { BotDefinition } from "./definition";
 import { filterBlind, hiddenBlockedBot, nearBotLast } from "./blind";
+import { bookMove } from "./book";
 import { blindPlacements, candidatesOf, placementsFor, type EnginePort } from "./engine-port";
-import { BLACK, EMPTY, Grid, colorToMove, opponentOf, type Color } from "./grid";
+import { BLACK, EMPTY, WHITE, Grid, colorToMove, opponentOf, type Color } from "./grid";
 import { heuristicCandidates } from "./heuristic";
 import type { Rng } from "./rng";
 import { classifyThreat, lapseProbability, type ThreatClass, type ThreatInfo } from "./salience";
@@ -15,7 +16,7 @@ import {
   type FiveRule,
   type Threat,
 } from "./shapes";
-import { rawValue, type Candidate } from "./values";
+import { EV_SCALE, rawValue, type Candidate } from "./values";
 import { valuesWithVision } from "./vision";
 
 /**
@@ -26,6 +27,8 @@ import { valuesWithVision } from "./vision";
  *   4. 지각 실수: 상대의 마지막 수가 위협을 만들었고(모양 또는 평가 급변) 판당 한도가 남았으면 확률로 «못 본 판»을
  *      엔진에 다시 묻는다(마지막 수 자리에 PASS). 봇의 4 를 막은 수는 놓치지 않는다.
  *   5. 승리 수순 시야 → Regan 선택 → 스타일 가중.
+ *
+ * 북이 있는 봇은 2 와 3 사이에서, 상대의 마지막 수가 위협을 만들지 않았으면 북의 수를 둔다(§3.3 의 1).
  *
  * 무작위는 모두 `rng` 하나에서 정해진 순서로 뽑는다. 같은 씨앗 + 같은 엔진 응답이면 같은 수다.
  * (WASM 엔진 응답 자체는 같은 노드에서도 갈릴 수 있다 — `scripts/joseki-facts.ts` 머리말의 측정.)
@@ -49,7 +52,7 @@ export const newBotGameState = (): BotGameState => ({ lapsesUsed: 0, lastValue: 
 const SWING_CLAMP = 1000;
 const clampEv = (v: number) => Math.max(-SWING_CLAMP, Math.min(SWING_CLAMP, v));
 
-export type DecisionReason = "win" | "block" | "lost" | "select" | "lapse";
+export type DecisionReason = "win" | "block" | "lost" | "select" | "lapse" | "book";
 
 export interface BotDecision {
   move: Move;
@@ -93,6 +96,22 @@ function threatScore(ts: readonly Threat[]): number {
   let s = 0;
   for (const t of ts) s += t.kind === "three" && t.split ? 0.3 : THREAT_WEIGHT[t.kind];
   return Math.min(1.5, s);
+}
+
+/**
+ * 금수 함정(백의 스타일): 그 수를 둔 뒤 흑의 금수 자리 중, 백이 방금 만든 4 · 3 을 막을 자리에 있는 것과 그 수 가까이
+ * (체비쇼프 거리 2 안)에 있는 것을 센다. 금수 판단은 엔진이 한다(§3.1 의 1).
+ */
+export function trapScore(grid: Grid, move: Move, ban: readonly Move[], rule: FiveRule): number {
+  if (ban.length === 0) return 0;
+  const g = grid.clone();
+  g.set(move.x, move.y, WHITE);
+  const defense = threatsAt(g, move, rule).flatMap((t) => t.points);
+  const onDefense = ban.some((b) => defense.some((p) => sameMove(p, b)));
+  const near = ban.filter(
+    (b) => Math.max(Math.abs(b.x - move.x), Math.abs(b.y - move.y)) <= 2,
+  ).length;
+  return Math.min(1.5, (onDefense ? 1 : 0) + 0.25 * Math.min(2, near));
 }
 
 function styleFeatures(
@@ -190,6 +209,22 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
     }
   }
 
+  // 북: 상대가 위협을 만들지 않은 개시 국면.
+  if (bot.book && lapseClass === null && !dead && threats.length === 0) {
+    const ban = await forbidden();
+    const b = bookMove({
+      book: bot.book,
+      rating: bot.rating ?? bot.target,
+      moves,
+      rng,
+      blocked: (m) => isForbidden(m, ban),
+    });
+    if (b) {
+      state.lastValue = null;
+      return done({ move: b.move, reason: "book", lapse: null, value: null, considered: [] }, 0);
+    }
+  }
+
   // 3. 후보. 엔진 후보는 진짜 판에 대고 검증한다 — 버려진 YXBOARD 같은 사고로 엔진이 다른 판을 읽었으면
   // 돌이 있는 칸이 올 수 있다(한 번 다시 묻고, 그래도 없으면 모양 점수로).
   // 이미 진 판(`dead`)은 엔진에 묻지 않는다: 생각 없이 구석 칸 `0,0` 만 내고 값도 주지 않는다(네이티브 실측).
@@ -276,7 +311,17 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
   }
   const values = valuesWithVision(cands, bot.tier === "L" ? null : state.vision);
   let weights = reganWeights(values, skill.s, skill.c);
-  weights = applyStyle(weights, values, styleFeatures(grid, cands, me, rule), bot.style);
+  const features = styleFeatures(grid, cands, me, rule);
+  if (bot.style.trap !== 0 && me === WHITE) {
+    // 손실이 작아 스타일이 닿는 후보만 엔진에 묻는다.
+    const best = Math.max(...values);
+    for (let k = 0; k < cands.length; k++) {
+      if ((best - values[k]!) / EV_SCALE > bot.style.window) continue;
+      const mv = cands[k]!.move;
+      features[k]!.trap = trapScore(grid, mv, await engine.forbidden([...moves, mv]), rule);
+    }
+  }
+  weights = applyStyle(weights, values, features, bot.style);
   const i = pick(weights, rng);
   const chosen = cands[i]!;
   state.lastValue = lapseClass === null && !shapeOnly ? clampEv(rawValue(chosen)) : null;

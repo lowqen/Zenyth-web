@@ -6,13 +6,15 @@ import { Grid, colorToMove } from "../../src/core/bots/grid";
 import { PASS, fromKey, isPass } from "../../src/core/model/move";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { N_CAP, anchor, arenaBot, pathSkill, shapeAnchor } from "./anchors";
+import { strengthHash } from "../../src/core/bots/definition";
+import { ROSTER } from "../../src/core/bots/roster";
+import { N_CAP, anchor, arenaBot, pathSkill, rosterName, shapeAnchor } from "./anchors";
 import { PLAN_FILE } from "./device-plan";
 import { fitElo, type Pairing } from "./elo";
 import { gameSeeds, playGame } from "./game";
-import { LEVELS } from "./levels";
+import { LEVELS, toDisplay } from "./levels";
 import { moveLoss } from "./loss";
-import { pairOf, plan } from "./plans";
+import { ANCHOR_TABLE, isStale, pairOf, plan, rosterRefs } from "./plans";
 import { WASM_FILE, sha } from "./pool";
 
 describe("Bradley-Terry", () => {
@@ -250,5 +252,38 @@ describe("25단계 결과 파일", () => {
       if (l.target !== null) expect(Math.abs(l.bot.rating - l.target)).toBeLessThanOrEqual(50);
       if (i > 0) expect(l.bot.rating).toBeGreaterThan(file.levels[i - 1]!.bot.rating);
     });
+  });
+});
+
+describe("명단 봇의 측정", () => {
+  const wasm = sha(fileURLToPath(new URL(`../../${WASM_FILE}`, import.meta.url)));
+  it("앵커 표는 배포 엔진으로 잰 것이고, 25단계 봇이 모두 들어 있다", () => {
+    expect(ANCHOR_TABLE.engine.sha256).toBe(wasm);
+    for (const l of LEVELS) expect(ANCHOR_TABLE.ratings[l.bot]).toBeDefined();
+  });
+
+  it("레이팅이 있는 봇은 지금 정의 · 엔진으로 잰 값이다(세기 칸을 바꾸면 rating 을 null 로 두고 다시 잰다)", () => {
+    for (const b of ROSTER) {
+      if (b.rating === null) {
+        expect(b.ratingCi, b.id).toBeNull();
+        continue;
+      }
+      expect(isStale(b), b.id).toBe(false);
+      expect(b.measured!.defHash).toBe(strengthHash(b));
+      expect(Math.abs(b.rating - toDisplay(b.measured!.arena)), b.id).toBeLessThanOrEqual(1);
+      expect(b.ratingCi, b.id).toBeGreaterThan(0);
+    }
+  });
+
+  it("아레나 이름으로 정의를 되찾고, 대진표의 판 번호가 겹치지 않는다", () => {
+    for (const b of ROSTER) expect(arenaBot(rosterName(b))).toBe(b);
+    expect(() => arenaBot("bot:kongi@0000000000000000")).toThrow();
+    const g = plan("roster-all");
+    expect(g).toHaveLength(ROSTER.length * 3 * 80);
+    expect(new Set(g.map((x) => x.id)).size).toBe(g.length);
+    for (const b of ROSTER) expect(rosterRefs(b)).toHaveLength(3);
+    // 같은 대진은 어느 대진표에서든 같은 판이다.
+    const one = plan(`roster:${ROSTER[0]!.id}`);
+    expect(one).toEqual(g.slice(0, one.length));
   });
 });
