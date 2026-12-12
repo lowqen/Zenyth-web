@@ -504,8 +504,12 @@ export class EngineClient {
     last: AnalysisSnapshot | null;
     done: (s: AnalysisSnapshot | null) => void;
   } | null = null;
-  /** 봇의 금수 질의를 기다리는 쪽(차례대로). */
-  private forbidWaiters: ((cells: readonly Move[]) => void)[] = [];
+  /**
+   * 나간 금수 질의(`YXSHOWFORBID`)의 줄. 엔진은 질의 순서대로 답하므로 답 하나가 줄 머리 하나에 맞는다. 봇의
+   * 질의(`botForbidden`)는 받는 쪽이 있고 그 답은 화면 사건(`onForbid`)으로 흘리지 않는다 — 대국 판의 금수가
+   * 분석 판에 그려지면 안 된다. 보드의 질의(`send`)는 `null` 자리이고 답은 화면 사건으로 간다.
+   */
+  private forbidQueue: (((cells: readonly Move[] | null) => void) | null)[] = [];
   /**
    * 기동 세대. `terminate` 가 올린다 — 그 전에 시작된 기동은 결과를 버리고 조용히 끝난다.
    * 없으면 기동 중에 엔진을 바꿀 때(변형 전환) 옛 기동이 120초 뒤 시간 초과로 깨어나
@@ -653,6 +657,7 @@ export class EngineClient {
    * (시간제)이나 사용자의 무르기·지금 두기가 판을 푼다.
    */
   private async recoverToSingle(reason: string): Promise<void> {
+    this.failBotWaiters();
     this.worker?.terminate();
     this.worker = null;
     this.variant = null;
@@ -813,14 +818,13 @@ export class EngineClient {
         case "opening":
           this.events.onOpening?.(m.response);
           break;
-        case "forbid":
-          {
-            const waiter = this.forbidWaiters.shift();
-            if (waiter) waiter(m.cells);
-            this.events.onForbid?.(m.cells);
-            break;
-          }
+        case "forbid": {
+          if (this.worker !== worker) break;
+          const waiter = this.forbidQueue.shift();
+          if (waiter) waiter(m.cells);
+          else this.events.onForbid?.(m.cells);
           break;
+        }
         case "dbLine":
           this.events.onDbLine?.(m.text);
           break;
@@ -857,11 +861,14 @@ export class EngineClient {
             failBoot(t("{v} 엔진이 기동 중에 종료했습니다 ({code})", { v: variant, code: m.code }))
           )
             break;
+          if (this.worker === worker) this.failBotWaiters();
           this.setStatus("idle");
           break;
         case "fatal":
           // 기동 중의 오류는 `start` 가 받아 다음 변형을 시도한다.
           if (failBoot(m.message)) break;
+          // 봇이 기다리던 답은 오지 않는다 — 빈손으로 풀어 대국이 «다시 시도»를 보이게 한다.
+          if (this.worker === worker) this.failBotWaiters();
           // 떠 있던 멀티 엔진이 멈췄다(입력 경합·정지 무응답 등) — 단일로 다시 띄운다.
           if (isMultiVariant(this.variant) && this.worker === worker) {
             void this.recoverToSingle(m.message);
@@ -878,6 +885,7 @@ export class EngineClient {
     // 전송 자체의 고장(워커 오류 · 복제 실패). 글은 전송이 사람이 읽게 편다(`describeWorkerError`).
     worker.onerror = (text) => {
       if (failBoot(text)) return;
+      if (this.worker === worker) this.failBotWaiters();
       this.events.onError?.(text);
       this.setStatus("error");
     };
@@ -925,7 +933,10 @@ export class EngineClient {
   }
 
   send(...commands: EngineCommand[]): void {
-    if (commands.length) this.post({ type: "send", commands });
+    if (!commands.length || !this.worker) return;
+    // 보드의 금수 질의 — 답은 화면 사건으로 간다(`forbidQueue`).
+    for (const c of commands) if (c.kind === "yxshowforbid") this.forbidQueue.push(null);
+    this.post({ type: "send", commands });
   }
 
   /**
@@ -1027,15 +1038,30 @@ export class EngineClient {
     });
   }
 
-  /** 흑 차례 국면의 금수 자리(`YXSHOWFORBID`). 엔진을 내리면 빈 목록. */
-  botForbidden(stones: readonly Placement[]): Promise<readonly Move[]> {
+  /**
+   * 흑 차례 국면의 금수 자리(`YXSHOWFORBID`). 엔진이 없거나 답하기 전에 내려가면(종료 · 오류) `null` — 빈 목록과
+   * 다르다: 빈 목록은 «금수 없음»이라, 엔진이 없을 때 그것을 돌려주면 사람이 금수를 둘 수 있게 된다.
+   */
+  botForbidden(stones: readonly Placement[]): Promise<readonly Move[] | null> {
+    if (!this.worker) return Promise.resolve(null);
     return new Promise((resolve) => {
-      this.forbidWaiters.push(resolve);
+      this.forbidQueue.push(resolve);
       this.post({
         type: "send",
         commands: [{ kind: "yxboard", stones }, { kind: "yxshowforbid" }],
       });
     });
+  }
+
+  /**
+   * 워커가 죽었거나 내려간다 — 봇이 기다리던 탐색 · 금수 답은 오지 않는다. 빈손(`null`)으로 풀어 대국 쪽이 멈춤을
+   * 보이게 한다(안 풀면 대국의 엔진 줄이 영원히 막힌다). 보드의 금수 질의 자리도 비운다.
+   */
+  private failBotWaiters(): void {
+    const bot = this.botPending;
+    this.botPending = null;
+    bot?.done(null);
+    for (const w of this.forbidQueue.splice(0)) w?.(null);
   }
 
   /**
@@ -1097,10 +1123,7 @@ export class EngineClient {
     this.variant = null;
     this.snapshot = EMPTY_SNAPSHOT;
     // 봇이 기다리던 답은 오지 않는다 — 빈손으로 풀어 준다.
-    const bot = this.botPending;
-    this.botPending = null;
-    bot?.done(null);
-    for (const w of this.forbidWaiters.splice(0)) w([]);
+    this.failBotWaiters();
     this.setStatus("idle");
   }
 

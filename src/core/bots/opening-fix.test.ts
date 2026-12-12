@@ -210,6 +210,42 @@ describe("초반 가드(자유 렌주 북 밖 1 ~ 8수)", () => {
     }
   });
 
+  it("문턱을 통과한 수는 더 깊게 한 번 더 읽어, 나쁜 쪽 값으로 다시 견준다", async () => {
+    // h8 i9 h7 h9 g9 뒤(WASM 실측): g7 은 1.2만 노드에서 최선 i7 과 0.07 로짓 차이로 통과했지만 1.4 ~ 2.4만 노드에서는
+    // 0.9 로짓을 잃는다.
+    const five = L("h8 i9 h7 h9 g9");
+    const own: Candidate[] = ["i7", "g7", "j8"].map((t, k) => ({
+      move: fromLabel(t)!,
+      ev: -k,
+      mate: null,
+    }));
+    const shallow: Record<string, number> = { i7: -193, g7: -200, j8: -213 };
+    const deep: Record<string, number> = { i7: -193, g7: -283, j8: -213 };
+    const e = new FakeEngine((stones, opts) => {
+      if (stones.length === 5) return opts.nbest === 1 ? [own[0]!] : own;
+      const p = stones[5]!.move;
+      const label = Object.keys(shallow).find((t) => {
+        const q = fromLabel(t)!;
+        return q.x === p.x && q.y === p.y;
+      })!;
+      const v = (opts.nodes === OPENING_GUARD.confirmNodes ? deep : shallow)[label]!;
+      return [{ move: m(0, 0), ev: -v, mate: null }];
+    });
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const d = await chooseMove({
+        moves: five,
+        bot: bot(),
+        rng: seededRng(seed),
+        engine: e,
+        state: newBotGameState(),
+      });
+      seen.add(`${d.move.x},${d.move.y}`);
+      expect(has(L("i7 j8"), d.move), JSON.stringify(d.move)).toBe(true);
+    }
+    expect(seen.has(`${fromLabel("g7")!.x},${fromLabel("g7")!.y}`)).toBe(false);
+  });
+
   it("백의 초반 수는 흑 돌에 붙이고, 거리 안 엔진 후보가 없으면 붙인 빈칸을 읽는다", async () => {
     expect(openingNear(L("h8"), fromLabel("g9")!)).toBe(true);
     expect(openingNear(L("h8"), fromLabel("f8")!)).toBe(false);

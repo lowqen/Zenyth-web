@@ -12,7 +12,8 @@ export interface BotEngineHandles {
     stones: readonly Placement[],
     opts: { nodes: number; nbest: number },
   ): Promise<AnalysisSnapshot | null>;
-  botForbidden(stones: readonly Placement[]): Promise<readonly Move[]>;
+  /** 엔진이 없으면 `null` — 틀은 그것을 `EngineUnavailableError` 로 바꾼다. */
+  botForbidden(stones: readonly Placement[]): Promise<readonly Move[] | null>;
 }
 
 /**
@@ -54,7 +55,10 @@ export function storeEnginePort(h: BotEngineHandles): EnginePort {
     async forbidden(moves) {
       // 흑 차례 국면만 묻는다(정책이 그렇게 부른다) — 흑 돌이 둘 차례 쪽(own)이다.
       const stones = moves.map((m, i) => ({ move: m, own: i % 2 === 0 }));
-      return [...(await h.botForbidden(stones))];
+      const cells = await h.botForbidden(stones);
+      // 엔진이 없을 때 빈 목록으로 넘기면 «금수 없음»이 되어 흑이 금수를 둔다 — 멈춤으로 올린다.
+      if (!cells) throw new EngineUnavailableError();
+      return [...cells];
     },
   };
 }

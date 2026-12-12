@@ -17,6 +17,7 @@ import {
   exportGames,
   exportReference,
   importGames,
+  NotBotGamesError,
   useMyRatingStore,
 } from "./myRatingStore";
 import { botName, type PlaySetup } from "./playStore";
@@ -221,6 +222,8 @@ function RatingChart({ points }: { points: readonly EstimatePoint[] }) {
 const EXCLUSION_TEXT: Record<string, string> = {
   help: msg("힌트 · 무르기를 쓴 판"),
   custom: msg("사용자 정의 모드 판"),
+  continued: msg("끝난 뒤 무르고 이어 둔 판"),
+  retired: msg("뺀 RIF 개시로 둔 판"),
   adaptive: msg("적응형 봇과 둔 판"),
   unknownBot: msg("지금 없는 봇과 둔 판"),
   version: msg("그 뒤 다시 잰 봇과 둔 판"),
@@ -398,7 +401,13 @@ export function MyRatingDetail({
                 .then((r) =>
                   setNote(t("{a}판을 가져왔어요 · 이미 있는 판 {b}", { a: r.added, b: r.skipped })),
                 )
-                .catch(() => setNote(t("봇 대국 기록 파일이 아니에요")));
+                .catch((e: unknown) =>
+                  setNote(
+                    e instanceof NotBotGamesError
+                      ? t("봇 대국 기록 파일이 아니에요")
+                      : t("기록을 가져오지 못했어요"),
+                  ),
+                );
             }}
           />
         </div>

@@ -123,6 +123,13 @@ export interface BotGameRow {
   id?: number;
   /** 끝난 때(ms). */
   date: number;
+  /**
+   * 판 하나의 이름(2026-12 마무리 2단계부터). 끝난 판을 무르고 다시 끝내면 같은 이름의 줄이 하나 더 생기고
+   * `continued` 가 붙는다 — 추정에는 첫 끝만 든다. 다른 탭이 같은 끝을 두 번 넣지 않게도 쓴다.
+   */
+  gameId?: string;
+  /** 끝난 판을 무르고 이어 둔 끝(첫 끝이 따로 있다). 추정에 넣지 않는다. */
+  continued?: boolean;
   botId: string;
   botVersion: number;
   /** 고른 봇(자유 렌주 색 보정으로 실제 둔 봇과 다를 수 있다). */
@@ -130,13 +137,17 @@ export interface BotGameRow {
   /** 봇 레이팅을 잰 엔진의 해시. */
   engineSha: string;
   rule: "renju" | "taraguchi10";
-  /** 렌주의 개시. `balanced` 는 기준 대국의 균형 개시(B5). */
+  /**
+   * 렌주의 개시. `balanced` 는 기준 대국의 균형 개시(B5). `rif` 는 뺀 개시의 옛 판이다(교환 · 5수 제시가 없어 흑이
+   * 주형을 골랐다) — 추정에 넣지 않는다.
+   */
   opening: "none" | "rif" | "swapFirst" | "balanced" | null;
   /** 끝났을 때 내 색. */
   humanColor: "black" | "white";
   /** 내 점수: 1 · 0.5 · 0. */
   score: number;
-  end: "five" | "boardFull" | "resigned" | "noMove";
+  /** `abandoned`: 도전 · 기준 대국에서 협상 뒤 내 수를 두 수 이상 둔 판을 걷었다(기권으로 친다). */
+  end: "five" | "boardFull" | "resigned" | "noMove" | "abandoned";
   mode: "challenge" | "friendly" | "custom" | "reference";
   hints: number;
   undos: number;

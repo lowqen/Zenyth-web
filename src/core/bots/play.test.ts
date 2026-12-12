@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
-import openingsJson from "../../../content/bots/human-openings.json";
 import statsJson from "../../../content/bots/human-stats.json";
-import { openingAreaOk } from "../model/referee";
 import type { Move } from "../model/move";
 import { ENGINE_LEVELS, levelOf, ratingOf } from "./levels";
-import { OPENING26_FREQ, T10_HUMAN, botRifOpening, humanBand } from "./opening-bot";
-import { seededRng } from "./rng";
+import { T10_HUMAN, humanBand } from "./opening-bot";
 import { inZone, newT10, offerAllowed, pendingStep, zoneCells } from "./taraguchi";
 
 const m = (x: number, y: number): Move => ({ x, y });
@@ -33,22 +30,8 @@ describe("사람 통계 사본", () => {
     expect(T10_HUMAN.slope).toEqual(j.swapAfter5ByEval.byDecider.map((d) => d.slope));
     expect(T10_HUMAN.tenRate).toEqual(j.tenOffers.map((d) => d.tenRate));
   });
-  it("26주형 빈도가 human-openings.json 과 같다", () => {
-    expect(OPENING26_FREQ).toEqual((openingsJson as { openings26: unknown }).openings26);
-  });
   it("레이팅대는 1800 · 2100 · 2400 에서 나뉜다", () => {
     expect([1000, 1800, 2099, 2100, 2400, 2900].map(humanBand)).toEqual([0, 1, 1, 2, 3, 3]);
-  });
-});
-
-describe("RIF 개시(봇)", () => {
-  it("26주형 중 하나를 영역 안에 놓는다", () => {
-    const bot = levelOf(12).bot;
-    for (let s = 0; s < 40; s++) {
-      const three = botRifOpening(bot, seededRng(s));
-      expect(three).toHaveLength(3);
-      expect(openingAreaOk(three, 15)).toBe(true);
-    }
   });
 });
 

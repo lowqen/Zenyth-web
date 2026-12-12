@@ -23,7 +23,9 @@ import { useMyRatingStore } from "./myRatingStore";
 import {
   botName,
   botOf,
+  canUndo,
   chosenBot,
+  forfeitOnQuit,
   needsForbidden,
   nextSetup,
   remaining,
@@ -332,6 +334,7 @@ function SetupPanels({ onRating }: { onRating: () => void }) {
   const start = usePlayStore((s) => s.start);
   const busy = usePlayStore((s) => s.busy);
   const stopOther = usePlayStore((s) => s.stopOtherAndStart);
+  const restoreNote = usePlayStore((s) => s.restoreNote);
   const profile = useMyRatingStore((s) => s.profile);
   const reference = setup.category === "reference";
   const engine = setup.category === "engine" || reference;
@@ -342,6 +345,11 @@ function SetupPanels({ onRating }: { onRating: () => void }) {
 
   return (
     <>
+      {restoreNote && (
+        <p className="panel panel--notice panel__hint" role="status" data-k="play-restore-note">
+          {t(restoreNote)}
+        </p>
+      )}
       {!reference && <MyRatingCard onOpen={onRating} />}
       <section className="panel" data-k="play-setup">
         <BotHeader
@@ -435,7 +443,6 @@ function SetupPanels({ onRating }: { onRating: () => void }) {
                     value={setup.opening}
                     options={[
                       { value: "none", label: t("자유") },
-                      { value: "rif", label: t("RIF") },
                       { value: "swapFirst", label: t("첫 수 교환") },
                     ]}
                     onChange={(opening) => setSetup({ opening })}
@@ -618,7 +625,7 @@ function GameSide({ game }: { game: PlayGame }) {
               </button>
             )}
             {left.undos > 0 && (
-              <button type="button" disabled={!!ask || n === 0} onClick={undo}>
+              <button type="button" disabled={!!ask || !canUndo(game)} onClick={undo}>
                 {Number.isFinite(left.undos) ? t("무르기 {n}", { n: left.undos }) : t("무르기")}
               </button>
             )}
@@ -649,7 +656,9 @@ function GameSide({ game }: { game: PlayGame }) {
           text={
             confirm === "resign"
               ? t("기권할까요? 이 판은 진 것으로 남아요")
-              : t("대국을 그만둘까요? 끝내지 않은 판은 기록에 남지 않아요")
+              : forfeitOnQuit(game)
+                ? t("대국을 그만둘까요? 이 판은 기권으로 기록돼요")
+                : t("대국을 그만둘까요? 끝내지 않은 판은 기록에 남지 않아요")
           }
           confirmLabel={confirm === "resign" ? t("기권") : t("그만두기")}
           cancelLabel={t("계속 두기")}

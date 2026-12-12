@@ -123,16 +123,27 @@ describe("봇과 대국 — 렌주", () => {
     expect(s().game!.hints).toBe(1);
   });
 
-  it("RIF: 흑을 쥔 내가 첫 세 수를 영역 안에 놓는다", async () => {
-    startWith({ color: "black", opening: "rif" });
-    expect(s().tap({ x: 8, y: 8 })).toMatch(/천원|center/);
+  it("첫 수 이후 교환: 내가 흑이면 첫 수를 두고 봇이 바꿀지 정한다, 봇이 흑이면 가장자리 첫 수 뒤 내가 정한다", async () => {
+    startWith({ color: "black", opening: "swapFirst" });
     expect(s().tap({ x: 7, y: 7 })).toBeNull();
-    expect(s().tap({ x: 10, y: 7 })).not.toBeNull();
-    expect(s().tap({ x: 8, y: 7 })).toBeNull();
-    expect(s().tap({ x: 9, y: 9 })).toBeNull();
     await settle();
-    expect(s().game!.moves).toHaveLength(4); // 봇(백)이 4수
-    expect(undoFloor(s().game!)).toBe(3);
+    const g = s().game!;
+    expect(g.swapFirstDone).toBe(true);
+    // 천원 첫 수는 바꿀 만하다(데스크톱의 정해진 판단) — 봇이 흑을 가져가고 2수는 내(백) 차례다.
+    expect(g.humanBlack).toBe(false);
+    expect(g.swaps).toEqual([1]);
+    expect(undoFloor(g)).toBe(1);
+    s().leave();
+
+    startWith({ color: "white", opening: "swapFirst" });
+    await settle();
+    expect(s().game!.moves).toEqual([{ x: 7, y: 1 }]);
+    expect(s().ask).toEqual({ kind: "swap", after: 1 });
+    s().answerSwap(false);
+    expect(s().game!.swapFirstDone).toBe(true);
+    expect(s().tap({ x: 7, y: 2 })).toBeNull();
+    await settle();
+    expect(s().game!.moves).toHaveLength(3);
   });
 
   it("기권하면 끝나고 자물쇠를 놓는다", async () => {
@@ -272,7 +283,7 @@ describe("봇과 대국 — 적응형 · 기준 대국 (B5)", () => {
 
     useMyRatingStore.getState().setProfile({ rating: 1850, uncertainty: 40, lastOfficial: null });
     const round = useMyRatingStore.getState().round;
-    startWith({ category: "reference", level: 14, mode: "friendly", opening: "rif" });
+    startWith({ category: "reference", level: 14, mode: "friendly", opening: "swapFirst" });
     const g = s().game!;
     expect(g.setup.mode).toBe("reference");
     expect(g.setup.opening).toBe("balanced");

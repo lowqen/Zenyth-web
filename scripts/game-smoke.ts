@@ -5,8 +5,8 @@
  *   SMOKE_BASE_URL=https://… pnpm exec tsx scripts/game-smoke.ts   # 배포본 검사
  *
  * `engine-smoke.ts` 가 「분석이 흐른다」를 보는 데 비해 이쪽은 **봇 대국**을 본다: 봇이 답하는가, 힌트 ·
- * 무르기가 도는가, 기권이 판을 닫고 기록을 남기는가, RIF · 타라구치-10 개시가 끝까지 도는가, 대국을 마친 뒤
- * 보드 분석이 대국의 찌꺼기 없이 도는가.
+ * 무르기가 도는가, 기권이 판을 닫고 기록을 남기는가, 첫 수 이후 교환 · 타라구치-10 개시가 끝까지 도는가, 새로고침이
+ * 판을 잇고 걷은 도전 판이 기권으로 남는가, 대국을 마친 뒤 보드 분석이 대국의 찌꺼기 없이 도는가.
  *
  * 왜 단위 시험으로 안 되는가 — `play.test.ts` 는 엔진의 답을 **우리가** 만든다(가짜 포트). 그러면 「우리가
  * 상상한 엔진」만 검증된다. 여기서는 엔진 워커 · 자물쇠(`owner: "bot"`) · 봇 전용 질의가 실제로 맞물리는지가 답이다.
@@ -193,6 +193,17 @@ const saved = async (): Promise<SavedPlay> =>
     `JSON.parse(localStorage.getItem("zenyth.play.v1") ?? '{"game":null}')`,
   )) as SavedPlay;
 
+/** 봇 대국 기록(IndexedDB `botGames`)의 끝 — 넣은 차례대로. */
+const botGameEnds = async (): Promise<string[]> =>
+  (await page.evaluate(`(async () => {
+    const open = indexedDB.open("rapfiweb");
+    const d = await new Promise((ok, no) => { open.onsuccess = () => ok(open.result); open.onerror = () => no(open.error); });
+    if (!d.objectStoreNames.contains("botGames")) return [];
+    const tx = d.transaction("botGames", "readonly");
+    const req = tx.objectStore("botGames").getAll();
+    return await new Promise((ok) => { req.onsuccess = () => ok(req.result.map((r) => r.end)); });
+  })()`)) as string[];
+
 /** 지금 떠 있는 봇 대국의 물음(swap · t10choice · t10offer · t10pick). 없으면 null. */
 async function askKind(): Promise<string | null> {
   const el = page.locator('[data-k="play-ask"]');
@@ -233,7 +244,7 @@ async function startGame(opts: {
   await waitSel('[data-k="play-game"]', "대국 시작", 10_000);
 }
 
-/** 대국을 그만둔다(기록하지 않는다) — 다음 판을 고르기 위해. */
+/** 대국을 그만둔다 — 다음 판을 고르기 위해(도전 모드에서 협상 뒤 내 수가 둘 이상이면 기권으로 남는다). */
 async function quit() {
   if (!(await page.locator('[data-k="play-game"]').count())) return;
   if (await page.locator('[data-k="play-result"]').count()) {
@@ -462,14 +473,7 @@ try {
       fail(`기권 결과가 백 승이 아닙니다: ${JSON.stringify(g?.result)}`);
     else ok("기권: 백(봇) 승으로 닫혔다");
   }
-  const rows = (await page.evaluate(`(async () => {
-    const open = indexedDB.open("rapfiweb");
-    const d = await new Promise((ok, no) => { open.onsuccess = () => ok(open.result); open.onerror = () => no(open.error); });
-    if (!d.objectStoreNames.contains("botGames")) return -1;
-    const tx = d.transaction("botGames", "readonly");
-    const req = tx.objectStore("botGames").count();
-    return await new Promise((ok) => { req.onsuccess = () => ok(req.result); });
-  })()`)) as number;
+  const rows = (await botGameEnds()).length;
   if (rows < 1) fail(`기권한 판이 봇 대국 기록(botGames)에 남지 않았습니다: ${rows}`);
   else ok(`봇 대국 기록 ${rows}판`);
   await quit();
@@ -481,18 +485,59 @@ try {
   await tap(7, 7);
   await analysisHealthy("봇 대국 뒤 분석");
 
-  // ── 3. RIF — 첫 세 수를 영역 안에 손으로 ───────────────────────────
-  section("\n3. RIF 개시 — 흑을 쥔 내가 첫 세 수");
-  await startGame({ rule: "렌주", color: "흑", opening: "RIF", mode: "도전" });
-  await tap(9, 9); // 2수 자리(천원 밖) — 거절
-  if ((await stoneCount()) !== 0) fail("RIF 첫 수가 천원 밖에 놓였습니다");
+  // ── 3. 첫 수 이후 교환 · 새로고침 복원 · 걷은 판 기권 ─────────────────
+  section("\n3. 첫 수 이후 교환 — 내가 흑으로 천원, 봇이 교환을 정한다 · 새로고침 · 걷으면 기권");
+  await startGame({ rule: "렌주", color: "흑", opening: "첫 수 교환", mode: "도전" });
   await tap(7, 7);
-  await tap(8, 7);
-  await tap(9, 9);
-  await waitStones(3, 5_000, "(RIF 첫 세 수)");
-  await waitStones(4, BOT_MS, "(봇의 4수)");
-  ok("RIF: 첫 세 수를 놓자 봇(백)이 4수를 뒀다");
-  await quit();
+  await waitStones(1, 5_000, "(첫 수)");
+  // 천원은 바꿀 만한 첫 수다(데스크톱 swapAfterFirstMove) — 봇이 흑을 가져가고 2수는 내(백) 차례다.
+  await act("봇의 교환 결정", () =>
+    page.waitForFunction(
+      () =>
+        JSON.parse(localStorage.getItem("zenyth.play.v1") ?? "null")?.game?.swapFirstDone === true,
+      undefined,
+      { timeout: BOT_MS },
+    ),
+  );
+  {
+    const g = (await saved()).game!;
+    if (g.humanBlack || g.swaps.length !== 1)
+      fail(`첫 수 교환: 천원 뒤 봇이 바꾸지 않았습니다 (${JSON.stringify(g.swaps)})`);
+    else ok("첫 수 교환: 천원 뒤 봇이 흑을 가져갔다");
+  }
+  for (let k = 0; k < 2; k++) {
+    const g = (await saved()).game!;
+    const c = nearest(g.moves, () => true);
+    await tap(c.x, c.y);
+    await waitStones(g.moves.length + 2, BOT_MS, `(내 ${k + 1}수와 봇의 답)`);
+  }
+  {
+    // 새로고침은 판을 걷는 것이 아니다 — 같은 판이 그대로 잇는다.
+    const before = (await saved()).game!;
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await waitSel('[data-k="play-game"]', "새로고침 뒤 대국", 20_000);
+    const n = await stoneCount();
+    if (n !== before.moves.length)
+      fail(`새로고침 뒤 돌이 ${n}개입니다 (전 ${before.moves.length}개)`);
+    else ok(`새로고침: 진행 중인 판(${n}수)이 그대로 이어진다`);
+  }
+  {
+    // 도전 모드에서 협상 뒤 내 수를 둘 둔 판을 걷으면 기권으로 남는다.
+    const ends = await botGameEnds();
+    await click("그만두기");
+    const warn = await page.locator(".panel--notice").first().innerText();
+    if (!warn.includes("기권으로 기록")) fail(`그만두기 확인이 기권을 알리지 않습니다: ${warn}`);
+    await page
+      .locator(".panel--notice")
+      .getByRole("button", { name: "그만두기", exact: true })
+      .click();
+    await waitSel('[data-k="play-setup"]', "그만둔 뒤 고르기 패널", 10_000);
+    await page.waitForTimeout(500);
+    const after = await botGameEnds();
+    if (after.length !== ends.length + 1 || after.at(-1) !== "abandoned")
+      fail(`걷은 도전 판이 기권으로 남지 않았습니다: ${JSON.stringify(after)}`);
+    else ok("걷은 판: 도전 모드 · 내 수 둘 뒤 그만두기가 기권(abandoned)으로 남았다");
+  }
 
   // ── 4. 타라구치-10 — 영역 · 교환을 지나 6수까지 ─────────────────────
   section("\n4. 타라구치-10 — 처음 흑은 나, 교환은 모두 거절, 4수 뒤엔 5수 두기");

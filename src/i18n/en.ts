@@ -1833,8 +1833,8 @@ export const EN: Readonly<Record<string, string>> = {
     "You can now play bots. The board is all about analysis.",
   "레일의 «대국»에서 엔진 봇 25단계와 둬요":
     "Play the 25 engine bot levels from «Play» in the menu",
-  "렌주(자유 · RIF · 첫 수 교환)와 타라구치-10 을 골라요":
-    "Choose renju (free, RIF or swap after move 1) or Taraguchi-10",
+  "렌주(자유 · 첫 수 교환)와 타라구치-10 을 골라요":
+    "Choose renju (free or swap after move 1) or Taraguchi-10",
   "도전 · 친선 · 사용자 정의 모드가 있고, 친선은 힌트와 무르기가 세 번씩이에요":
     "Pick challenge, friendly or custom mode. Friendly gives you three hints and three takebacks",
   "끝난 판은 기록으로 남고 곧바로 리뷰할 수 있어요":
@@ -1900,6 +1900,13 @@ export const EN: Readonly<Record<string, string>> = {
   "기권할까요? 이 판은 진 것으로 남아요": "Resign? This game counts as a loss",
   "대국을 그만둘까요? 끝내지 않은 판은 기록에 남지 않아요":
     "Quit this game? Unfinished games aren't recorded",
+  "대국을 그만둘까요? 이 판은 기권으로 기록돼요":
+    "Quit this game? It will be recorded as a resignation",
+  "저장된 판을 이어 둘 수 없어 걷었어요": "The saved game couldn't be resumed, so it was cleared",
+  "RIF 개시를 뺀 판본이라 두던 RIF 판을 걷었어요":
+    "The RIF opening was removed in this version, so your RIF game was cleared",
+  "두던 판의 봇이 이 판본에 없어 판을 걷었어요":
+    "The bot from your saved game isn't in this version, so the game was cleared",
   "계속 두기": "Keep playing",
   "색을 바꿀까요?": "Swap colors?",
   "{n}수 뒤예요. 바꾸면 내가 {color}이 돼요": "After move {n}. If you swap, you play {color}",
@@ -2009,6 +2016,8 @@ export const EN: Readonly<Record<string, string>> = {
   "넣지 않은 판": "Not counted",
   "힌트 · 무르기를 쓴 판": "games with hints or takebacks",
   "사용자 정의 모드 판": "Custom mode games",
+  "끝난 뒤 무르고 이어 둔 판": "Games taken back and continued after they ended",
+  "뺀 RIF 개시로 둔 판": "Games with the removed RIF opening",
   "적응형 봇과 둔 판": "games against adaptive bots",
   "지금 없는 봇과 둔 판": "games against bots that no longer exist",
   "그 뒤 다시 잰 봇과 둔 판": "games against bots measured again since",
@@ -2028,6 +2037,7 @@ export const EN: Readonly<Record<string, string>> = {
   "기록 가져오기": "Import games",
   "{a}판을 가져왔어요 · 이미 있는 판 {b}": "Imported {a} {a|game|games} · {b} already there",
   "봇 대국 기록 파일이 아니에요": "That isn't a bot games file",
+  "기록을 가져오지 못했어요": "Couldn't import the records",
   "기준 대국": "Reference games",
   "rating.renju.net 에 레이팅이 있다면 기준 대국으로 봇 척도의 영점을 맞추는 데 도움을 줄 수 있어요. 이름은 남기지 않고 공개 레이팅 숫자만 파일에 담겨요":
     "If you have a rating on rating.renju.net, reference games help zero the bot scale. No name is kept; the file holds only your public rating number",

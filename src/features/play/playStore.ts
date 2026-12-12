@@ -24,7 +24,6 @@ import {
   botOffer,
   botOffersTen,
   botPick,
-  botRifOpening,
   botWantsSwap,
   botZoneMove,
 } from "../../core/bots/opening-bot";
@@ -60,7 +59,7 @@ import { swapAfterFirstMove } from "../../core/model/referee";
 import { db, type BotGameRow } from "../../data/db";
 import { EngineUnavailableError, storeEnginePort } from "../../engine/bot-port";
 import { useEngineStore, type EngineOwner } from "../../engine/engine-state";
-import { getLang, t } from "../../i18n/i18n";
+import { getLang, msg, t } from "../../i18n/i18n";
 import { useClockStore } from "../board/clockStore";
 import { useMyRatingStore } from "./myRatingStore";
 import { IS_DESKTOP } from "../../app/desktop/platform";
@@ -78,8 +77,11 @@ import { IS_DESKTOP } from "../../app/desktop/platform";
  */
 
 export type PlayRule = "renju" | "taraguchi10";
-/** `balanced` 는 기준 대국 전용(아레나의 균형 5수 개시, §4.6). 고르는 화면에는 없다. */
-export type RenjuOpening = "none" | "rif" | "swapFirst" | "balanced";
+/**
+ * `balanced` 는 기준 대국 전용(아레나의 균형 5수 개시, §4.6). 고르는 화면에는 없다. RIF 는 뺐다(설계 «마무리 2단계» —
+ * 흑이 세 수를 놓기만 하고 교환 · 5수 제시가 없어 흑 필승 주형을 고를 수 있었다).
+ */
+export type RenjuOpening = "none" | "swapFirst" | "balanced";
 export type ColorChoice = "black" | "white" | "random";
 export type FirstChoice = "me" | "bot" | "random";
 /** `reference` 는 기준 대국(§4.6) — 도움 없이, 규칙 · 개시 · 색이 정해져 있다. */
@@ -129,10 +131,23 @@ export interface PlayResult {
   end: PlayEnd;
 }
 
+/** 봇 수 하나를 두기 전의 봇 상태 — 무르기가 걷은 봇 수만큼 되돌린다. */
+export interface BotSnapshot {
+  /** 그 봇 수의 수 번호(0부터, 둔 뒤 `moves.length − 1`). */
+  ply: number;
+  botState: BotGameState;
+  talk: { lastPly: number; prevValue: number | null };
+  adaptive?: AdaptState;
+}
+
 export interface PlayGame {
   setup: PlaySetup;
   /** 실제로 두는 봇(자유 렌주 색 보정으로 고른 단계와 다를 수 있다). */
   botId: string;
+  /** 판 하나의 이름 — 끝난 뒤 무르고 다시 끝난 판 · 다른 탭이 같이 기록한 판을 한 판으로 묶는다. */
+  gameId: string;
+  /** 판을 시작할 때 봇의 판본. 판 도중에 봇을 다시 재도 시작 때 값으로 기록한다(추정이 «판본»으로 거른다). */
+  botVersion: number;
   seed: number;
   moves: Move[];
   /** 지금 사람이 흑을 쥐었는가(교환으로 바뀐다). */
@@ -147,8 +162,12 @@ export interface PlayGame {
   undos: number;
   result: PlayResult | null;
   startedAt: number;
-  /** 기록에 넣었는가(한 번만). */
+  /** 지금의 끝을 기록에 넣었는가. */
   saved: boolean;
+  /** 한 번 끝난 적이 있다 — 끝난 뒤 무르고 이어 둔 판. 다시 끝나면 «이어진 끝»으로 적고 첫 기록은 그대로 둔다. */
+  endedOnce?: boolean;
+  /** 봇 수마다 그 수를 두기 전의 봇 상태(`undo` 가 되돌린다). */
+  undoStack?: BotSnapshot[];
   /** 말풍선: 마지막으로 말한 수 번호와 지난 봇 수의 값(대국 중 말을 고른다, `core/bots/lines.ts`). */
   talk?: { lastPly: number; prevValue: number | null };
   /** 적응형 봇이면 지금 단계(§6). */
@@ -190,6 +209,8 @@ interface PlayState {
   stalled: boolean;
   /** 화면이 떠 있다(자물쇠 · 시계). */
   attached: boolean;
+  /** 저장된 판을 잇지 못해 걷었을 때의 알림(`msg` 열쇠, 화면이 번역한다). */
+  restoreNote: string | null;
 
   setSetup: (patch: Partial<PlaySetup>) => void;
   start: () => void;
@@ -202,13 +223,21 @@ interface PlayState {
   undo: () => void;
   askHint: () => void;
   resign: () => void;
-  /** 대국을 걷고 고르는 화면으로. */
+  /**
+   * 대국을 걷고 고르는 화면으로. 도전 · 기준 대국에서 협상 뒤 내 수를 두 수 이상 둔 판이면 기권으로 기록한다
+   * (`forfeitOnQuit`). 화면을 떠나는 것(`detach`)은 걷는 것이 아니다 — 돌아오면 잇는다.
+   */
   leave: () => void;
   rematch: () => void;
   nextBot: () => void;
   retry: () => void;
   attach: () => void;
   detach: () => void;
+  /**
+   * 다른 탭이 판을 바꿨다(`storage` 사건) — 이 탭도 그 판으로 바꾼다. 안 그러면 두 탭이 서로의 판을 덮고(마지막에
+   * 쓴 탭이 이긴다) 같은 판을 두 번 기록한다.
+   */
+  adoptSaved: (text: string | null) => void;
 }
 
 const STORE_KEY = "zenyth.play.v1";
@@ -234,12 +263,15 @@ function rememberedLevels(): Record<string, number> {
   }
 }
 
-/** 적응형 봇의 이번 판 시작 단계 — 넣은 판이 셋 이상이면 내 추정 근처, 아니면 지난 판이 남긴 단계. */
+/**
+ * 적응형 봇의 이번 판 시작 단계 — 내 추정이 확정이면 그 근처, 아니면 지난 판이 남긴 단계. «추정 중» 값은 판이 적어
+ * 1900 사전값에 끌려 있어 시작 단계로 쓰지 않는다.
+ */
 export function adaptiveStart(id: string): number {
   const b = adaptiveBot(id) ?? ADAPTIVE[0]!;
   const est = useMyRatingStore.getState().estimate;
   const remembered = typeof localStorage === "undefined" ? undefined : rememberedLevels()[b.id];
-  return startLevel(b, est && est.counted >= 3 ? est.rating : null, remembered ?? null);
+  return startLevel(b, est?.confirmed ? est.rating : null, remembered ?? null);
 }
 
 /** 고르는 화면에서 고른 봇. 목록 분류인데 고른 봇이 없으면 그 분류의 첫 봇. */
@@ -294,13 +326,52 @@ function rngFor(g: PlayGame, salt: number): Rng {
 export const needsForbidden = (g: PlayGame): boolean =>
   g.humanBlack && colorOf(g.moves.length) === "black" && g.moves.length >= 6;
 
-/** 무르기 바닥 — 개시 협상까지는 무를 수 없다. */
+/** 무르기 바닥 — 개시 협상까지는 무를 수 없다. 협상이 끝나는 수 번호이기도 하다. */
 export function undoFloor(g: PlayGame): number {
   if (g.setup.rule === "taraguchi10") return T10_DONE_PLY;
-  if (g.setup.opening === "rif") return 3;
   if (g.setup.opening === "balanced") return g.reference ? 5 : 0;
   if (g.setup.opening === "swapFirst") return 1;
   return 0;
+}
+
+/**
+ * 무르면 남는 수의 수 — 봇의 수를 걷고 내 마지막 수까지 걷는다(다시 내 차례가 되게). 걷을 **내 수**가 없으면 `null`:
+ * 봇의 수만 걷으면 봇이 같은 수를 다시 두어 무르기 한 번만 날아간다(내가 백이고 판에 봇의 천원 하나뿐일 때).
+ */
+export function undoTarget(g: PlayGame): number | null {
+  const floor = undoFloor(g);
+  const me = humanColor(g);
+  let n = g.moves.length;
+  if (n > floor && colorOf(n - 1) !== me) n--;
+  if (n > floor && colorOf(n - 1) === me) return n - 1;
+  return null;
+}
+
+/** 지금 무를 수 있는가 — 화면의 단추와 스토어가 같은 판단을 쓴다(물음 중에는 화면이 따로 막는다). */
+export function canUndo(g: PlayGame): boolean {
+  return g.undos < MODE_LIMITS[g.setup.mode].undos && undoTarget(g) !== null;
+}
+
+/** 개시 협상이 끝난 뒤 내가 둔 수. */
+export function humanMovesAfterOpening(g: PlayGame): number {
+  const me = humanColor(g);
+  let k = 0;
+  for (let i = undoFloor(g); i < g.moves.length; i++) if (colorOf(i) === me) k++;
+  return k;
+}
+
+/** 걷으면 기권으로 남는 내 수(협상 뒤). */
+export const FORFEIT_AFTER = 2;
+
+/**
+ * 이 판을 걷으면(그만두기 · 새 판) 기권으로 기록하는가 — 도전 모드 · 기준 대국에서 협상이 끝난 뒤 내 수를
+ * `FORFEIT_AFTER` 이상 둔 판(§7.2 «걷은 판»). 지는 판만 골라 걷어 추정을 부풀리지 못하게 한다. 새로고침 · 다른 화면으로
+ * 옮김은 걷는 것이 아니다(판이 남아 돌아오면 잇는다).
+ */
+export function forfeitOnQuit(g: PlayGame): boolean {
+  if (g.result) return false;
+  if (g.setup.mode !== "challenge" && g.setup.mode !== "reference") return false;
+  return pending(g) === null && humanMovesAfterOpening(g) >= FORFEIT_AFTER;
 }
 
 /** 이 국면에서 기다리는 결정과 그것을 할 쪽. */
@@ -318,21 +389,16 @@ function pending(g: PlayGame): { step: T10Step | { kind: "swapFirst" }; byHuman:
   return null;
 }
 
-/** 다음 수를 누가 두는가 — RIF 의 첫 세 수는 흑을 쥔 쪽이 모두 놓는다. */
-function moverIsHuman(g: PlayGame): boolean {
-  if (g.setup.rule === "renju" && g.setup.opening === "rif" && g.moves.length < 3)
-    return g.humanBlack;
-  return humanToMove(g);
-}
+/** 다음 수를 사람이 두는가. */
+const moverIsHuman = humanToMove;
 
-/** n 번째 수(1부터)의 영역 — 타라구치 1 ~ 5수, RIF 의 1 ~ 3수. */
+/** n 번째 수(1부터)의 영역 — 타라구치 1 ~ 5수. */
 export function zoneFor(g: PlayGame): number | null {
   const n = g.moves.length + 1;
   if (g.setup.rule === "taraguchi10") {
     if (g.t10?.option === 2 && n === 5) return null; // 후보 10개는 어디든
     return zoneRadius(n);
   }
-  if (g.setup.opening === "rif" && n <= 3) return n - 1;
   return null;
 }
 
@@ -346,23 +412,116 @@ function judge(moves: readonly Move[]): PlayResult | null {
   return null;
 }
 
-function loadSaved(): { setup: PlaySetup; game: PlayGame | null } {
+const oneOf = <T extends string>(v: unknown, xs: readonly T[], d: T): T =>
+  xs.includes(v as T) ? (v as T) : d;
+const isInt = (v: unknown, lo: number, hi: number): v is number =>
+  Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
+const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+
+/** 고르는 화면의 값 — 모르는 값은 기본값으로(옛 판본 · 손댄 저장소). */
+function cleanSetup(x: Partial<PlaySetup> | undefined): PlaySetup {
+  const s = x ?? {};
+  return {
+    // 기준 대국 고르기는 남기지 않는다(공개 레이팅을 넣고 다시 연다).
+    category: oneOf(s.category, ["intro", "style", "adaptive", "engine"] as const, "engine"),
+    botId: typeof s.botId === "string" ? s.botId : null,
+    level: isInt(s.level, 1, ENGINE_LEVELS.length) ? s.level : DEFAULT_SETUP.level,
+    rule: oneOf(s.rule, ["renju", "taraguchi10"] as const, "renju"),
+    // RIF(뺐다) · 균형(기준 대국 전용)은 자유로.
+    opening: oneOf(s.opening, ["none", "swapFirst"] as const, "none"),
+    color: oneOf(s.color, ["black", "white", "random"] as const, DEFAULT_SETUP.color),
+    first: oneOf(s.first, ["me", "bot", "random"] as const, DEFAULT_SETUP.first),
+    mode: oneOf(s.mode, ["challenge", "friendly", "custom"] as const, "challenge"),
+  };
+}
+
+const isMove = (m: unknown): m is Move =>
+  !!m && isInt((m as Move).x, 0, BOARD - 1) && isInt((m as Move).y, 0, BOARD - 1);
+const isMoves = (xs: unknown): xs is Move[] =>
+  Array.isArray(xs) &&
+  xs.every(isMove) &&
+  new Set(xs.map((m) => moveKey(m, BOARD))).size === xs.length;
+
+/**
+ * 저장된 판을 다시 읽는다. 모양이 틀렸거나(옛 판본 · 손댄 저장소) 이어 둘 수 없는 판(뺀 RIF 개시 · 업데이트로 사라진
+ * 봇)이면 걷고 그 까닭을 돌려준다 — 조용히 다른 봇으로 바뀌어 그 이름으로 기록되지 않게. 옛 판에 없던 칸은 채운다.
+ */
+export function restoreGame(raw: unknown): { game: PlayGame | null; note: string | null } {
+  if (raw === null || raw === undefined) return { game: null, note: null };
+  const BAD = { game: null, note: msg("저장된 판을 이어 둘 수 없어 걷었어요") };
+  const g = raw as Partial<PlayGame> & { setup?: Partial<PlaySetup> };
+  const s = g.setup;
+  if (!s || typeof s !== "object") return BAD;
+  if ((s.opening as string) === "rif")
+    return { game: null, note: msg("RIF 개시를 뺀 판본이라 두던 RIF 판을 걷었어요") };
+  const modes = Object.keys(MODE_LIMITS) as PlayMode[];
+  const rules: PlayRule[] = ["renju", "taraguchi10"];
+  const openings: RenjuOpening[] = ["none", "swapFirst", "balanced"];
+  const cats: PlayCategory[] = ["intro", "style", "adaptive", "engine", "reference"];
+  if (
+    !modes.includes(s.mode as PlayMode) ||
+    !rules.includes(s.rule as PlayRule) ||
+    !openings.includes(s.opening as RenjuOpening) ||
+    !cats.includes(s.category as PlayCategory) ||
+    !isInt(s.level, 1, ENGINE_LEVELS.length) ||
+    typeof g.botId !== "string" ||
+    !isMoves(g.moves) ||
+    typeof g.humanBlack !== "boolean" ||
+    !Number.isFinite(g.seed) ||
+    !isCount(g.hints) ||
+    !isCount(g.undos)
+  )
+    return BAD;
+  if (
+    s.rule === "taraguchi10" &&
+    (!g.t10 || !Array.isArray(g.t10.offers) || !isMoves(g.t10.offers))
+  )
+    return BAD;
+  if (s.opening === "balanced" && !g.reference) return BAD;
+  const adaptive = adaptiveBot(g.botId);
+  const known = anyBot(g.botId) ?? adaptive;
+  if (!known) return { game: null, note: msg("두던 판의 봇이 이 판본에 없어 판을 걷었어요") };
+  if (adaptive && (!g.adaptive || !isInt(g.adaptive.level, 1, ENGINE_LEVELS.length))) return BAD;
+  const result =
+    g.result &&
+    (g.result.winner === null || g.result.winner === "black" || g.result.winner === "white") &&
+    typeof g.result.end === "string"
+      ? g.result
+      : null;
+  const setup: PlaySetup = {
+    ...DEFAULT_SETUP,
+    ...s,
+    color: oneOf(s.color, ["black", "white", "random"] as const, DEFAULT_SETUP.color),
+    first: oneOf(s.first, ["me", "bot", "random"] as const, DEFAULT_SETUP.first),
+    botId: typeof s.botId === "string" ? s.botId : null,
+  } as PlaySetup;
+  const startedAt = Number.isFinite(g.startedAt) ? g.startedAt! : Date.now();
+  const game: PlayGame = {
+    ...(g as PlayGame),
+    setup,
+    result,
+    startedAt,
+    gameId: typeof g.gameId === "string" ? g.gameId : `${startedAt}-${g.seed}`,
+    swapFirstDone: g.swapFirstDone === true,
+    swaps: Array.isArray(g.swaps) ? g.swaps.filter((n) => isCount(n)) : [],
+    botState: g.botState && isCount(g.botState.lapsesUsed) ? g.botState : newBotGameState(),
+    saved: g.saved === true,
+    undoStack: Array.isArray(g.undoStack) ? g.undoStack : [],
+  };
+  if (!Number.isFinite(g.botVersion))
+    game.botVersion = (adaptive ? adaptiveDefinition(adaptive, g.adaptive!.level) : known).version;
+  return { game, note: null };
+}
+
+function loadSaved(): { setup: PlaySetup; game: PlayGame | null; note: string | null } {
   try {
     const x = JSON.parse(localStorage.getItem(STORE_KEY) ?? "null") as {
       setup?: Partial<PlaySetup>;
-      game?: PlayGame | null;
+      game?: unknown;
     } | null;
-    const setup = { ...DEFAULT_SETUP, ...(x?.setup ?? {}) };
-    if (!["intro", "style", "adaptive", "engine", "reference"].includes(setup.category))
-      setup.category = "engine";
-    // 기준 대국 고르기는 남기지 않는다(공개 레이팅을 넣고 다시 연다).
-    if (setup.category === "reference") setup.category = "engine";
-    if (setup.opening === "balanced") setup.opening = "none";
-    if (setup.mode === "reference") setup.mode = "challenge";
-    const game = x?.game && Array.isArray(x.game.moves) ? x.game : null;
-    return { setup, game };
+    return { setup: cleanSetup(x?.setup), ...restoreGame(x?.game) };
   } catch {
-    return { setup: DEFAULT_SETUP, game: null };
+    return { setup: DEFAULT_SETUP, game: null, note: null };
   }
 }
 
@@ -383,10 +542,21 @@ let thinkScale = 1;
 export function setThinkScaleForTest(k: number): void {
   thinkScale = k;
 }
+/**
+ * 엔진 질의 하나(봇의 수 하나 · 협상 결정 · 힌트 · 금수)의 한도. 봇 탐색은 노드 상한(5만)이라 느린 기기에서도 몇 초인데,
+ * 엔진이 멈추면 답이 영영 오지 않아 판의 엔진 줄이 막힌다. 넘으면 그 엔진을 내리고 «다시 시도»를 보인다.
+ */
+let askTimeoutMs = 90_000;
+export function setAskTimeoutForTest(ms: number): void {
+  askTimeoutMs = ms;
+}
+const TIMED_OUT = Symbol("timeout");
 
 export const usePlayStore = create<PlayState>((set, get) => {
   const saved =
-    typeof localStorage === "undefined" ? { setup: DEFAULT_SETUP, game: null } : loadSaved();
+    typeof localStorage === "undefined"
+      ? { setup: DEFAULT_SETUP, game: null, note: null }
+      : loadSaved();
 
   /** 판이 바뀔 때마다 오르는 번호 — 늦게 온 답이 옛 판에 떨어지지 않게. */
   let epoch = 0;
@@ -442,14 +612,21 @@ export const usePlayStore = create<PlayState>((set, get) => {
     void record({ ...g, result }, bot);
   };
 
+  /**
+   * 끝난 판 하나를 기록한다. 끝난 뒤 무르고 다시 끝난 판은 첫 기록을 그대로 두고 «이어진 끝»(`continued`)으로 한 줄
+   * 더한다 — 첫 끝을 바꾸면 추정에 든 패를 무르기로 지울 수 있다. 적응형 봇의 다음 단계 · 기준 대국 차례는 첫 끝에서만
+   * 옮긴다. 다른 탭이 같은 판의 같은 끝을 이미 넣었으면 넣지 않는다.
+   */
   const record = async (g: PlayGame, bot: BotDefinition) => {
     if (!g.result || g.saved) return;
-    patchGame({ saved: true });
+    if (get().game?.gameId === g.gameId) patchGame({ saved: true, endedOnce: true });
     const me = humanColor(g);
+    const continued = g.endedOnce === true;
     const row: BotGameRow = {
       date: Date.now(),
+      gameId: g.gameId,
       botId: bot.id,
-      botVersion: bot.version,
+      botVersion: g.botVersion,
       chosenBotId: bot.id,
       engineSha: LEVELS_ENGINE_SHA,
       rule: g.setup.rule,
@@ -463,6 +640,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
       swaps: g.swaps,
       moves: g.moves.map((m) => moveKey(m, BOARD)),
     };
+    if (continued) row.continued = true;
     if (g.reference)
       row.reference = {
         rating: g.reference.profile.rating,
@@ -470,10 +648,33 @@ export const usePlayStore = create<PlayState>((set, get) => {
         lastOfficial: g.reference.profile.lastOfficial,
         opening: g.reference.opening,
       };
+    const d = db();
+    let before: BotGameRow[] = [];
+    if (d)
+      try {
+        before = await d.botGames
+          .where("date")
+          .aboveOrEqual(g.startedAt)
+          .filter((r) => r.gameId === g.gameId)
+          .toArray();
+      } catch {
+        /* 못 읽으면 그대로 넣는다 */
+      }
+    // 다른 탭이 같은 끝을 이미 넣었다(같은 수순 · 끝 · 무르기 수).
+    const sameEnd = before.some(
+      (r) =>
+        r.end === row.end &&
+        r.undos === row.undos &&
+        r.moves.length === row.moves.length &&
+        r.moves.every((m, i) => m === row.moves[i]),
+    );
+    if (sameEnd) return;
+    const first = !continued && before.length === 0;
+    if (before.length > 0) row.continued = true;
     if (g.adaptive) {
       row.adaptiveLevels = g.adaptive.path;
       const a = adaptiveBot(g.botId);
-      if (a)
+      if (a && first)
         try {
           localStorage.setItem(
             ADAPT_KEY,
@@ -486,8 +687,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
           /* 저장이 안 돼도 대국은 그대로 */
         }
     }
-    if (g.reference) useMyRatingStore.getState().nextRound();
-    const d = db();
+    if (g.reference && first) useMyRatingStore.getState().nextRound();
     if (!d) return;
     try {
       await d.botGames.add(row);
@@ -495,6 +695,14 @@ export const usePlayStore = create<PlayState>((set, get) => {
       /* 저장이 안 돼도 대국은 그대로 */
     }
     await useMyRatingStore.getState().refresh();
+  };
+
+  /** 걷는 판을 기권으로 남긴다(`forfeitOnQuit`). 판을 걷기 전에 부른다. */
+  const forfeit = () => {
+    const g = get().game;
+    if (!g || !forfeitOnQuit(g)) return;
+    const result: PlayResult = { winner: g.humanBlack ? "white" : "black", end: "abandoned" };
+    void record({ ...g, result }, botOf(g));
   };
 
   /** 돌 하나를 둔다(누가 두든). 승패를 보고, 다음 차례로 넘긴다. */
@@ -517,10 +725,26 @@ export const usePlayStore = create<PlayState>((set, get) => {
     set({ game: { ...g, humanBlack: !g.humanBlack, swaps: [...g.swaps, after] } });
   };
 
-  /** 엔진 질의 하나 — 엔진이 없으면 멈춤 표시. 판이 바뀌었으면 `null`. */
+  /**
+   * 엔진 질의 하나 — 엔진이 없거나 답하지 않으면(`askTimeoutMs`) 멈춤 표시. 판이 바뀌었으면 `null`. 시간을 넘기면 엔진
+   * 줄을 새로 열고(막힌 질의 뒤에 서지 않게) 우리가 쥔 엔진을 내린다 — «다시 시도»가 새 엔진을 띄운다.
+   */
   const ask = async <T>(e: number, f: (port: EnginePort) => Promise<T>): Promise<T | null> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<typeof TIMED_OUT>((r) => {
+      timer = setTimeout(() => r(TIMED_OUT), askTimeoutMs);
+    });
     try {
-      const v = await serial(() => (e === epoch ? f(portFactory()) : Promise.resolve(null)));
+      const v = await Promise.race([
+        serial(() => (e === epoch ? f(portFactory()) : Promise.resolve(null))),
+        timeout,
+      ]);
+      if (v === TIMED_OUT) {
+        chain = Promise.resolve();
+        if (engine().owner === "bot") engine().terminate();
+        if (e === epoch) set({ thinking: false, reading: false, stalled: true });
+        return null;
+      }
       return e === epoch ? v : null;
     } catch (err) {
       if (e !== epoch) return null;
@@ -529,6 +753,8 @@ export const usePlayStore = create<PlayState>((set, get) => {
         return null;
       }
       throw err;
+    } finally {
+      clearTimeout(timer);
     }
   };
 
@@ -613,19 +839,8 @@ export const usePlayStore = create<PlayState>((set, get) => {
       let nextState: BotGameState | null = null;
       let said: string | null = null;
       let nextAdapt: AdaptState | null = null;
-      let talk = g0.talk ?? { lastPly: -LINE_GAP, prevValue: null };
-      if (g0.setup.rule === "renju" && g0.setup.opening === "rif" && n === 0) {
-        // RIF: 흑을 쥔 봇이 첫 세 수를 한꺼번에.
-        const three = botRifOpening(bot, rngFor(g0, 29));
-        if (!(await waitThink(e, t0, 1200))) return;
-        for (const m of three) {
-          place(m, false);
-          if (get().game?.result) return;
-        }
-        set({ thinking: false });
-        advance();
-        return;
-      }
+      const talk0 = g0.talk ?? { lastPly: -LINE_GAP, prevValue: null };
+      let talk = talk0;
       if (n === 0) {
         // 빈 판의 첫 수는 묻지 않는다 — 첫 수 이후 교환은 데스크톱의 정해진 개시(가장자리 한 수), 그 밖은 천원.
         moveTo =
@@ -683,7 +898,13 @@ export const usePlayStore = create<PlayState>((set, get) => {
           });
       }
       if (!(await waitThink(e, t0, think))) return;
-      if (nextState) patchGame({ botState: nextState, talk });
+      if (nextState) {
+        // 무르기가 이 수를 걷으면 이 상태로 되돌린다(지각 실수 한도 · 급변 기준값 · 말풍선 · 적응형 단계).
+        const snap: BotSnapshot = { ply: n, botState: g0.botState, talk: talk0 };
+        if (g0.adaptive) snap.adaptive = g0.adaptive;
+        const stack = (get().game!.undoStack ?? []).filter((x) => x.ply < n);
+        patchGame({ botState: nextState, talk, undoStack: [...stack, snap] });
+      }
       if (nextAdapt) patchGame({ adaptive: nextAdapt });
       // 말이 없으면 지난 말풍선을 걷는다(인사 · 지난 말이 판 내내 남지 않게).
       if (nextState) set({ bubble: said });
@@ -711,14 +932,16 @@ export const usePlayStore = create<PlayState>((set, get) => {
       const ban = await ask(e, (port) => port.forbidden(g.moves));
       if (ban && get().game?.moves.length === ply) set({ forbidden: ban, forbiddenPly: ply });
     }
-    if (g.setup.mode === "custom" && ply > 0) {
+    if (g.setup.mode === "custom" && ply > 0 && get().game?.moves.length === ply) {
       set({ reading: true });
       const v = await ask(e, async (port) => {
+        // 금수 조회 뒤에 서 있던 사이 사람이 두었으면 읽지 않는다 — 봇의 수가 지난 국면의 평가 뒤에 서지 않게.
+        if (get().game?.moves.length !== ply) return null;
         const r = await port.search(placementsFor(g.moves), { nodes: BOT_NODE_CAP, nbest: 1 });
         const c = candidatesOf(r)[0];
         return c ? rawValue(c) : 0;
       });
-      set({ reading: false });
+      if (e === epoch) set({ reading: false });
       if (v !== null && get().game?.moves.length === ply) {
         const pToMove = 1 / (1 + Math.exp(-v / EV_SCALE));
         set({ evalBlack: { ply, p: colorOf(ply) === "black" ? pToMove : 1 - pToMove } });
@@ -787,10 +1010,14 @@ export const usePlayStore = create<PlayState>((set, get) => {
         : setup.color === "black" || (setup.color === "random" && rnd);
     const adaptive =
       setup.category === "adaptive" ? newAdaptState(adaptiveStart(bot.id)) : undefined;
+    const seed = (Math.random() * 2 ** 32) >>> 0;
+    const startedAt = Date.now();
     return {
       setup,
       botId: bot.id,
-      seed: (Math.random() * 2 ** 32) >>> 0,
+      gameId: `${startedAt.toString(36)}-${seed.toString(36)}`,
+      botVersion: bot.version,
+      seed,
       moves: round ? [...round.opening.moves] : [],
       humanBlack,
       ...(adaptive ? { adaptive } : {}),
@@ -802,13 +1029,16 @@ export const usePlayStore = create<PlayState>((set, get) => {
       hints: 0,
       undos: 0,
       result: null,
-      startedAt: Date.now(),
+      startedAt,
       saved: false,
       talk: { lastPly: -LINE_GAP, prevValue: null },
+      undoStack: [],
     };
   };
 
   const begin = (setup: PlaySetup) => {
+    // 끝나지 않은 판을 새 판으로 덮으면 걷은 것이다(지금 화면은 끝난 판에서만 새 판을 열지만, 길이 생겨도 막히게).
+    forfeit();
     epoch++;
     const g = newGame(setup);
     set({
@@ -822,6 +1052,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
       hint: null,
       evalBlack: null,
       stalled: false,
+      restoreNote: null,
       bubble: lineOf(botOf(g), "greet", rngFor(g, 47), t("잘 부탁해요")),
     });
     clock().reset();
@@ -844,6 +1075,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
     busy: null,
     stalled: false,
     attached: false,
+    restoreNote: saved.note,
 
     setSetup: (patch) => {
       const setup = { ...get().setup, ...patch };
@@ -958,20 +1190,26 @@ export const usePlayStore = create<PlayState>((set, get) => {
     undo: () => {
       const s = get();
       const g = s.game;
-      if (!g || s.ask) return;
-      const limit = MODE_LIMITS[g.setup.mode].undos;
-      if (g.undos >= limit) return;
-      const floor = undoFloor(g);
-      const moves = [...g.moves];
-      const isHumanMove = (i: number) => colorOf(i) === humanColor(g);
-      // 봇의 수를 걷고 내 마지막 수까지 걷는다 — 다시 내 차례가 되게.
-      if (moves.length > floor && !isHumanMove(moves.length - 1)) moves.pop();
-      if (moves.length > floor && isHumanMove(moves.length - 1)) moves.pop();
-      if (moves.length === g.moves.length) return;
+      if (!g || s.ask || !canUndo(g)) return;
+      const n = undoTarget(g)!;
+      const moves = g.moves.slice(0, n);
+      // 걷은 봇 수 가운데 가장 앞의 것을 두기 전 상태로 — 지각 실수 한도 · 급변 기준값 · 말풍선 · 적응형 단계.
+      const stack = g.undoStack ?? [];
+      const back = stack.find((x) => x.ply >= n);
+      const rolled: Partial<PlayGame> = back
+        ? {
+            botState: back.botState,
+            talk: back.talk,
+            undoStack: stack.filter((x) => x.ply < n),
+            ...(back.adaptive ? { adaptive: back.adaptive } : {}),
+          }
+        : {};
       epoch++;
       set({
-        game: { ...g, moves, result: null, undos: g.undos + 1, saved: false },
+        // 끝난 판을 물렀으면 첫 끝은 기록에 남아 있다(`endedOnce`) — 다시 끝나면 «이어진 끝»으로 적는다.
+        game: { ...g, ...rolled, moves, result: null, undos: g.undos + 1, saved: false },
         thinking: false,
+        reading: false,
         hint: null,
         forbidden: [],
         forbiddenPly: null,
@@ -1013,7 +1251,8 @@ export const usePlayStore = create<PlayState>((set, get) => {
     },
 
     leave: () => {
-      // 끝내지 않고 나간 판은 기록하지 않는다(§7.2 «빼요»).
+      // 도전 · 기준 대국에서 협상 뒤 내 수를 두 수 이상 둔 판은 기권으로 남는다. 그 밖의 걷은 판은 기록하지 않는다(§7.2).
+      forfeit();
       epoch++;
       dropLock();
       clock().setActive(false);
@@ -1026,6 +1265,8 @@ export const usePlayStore = create<PlayState>((set, get) => {
         forbiddenPly: null,
         bubble: null,
         stalled: false,
+        reading: false,
+        restoreNote: null,
       });
     },
 
@@ -1063,8 +1304,48 @@ export const usePlayStore = create<PlayState>((set, get) => {
       clock().setActive(false);
       dropLock();
     },
+
+    adoptSaved: (text) => {
+      let x: { setup?: Partial<PlaySetup>; game?: unknown } | null;
+      try {
+        x = JSON.parse(text ?? "null") as typeof x;
+      } catch {
+        return;
+      }
+      const { game } = restoreGame(x?.game);
+      epoch++;
+      adopting = true;
+      try {
+        set({
+          setup: cleanSetup(x?.setup),
+          game,
+          thinking: false,
+          reading: false,
+          ask: null,
+          draftOffers: [],
+          forbidden: [],
+          forbiddenPly: null,
+          hint: null,
+          evalBlack: null,
+          stalled: false,
+        });
+      } finally {
+        adopting = false;
+      }
+      if (!game || game.result) {
+        if (get().attached) {
+          clock().setActive(false);
+          dropLock();
+        }
+        return;
+      }
+      if (get().attached && holdLock()) advance();
+    },
   };
 });
+
+/** 다른 탭에서 온 판을 받는 중 — 받은 것을 다시 써서 그 탭을 깨우지 않는다. */
+let adopting = false;
 
 export const botName = (b: BotDefinition): string => (getLang() === "en" ? b.name.en : b.name.ko);
 
@@ -1084,10 +1365,16 @@ export function threatCells(g: PlayGame): Move[] {
   );
 }
 
-// 대국과 고르기는 이 브라우저에 남긴다 — 새로고침해도 판이 이어진다.
+// 대국과 고르기는 이 브라우저에 남긴다 — 새로고침해도 판이 이어진다. 다른 탭이 바꾸면 따라간다.
 if (typeof localStorage !== "undefined") {
+  if (typeof window !== "undefined")
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === STORE_KEY && ev.storageArea === localStorage)
+        usePlayStore.getState().adoptSaved(ev.newValue);
+    });
   usePlayStore.subscribe((s, prev) => {
     if (s.game === prev.game && s.setup === prev.setup) return;
+    if (adopting) return;
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({ setup: s.setup, game: s.game }));
     } catch {

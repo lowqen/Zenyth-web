@@ -124,45 +124,93 @@ export function exportGames(rows: readonly BotGameRow[]): string {
   return JSON.stringify(out);
 }
 
-const isRow = (x: unknown): x is Omit<BotGameRow, "id"> => {
-  const r = x as Partial<BotGameRow> | null;
-  return (
-    !!r &&
-    Number.isFinite(r.date) &&
-    typeof r.botId === "string" &&
-    Number.isFinite(r.botVersion) &&
-    typeof r.engineSha === "string" &&
-    (r.rule === "renju" || r.rule === "taraguchi10") &&
-    (r.humanColor === "black" || r.humanColor === "white") &&
-    Number.isFinite(r.score) &&
-    typeof r.mode === "string" &&
-    Number.isFinite(r.hints) &&
-    Number.isFinite(r.undos) &&
-    Array.isArray(r.moves)
-  );
-};
+const isCount = (v: unknown) => Number.isInteger(v) && (v as number) >= 0;
+const oneOf = (v: unknown, xs: readonly unknown[]) => xs.includes(v);
+const isKeys = (v: unknown) =>
+  Array.isArray(v) &&
+  v.every((k) => Number.isInteger(k) && k >= 0 && k < 225) &&
+  new Set(v).size === v.length;
 
-/** 내보낸 파일을 읽어 없는 판만 더한다. 더한 수와 건너뛴 수. */
+/**
+ * 가져올 줄 하나를 엄격하게 본다 — 추정이 읽는 칸이 모두 맞는 값이어야 한다(점수 0 · 0.5 · 1, 수순은 겹치지 않는
+ * 0 ~ 224, 개시 · 끝 · 모드는 아는 값). 틀린 줄이 추정에 섞이면 숫자가 조용히 틀린다.
+ */
+export function isBotGameRow(x: unknown): x is Omit<BotGameRow, "id"> {
+  const r = x as Partial<BotGameRow> | null;
+  if (!r || typeof r !== "object") return false;
+  const renju = r.rule === "renju";
+  return (
+    Number.isFinite(r.date) &&
+    (r.date as number) > 0 &&
+    typeof r.botId === "string" &&
+    r.botId.length > 0 &&
+    Number.isInteger(r.botVersion) &&
+    typeof r.engineSha === "string" &&
+    (renju || r.rule === "taraguchi10") &&
+    (renju ? oneOf(r.opening, ["none", "rif", "swapFirst", "balanced"]) : r.opening === null) &&
+    oneOf(r.humanColor, ["black", "white"]) &&
+    oneOf(r.score, [0, 0.5, 1]) &&
+    oneOf(r.end, ["five", "boardFull", "resigned", "noMove", "abandoned"]) &&
+    oneOf(r.mode, ["challenge", "friendly", "custom", "reference"]) &&
+    isCount(r.hints) &&
+    isCount(r.undos) &&
+    Array.isArray(r.swaps) &&
+    r.swaps.every(isCount) &&
+    isKeys(r.moves) &&
+    (r.chosenBotId === undefined || typeof r.chosenBotId === "string") &&
+    (r.gameId === undefined || typeof r.gameId === "string") &&
+    (r.continued === undefined || typeof r.continued === "boolean") &&
+    (r.mode !== "reference" ||
+      (!!r.reference &&
+        Number.isFinite(r.reference.rating) &&
+        typeof r.reference.opening === "string")) &&
+    (r.adaptiveLevels === undefined ||
+      (Array.isArray(r.adaptiveLevels) && r.adaptiveLevels.every(Number.isInteger)))
+  );
+}
+
+/** 파일이 봇 대국 기록이 아니다(가져오기 화면이 그대로 알린다). */
+export class NotBotGamesError extends Error {
+  constructor() {
+    super("not a bot games file");
+    this.name = "NotBotGamesError";
+  }
+}
+
+/**
+ * 내보낸 파일을 읽어 없는 판만 더한다. 더한 수와 건너뛴 수(이미 있거나 모양이 틀린 줄). 한 트랜잭션이라 중간에
+ * 실패하면 하나도 넣지 않는다.
+ */
 export async function importGames(text: string): Promise<{ added: number; skipped: number }> {
-  const x = JSON.parse(text) as Partial<BotGamesExport> | null;
-  if (!x || x.kind !== "zenyth-bot-games" || !Array.isArray(x.games))
-    throw new Error("not a bot games file");
+  let x: Partial<BotGamesExport> | null;
+  try {
+    x = JSON.parse(text) as Partial<BotGamesExport> | null;
+  } catch {
+    throw new NotBotGamesError();
+  }
+  if (!x || x.kind !== "zenyth-bot-games" || !Array.isArray(x.games)) throw new NotBotGamesError();
   const d = db();
   if (!d) throw new Error("no storage");
-  const have = new Set((await d.botGames.toArray()).map(rowKey));
-  let added = 0;
-  let skipped = 0;
-  for (const g of x.games) {
-    if (!isRow(g) || have.has(rowKey(g))) {
-      skipped++;
-      continue;
+  const games = x.games;
+  const r = await d.transaction("rw", d.botGames, async () => {
+    const have = new Set((await d.botGames.toArray()).map(rowKey));
+    const add: Omit<BotGameRow, "id">[] = [];
+    let skipped = 0;
+    for (const g of games) {
+      if (!isBotGameRow(g) || have.has(rowKey(g))) {
+        skipped++;
+        continue;
+      }
+      have.add(rowKey(g));
+      const { id, ...row } = g as BotGameRow;
+      void id;
+      add.push(row);
     }
-    have.add(rowKey(g));
-    await d.botGames.add({ ...g });
-    added++;
-  }
+    if (add.length) await d.botGames.bulkAdd(add);
+    return { added: add.length, skipped };
+  });
   await useMyRatingStore.getState().refresh();
-  return { added, skipped };
+  return r;
 }
 
 /** 기준 대국 판만 모은 파일(§4.6) — 이름 없이 공개 레이팅 숫자만. */

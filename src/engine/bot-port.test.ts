@@ -90,6 +90,14 @@ describe("스토어 위의 엔진 틀", () => {
     });
     await expect(port.search([], { nodes: 1, nbest: 1 })).rejects.toThrow("unavailable");
   });
+
+  it("금수를 못 받으면(엔진 없음) 빈 목록이 아니라 던진다 — 흑이 금수를 두지 않게", async () => {
+    const port = storeEnginePort({
+      botSearch: () => Promise.resolve(null),
+      botForbidden: () => Promise.resolve(null),
+    });
+    await expect(port.forbidden([{ x: 7, y: 7 }])).rejects.toThrow("unavailable");
+  });
 });
 
 describe("끝난 반복만 후보로 (B1.5)", () => {

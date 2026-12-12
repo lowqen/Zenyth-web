@@ -1,6 +1,8 @@
 import calibrationJson from "../../../content/bots/arena-calibration.json";
 import freeJson from "../../../content/bots/free-renju.json";
 import scaleJson from "../../../content/bots/arena-scale.json";
+import { fromKey, moveKey } from "../model/move";
+import { tf } from "../model/pos-key";
 
 /**
  * 내 렌주 레이팅 추정(docs/봇-대국-설계.md §7.2). 봇 대국 기록으로 «대회에 나가면 rating.renju.net 에서 받을 레이팅»을
@@ -20,8 +22,12 @@ export const PRIOR_RATING = 1900;
 export const BOT_DECAY = 8;
 /** 같은 계열의 다른 봇과 둔 판이 쌓이면 반만큼 느리게 줄인다. */
 export const FAMILY_DECAY = 16;
-/** 같은 봇과 처음 이만큼이 같은 판이 되풀이되면 무게를 크게 줄인다. */
+/**
+ * 같은 봇과 처음 이만큼이 같은 판(여덟 대칭 포함)이 되풀이되면 무게를 크게 줄인다. 한쪽이 그보다 짧게 끝났으면 짧은
+ * 쪽 전체를 비교한다 — 다만 `REPEAT_MIN` 수 이상일 때만(같은 함정으로 짧게 이기는 판을 잡는다).
+ */
 export const REPEAT_PLIES = 15;
+export const REPEAT_MIN = 9;
 export const REPEAT_WEIGHT = 0.2;
 
 /** «추정 중»이 풀리는 조건(§7.2 «확정 조건»). */
@@ -45,6 +51,8 @@ export interface MyGame {
   hints: number;
   undos: number;
   moves: readonly number[];
+  /** 끝난 판을 무르고 이어 둔 끝(첫 끝이 따로 있다). */
+  continued?: boolean;
 }
 
 /** 추정에 필요한 봇의 값. 레이팅은 화면에 보이는 값(교정 포함)이다. */
@@ -62,7 +70,8 @@ export interface BotInfo {
 
 export type BotLookup = (id: string) => BotInfo | undefined;
 
-export type Exclusion = "help" | "custom" | "adaptive" | "unknownBot" | "version" | "engine";
+export type Exclusion =
+  "help" | "custom" | "continued" | "retired" | "adaptive" | "unknownBot" | "version" | "engine";
 
 /** 넣지 않는 까닭, 넣으면 null(§7.2 «어떤 판을 넣나»). */
 export function exclusionOf(
@@ -72,6 +81,9 @@ export function exclusionOf(
 ): Exclusion | null {
   if (g.mode === "custom") return "custom";
   if (g.hints > 0 || g.undos > 0) return "help";
+  if (g.continued) return "continued";
+  // 뺀 RIF 개시(흑이 세 수를 놓기만 하고 교환 · 5수 제시가 없었다 — 흑이 필승 주형을 고를 수 있었다).
+  if (g.rule === "renju" && g.opening === "rif") return "retired";
   if (!bot) return "unknownBot";
   if (bot.adaptive) return "adaptive";
   if (bot.version !== g.botVersion) return "version";
@@ -86,10 +98,14 @@ interface FreeBand {
 }
 const FREE_BANDS = (freeJson as unknown as { bands: FreeBand[] }).bands;
 
-/** 흑을 쥔 쪽의 이점(레이팅). 개시 규칙이 있으면 0, 자유 렌주 · 첫 수 교환은 아레나로 잰 값(§4.5). */
+/**
+ * 흑을 쥔 쪽의 이점(레이팅). 자유 렌주만 아레나로 잰 값(§4.5)이고 개시 규칙이 있으면 0 이다. 첫 수 이후 교환도 0:
+ * 봇이 흑이면 첫 수를 가장자리(h2)에 두고 사람이 교환을 마다할 수 있어, 자유 렌주의 흑 이점이 그대로 서지 않는다.
+ * 정확한 값은 아레나 재측정 때 따로 잰다(설계 «마무리 2단계»).
+ */
 export function blackAdvantage(g: Pick<MyGame, "rule" | "opening">, botRating: number): number {
   if (g.rule === "taraguchi10") return 0;
-  if (g.opening !== "none" && g.opening !== "swapFirst") return 0;
+  if (g.opening !== "none") return 0;
   const b = FREE_BANDS.find((x) => botRating >= x.from && botRating < x.to) ?? FREE_BANDS.at(-1)!;
   return b.advantage;
 }
@@ -142,13 +158,26 @@ export interface CountedGame {
   day: number;
 }
 
-export const dayOf = (ms: number): number => Math.floor(ms / DAY_MS);
+/**
+ * 그 시각의 **이 기기 달력** 날짜 번호(1970-01-01 = 0). UTC 로 끊으면 한국에서는 오전 9시에 날짜가 바뀌어 저녁에 둔
+ * 판과 다음 날 아침 판이 같은 날이 된다. 번호 × 하루를 UTC 로 읽으면 그 달력 날짜다(`MyRating` 의 날짜 글).
+ */
+export const dayOf = (ms: number): number =>
+  Math.floor((ms - new Date(ms).getTimezoneOffset() * 60_000) / DAY_MS);
 
-const samePrefix = (a: readonly number[], b: readonly number[]) => {
-  if (a.length < REPEAT_PLIES || b.length < REPEAT_PLIES) return false;
-  for (let i = 0; i < REPEAT_PLIES; i++) if (a[i] !== b[i]) return false;
-  return true;
-};
+const BOARD = 15;
+/** 처음 `REPEAT_PLIES` 수(한쪽이 짧으면 그만큼, `REPEAT_MIN` 이상)가 여덟 대칭 중 하나로 같은가. */
+export function samePrefix(a: readonly number[], b: readonly number[]): boolean {
+  const n = Math.min(REPEAT_PLIES, a.length, b.length);
+  if (n < REPEAT_MIN) return false;
+  for (let t = 0; t < 8; t++) {
+    let ok = true;
+    for (let i = 0; i < n && ok; i++)
+      ok = moveKey(tf(t, BOARD, fromKey(a[i]!, BOARD)), BOARD) === b[i];
+    if (ok) return true;
+  }
+  return false;
+}
 
 /** 넣을 판을 고르고 무게를 단다(§7.2 «한 봇만 파고들어 부풀리기 막기»). 날짜 순이다. */
 export function weighGames(

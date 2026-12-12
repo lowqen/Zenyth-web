@@ -183,8 +183,11 @@ interface EngineState {
     stones: readonly Placement[],
     opts: { nodes: number; nbest: number },
   ) => Promise<AnalysisSnapshot | null>;
-  /** 흑 차례 국면의 금수(봇이 흑일 때). */
-  botForbidden: (stones: readonly Placement[]) => Promise<readonly Move[]>;
+  /**
+   * 흑 차례 국면의 금수(봇 대국). `botSearch` 처럼 엔진이 없으면 띄운다. 띄우지 못했거나, 리뷰 · 증명이 엔진을
+   * 쥐었거나, 답 전에 엔진이 내려가면 `null`(빈 목록 «금수 없음»과 다르다).
+   */
+  botForbidden: (stones: readonly Placement[]) => Promise<readonly Move[] | null>;
   stop: () => void;
   terminate: () => void;
   clearConsole: () => void;
@@ -766,8 +769,18 @@ export const useEngineStore = create<EngineState>((set, get) => {
     },
 
     botForbidden: async (stones) => {
-      const c = client;
-      if (!c || c.currentStatus === "idle" || c.currentStatus === "error") return [];
+      // 새로고침 직후 대국 화면이 셸의 자동 기동보다 먼저 묻는다 — 빈 목록을 돌려주면 그 사이 사람이 금수를 둔다.
+      const mine = (o: EngineOwner | null) => o === null || o === "bot";
+      if (!mine(get().owner)) return null;
+      const c = ensure();
+      try {
+        if (c.currentStatus === "idle" || c.currentStatus === "error") await boot(c);
+        else if (c.currentStatus === "starting") await c.whenReady();
+      } catch (e) {
+        bootFailed(c, e);
+        return null;
+      }
+      if (client !== c || !mine(get().owner)) return null;
       return c.botForbidden(stones);
     },
 

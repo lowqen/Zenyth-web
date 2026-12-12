@@ -376,3 +376,42 @@ describe("기동 메시지 — 공유 가중치와 예열", () => {
     expect(spec.url).toBe(`http://x/engine/rapfi.data?v=${manifest.data.sha256.slice(0, 16)}`);
   });
 });
+
+describe("봇 질의 — 금수 답의 주인 · 죽은 워커(마무리 2단계)", () => {
+  async function single() {
+    vi.stubGlobal("crossOriginIsolated", false);
+    vi.stubGlobal("Worker", FakeWorker);
+    const forbid: unknown[] = [];
+    const c = new EngineClient({ onForbid: (cells) => forbid.push(cells) });
+    await c.start();
+    return { c, w: spawned.at(-1)!, forbid };
+  }
+
+  it("봇의 금수 답은 봇만 받고, 보드의 금수 답은 화면 사건으로 간다", async () => {
+    const { c, w, forbid } = await single();
+    const bot = c.botForbidden([]);
+    c.send({ kind: "yxboard", stones: [] }, { kind: "yxshowforbid" });
+    w.onmessage?.({ data: { type: "forbid", cells: [{ x: 1, y: 1 }] } });
+    w.onmessage?.({ data: { type: "forbid", cells: [{ x: 2, y: 2 }] } });
+    expect(await bot).toEqual([{ x: 1, y: 1 }]);
+    expect(forbid).toEqual([[{ x: 2, y: 2 }]]);
+  });
+
+  it("떠 있던 워커가 오류로 죽으면 기다리던 봇 탐색 · 금수 질의를 빈손으로 푼다", async () => {
+    const { c, w } = await single();
+    const search = c.botSearch([], { nbest: 1 });
+    const ban = c.botForbidden([]);
+    w.onerror?.({ message: "RuntimeError: unreachable" });
+    expect(await search).toBeNull();
+    expect(await ban).toBeNull();
+  });
+
+  it("워커가 끝나도(exit) 같다 — 엔진이 없으면 금수는 null 이다(빈 목록 «금수 없음»과 다르다)", async () => {
+    const { c, w } = await single();
+    const ban = c.botForbidden([]);
+    w.onmessage?.({ data: { type: "exit", code: 1 } });
+    expect(await ban).toBeNull();
+    c.terminate();
+    expect(await c.botForbidden([])).toBeNull();
+  });
+});

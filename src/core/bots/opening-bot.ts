@@ -1,7 +1,5 @@
 import offersJson from "../../../content/bots/t10-offers.json";
 import { sameMove, type Move } from "../model/move";
-import { tf } from "../model/pos-key";
-import { COUNT, representative } from "../opening/opening26";
 import { BOT_NODE_CAP, candidatesOf, placementsFor, type EnginePort } from "./engine-port";
 import type { BotDefinition } from "./definition";
 import { fifthOptions, fiveGrade, tableMoves } from "./five-table";
@@ -258,32 +256,6 @@ export async function botPick(a: {
     masked[k] === -Infinity ? 0 : x,
   );
   return a.offers[sampleIndex(w, a.rng)]!;
-}
-
-/**
- * RIF 개시(첫 세 수를 흑을 쥔 쪽이 놓는다)의 봇 몫 — 26주형 중 하나를 그 레이팅대 사람이 둔 빈도로 뽑고, 여덟
- * 대칭 중 하나로 돌린다(`human-openings.json` 의 `openings26`, 시험이 같은 값인지 본다). 레이팅대는 위와 같다.
- */
-// prettier-ignore
-export const OPENING26_FREQ: Readonly<Record<string, readonly number[]>> = {
-  d1: [461, 869, 972, 998], d2: [147, 736, 1026, 1297], d3: [298, 2718, 5321, 2899],
-  d4: [1081, 961, 1067, 929], d5: [41, 435, 1370, 1106], d6: [1191, 2280, 1427, 595],
-  d7: [75, 677, 1198, 771], d8: [245, 1314, 2506, 1555], d9: [318, 1217, 1909, 921],
-  d10: [41, 480, 917, 528], d11: [452, 3142, 3824, 2133], d12: [41, 403, 760, 442],
-  d13: [29, 251, 609, 654], i1: [595, 2022, 1860, 712], i2: [202, 789, 842, 916],
-  i3: [368, 926, 1223, 652], i4: [78, 438, 1012, 853], i5: [87, 1374, 2691, 886],
-  i6: [1544, 2526, 1612, 899], i7: [641, 1044, 1079, 799], i8: [101, 1035, 1794, 945],
-  i9: [213, 730, 1233, 851], i10: [88, 777, 1715, 741], i11: [276, 1509, 3003, 961],
-  i12: [73, 702, 1436, 734], i13: [38, 192, 254, 309],
-};
-
-export function botRifOpening(bot: BotDefinition, rng: Rng, size = 15): Move[] {
-  const band = humanBand(ratingOf(bot));
-  const names = Array.from({ length: COUNT }, (_, i) => (i < 13 ? `d${i + 1}` : `i${i - 12}`));
-  const w = names.map((n) => OPENING26_FREQ[n]?.[band] ?? 1);
-  const pickIndex = sampleIndex(w, rng);
-  const t = Math.floor(rng.next() * 8);
-  return representative(pickIndex).map((m) => tf(t, size, m));
 }
 
 export const isOffered = (offers: readonly Move[], m: Move): boolean =>

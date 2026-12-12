@@ -63,7 +63,8 @@ const clampEv = (v: number) => Math.max(-SWING_CLAMP, Math.min(SWING_CLAMP, v));
  *  - **거리**: 백은 흑 돌에서 체비쇼프 `whiteDist`(1, 직접 · 간접 붙임) 안, 흑은 아무 돌에서 `blackDist` 안.
  *  - **손실**: 엔진 1순위(`nodes`, 봇 탐색이 얕을 때만 따로 묻는다)와 거리 안 후보 중 봇 값이 좋은 것을 합쳐
  *    `probe` 개를 **두고 다시 읽어**(`nodes`, nbest 1) 그중 최선보다 `maxLoss`(승률 로짓) 넘게 나쁜 수는 고르지
- *    않는다. 고른 수의 값도 다시 읽은 값이다.
+ *    않는다. 문턱을 통과한 수는 `confirmNodes` 로 한 번 더 읽어 두 값 중 나쁜 쪽으로 다시 견준다. 고른 수의 값도
+ *    다시 읽은 값이다.
  *  - 거리 안 엔진 후보가 없으면 거리 안 빈칸을 모양 점수로 채워 같은 방법으로 읽는다.
  *
  * 왜 다시 읽나(2026-12-13 진단): 8 ~ 14단계의 탐색(1.6 ~ 6.6천 노드, 후보 8 ~ 16개를 한 번에 — multipv)은 후보마다
@@ -84,6 +85,8 @@ export const OPENING_GUARD = {
   maxLoss: 0.3,
   probe: 4,
   nodes: 12_000,
+  /** 손실 문턱을 통과한 수를 한 번 더 두고 읽는 노드 — 두 값 중 나쁜 쪽을 쓴다. */
+  confirmNodes: 20_000,
   bookMaxLoss: 2,
 } as const;
 
@@ -155,6 +158,8 @@ export async function openingGuard(a: {
     }
   }
   let pool = order.slice(0, OPENING_GUARD.probe);
+  // 엔진 후보가 거리 안에 없으면 모양 점수 칸 — 그 값은 엔진 값과 눈금이 달라 하나뿐이어도 두고 다시 읽는다.
+  const engineValued = pool.length > 0;
   if (pool.length === 0)
     pool = nearCells(a.grid, a.moves, a.me, a.forbidden).slice(0, OPENING_GUARD.probe);
   if (pool.length === 0) {
@@ -167,7 +172,7 @@ export async function openingGuard(a: {
   }
   const values: number[] = [];
   for (const c of pool) {
-    if (pool.length === 1) {
+    if (pool.length === 1 && engineValued) {
       values.push(rawValue(c));
       break;
     }
@@ -178,6 +183,20 @@ export async function openingGuard(a: {
     const reply = candidatesOf(r)[0];
     // 상대 응수가 없으면(판이 끝남 — 초반엔 거의 없다) 봇 값 그대로.
     values.push(reply ? -rawValue(reply) : rawValue(c));
+  }
+  // 통과한 수를 더 깊게 한 번 더 읽어 나쁜 쪽 값을 쓴다(2026-12-13). 1.2만 노드에서 반복이 덜 끝나 반박을 못 본 수가
+  // 통과했다: h8 i9 h7 h9 g9 뒤 g7 은 1 ~ 1.2만 노드에서 −2.00, 1.4 ~ 2.4만 노드에서 −2.83, 최선 i7 은 줄곧 −1.93(WASM).
+  if (pool.length > 1) {
+    const top = Math.max(...values);
+    for (let k = 0; k < pool.length; k++) {
+      if ((top - values[k]!) / EV_SCALE > OPENING_GUARD.maxLoss) continue;
+      const r = await a.engine.search(placementsFor([...a.moves, pool[k]!.move]), {
+        nodes: OPENING_GUARD.confirmNodes,
+        nbest: 1,
+      });
+      const reply = candidatesOf(r)[0];
+      if (reply) values[k] = Math.min(values[k]!, -rawValue(reply));
+    }
   }
   const best = Math.max(...values);
   return {

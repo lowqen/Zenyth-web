@@ -15,9 +15,11 @@ import {
   CONFIRM,
   blackAdvantage,
   calibrated,
+  dayOf,
   estimate,
   exclusionOf,
   recommend,
+  samePrefix,
   weighGames,
   whrFit,
   type BotInfo,
@@ -124,6 +126,11 @@ describe("내 렌주 레이팅 — 넣는 판과 무게", () => {
     expect(exclusionOf(game({ botId: "c", score: 1, botVersion: 2 }), b, SHA)).toBe("version");
     expect(exclusionOf(game({ botId: "c", score: 1, engineSha: "x" }), b, SHA)).toBe("engine");
     expect(exclusionOf(game({ botId: "z", score: 1 }), undefined, SHA)).toBe("unknownBot");
+    // 끝난 뒤 무르고 이어 둔 끝 · 뺀 RIF 개시의 옛 판.
+    expect(exclusionOf(game({ botId: "c", score: 1, continued: true }), b, SHA)).toBe("continued");
+    expect(exclusionOf(game({ botId: "c", score: 1, rule: "renju", opening: "rif" }), b, SHA)).toBe(
+      "retired",
+    );
     expect(exclusionOf(game({ botId: "saessak", score: 1 }), botInfo("saessak"), SHA)).toBe(
       "adaptive",
     );
@@ -145,6 +152,33 @@ describe("내 렌주 레이팅 — 넣는 판과 무게", () => {
     expect(fresh[8]!.weight).toBeCloseTo(0.5, 9);
   });
 
+  it("되풀이: 짧게 끝난 판은 짧은 쪽 전체(9수 이상), 여덟 대칭도 같은 수순이다", () => {
+    const k = (x: number, y: number) => y * 15 + x;
+    // 9수 만에 끝난 같은 함정.
+    const trap = [k(7, 7), k(8, 8), k(6, 6), k(8, 6), k(8, 7), k(6, 8), k(9, 7), k(6, 7), k(10, 7)];
+    const short = weighGames(
+      [0, 1].map((i) => game({ botId: "c", score: 1, moves: trap }, i)),
+      lookup,
+      SHA,
+    ).counted;
+    expect(short[1]!.repeat).toBe(true);
+    // 좌우로 뒤집은 같은 수순.
+    const mirror = trap.map((v) => Math.floor(v / 15) * 15 + 14 - (v % 15));
+    expect(samePrefix(trap, mirror)).toBe(true);
+    // 8수뿐이면 우연히 같을 수 있어 보지 않는다.
+    expect(samePrefix(trap.slice(0, 8), trap.slice(0, 8))).toBe(false);
+    // 다른 판의 앞 9수가 같으면 되풀이(긴 판이 그 함정을 지나갔다).
+    expect(samePrefix(trap, [...trap, k(0, 0), k(1, 1)])).toBe(true);
+    expect(samePrefix(trap, [...trap.slice(0, 8), k(0, 0)])).toBe(false);
+  });
+
+  it("하루는 이 기기의 달력 날짜로 끊는다", () => {
+    const at = new Date(2026, 11, 13, 23, 30).getTime();
+    expect(dayOf(at)).toBe(dayOf(new Date(2026, 11, 13, 0, 5).getTime()));
+    expect(dayOf(at) + 1).toBe(dayOf(new Date(2026, 11, 14, 0, 5).getTime()));
+    expect(new Date(dayOf(at) * DAY).toISOString().slice(0, 10)).toBe("2026-12-13");
+  });
+
   it("같은 계열의 다른 봇과 둔 판도 반만큼 줄인다", () => {
     const fam = [bot("x", 1900, "intro"), bot("y", 1900, "intro")];
     const look = (id: string) => fam.find((b) => b.id === id);
@@ -153,12 +187,12 @@ describe("내 렌주 레이팅 — 넣는 판과 무게", () => {
     expect(weighGames(rows, look, SHA).counted.at(-1)!.weight).toBeCloseTo(1 / 2, 9);
   });
 
-  it("흑백 이점: 개시 규칙이 있으면 0, 자유 렌주 · 첫 수 교환은 아레나 값", () => {
+  it("흑백 이점: 자유 렌주만 아레나 값, 개시 규칙 · 첫 수 교환은 0(재측정 때 확인)", () => {
     expect(blackAdvantage({ rule: "taraguchi10", opening: null }, 2200)).toBe(0);
-    expect(blackAdvantage({ rule: "renju", opening: "rif" }, 2200)).toBe(0);
     expect(blackAdvantage({ rule: "renju", opening: "balanced" }, 2200)).toBe(0);
     expect(blackAdvantage({ rule: "renju", opening: "none" }, 2200)).toBe(336);
-    expect(blackAdvantage({ rule: "renju", opening: "swapFirst" }, 1700)).toBe(148);
+    expect(blackAdvantage({ rule: "renju", opening: "none" }, 1700)).toBe(148);
+    expect(blackAdvantage({ rule: "renju", opening: "swapFirst" }, 1700)).toBe(0);
     const rows = [
       game({ botId: "c", score: 1, rule: "renju", opening: "none", humanColor: "black" }),
       game({ botId: "c", score: 1, rule: "renju", opening: "none", humanColor: "white" }, 1),
