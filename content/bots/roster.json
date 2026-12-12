@@ -587,8 +587,8 @@
       "tier": "M",
       "color": "#e4572e",
       "target": 1300,
-      "rating": 1299,
-      "ratingCi": 107,
+      "rating": 1306,
+      "ratingCi": 101,
       "basis": "엔진 앵커 1400x16, 공격 +1.2 · 수비 −0.3, 북 4수",
       "skill": {
         "theta": 1.4,
@@ -693,9 +693,9 @@
       },
       "measured": {
         "defHash": "10ca002e2c7000bc",
-        "arena": 1298,
-        "arenaSe": 50.9,
-        "games": 240,
+        "arena": 1303,
+        "arenaSe": 47.7,
+        "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
@@ -710,8 +710,8 @@
       "tier": "M",
       "color": "#4f9d69",
       "target": 1500,
-      "rating": 1498,
-      "ratingCi": 90,
+      "rating": 1482,
+      "ratingCi": 84,
       "basis": "엔진 앵커 1500, 북 8수(드문 수 쪽, 지수 −0.7)",
       "skill": {
         "theta": 1.5,
@@ -806,9 +806,9 @@
       },
       "measured": {
         "defHash": "87cd4ea1be3a5bd9",
-        "arena": 1482,
-        "arenaSe": 42.5,
-        "games": 240,
+        "arena": 1467,
+        "arenaSe": 40,
+        "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
@@ -823,8 +823,8 @@
       "tier": "M",
       "color": "#7d8597",
       "target": 1600,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1594,
+      "ratingCi": 82,
       "basis": "엔진 앵커 1516, 수비 +1.2 · 공격 −0.2, 북 6수",
       "skill": {
         "theta": 1.516,
@@ -918,6 +918,13 @@
             "en": "No one broke through"
           }
         ]
+      },
+      "measured": {
+        "defHash": "72d8c6790df7ca93",
+        "arena": 1572,
+        "arenaSe": 39,
+        "games": 480,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -931,8 +938,8 @@
       "tier": "M",
       "color": "#f4c430",
       "target": 1800,
-      "rating": 1821,
-      "ratingCi": 74,
+      "rating": 1823,
+      "ratingCi": 67,
       "basis": "엔진 앵커 1749, 공격 +0.3, 북 4수, 생각 0.15~0.6초",
       "skill": {
         "theta": 1.749,
@@ -1029,9 +1036,9 @@
       },
       "measured": {
         "defHash": "dfffe57c6a77a9a3",
-        "arena": 1782,
-        "arenaSe": 35.1,
-        "games": 240,
+        "arena": 1784,
+        "arenaSe": 31.9,
+        "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
@@ -1048,20 +1055,20 @@
       "target": 1900,
       "rating": null,
       "ratingCi": null,
-      "basis": "엔진 앵커 1797, 금수 함정 +1.5 · 공격 +0.3, 북 6수",
+      "basis": "엔진 앵커 1830, 금수 함정 +1.5 · 공격 +0.3, 북 6수",
       "skill": {
-        "theta": 1.797,
-        "nodes": 8761,
+        "theta": 1.83,
+        "nodes": 10593,
         "nbest": 8,
-        "s": 1.1047525590410006,
+        "s": 1.068993044916333,
         "c": 1.5,
-        "vcfVision": 8.315109658239205,
+        "vcfVision": 8.86762711429449,
         "lapse": {
           "rates": {
             "four": 0,
             "openThree": 0,
             "splitThree": 0,
-            "indirect": 0.0609
+            "indirect": 0.051000000000000004
           },
           "diagonalFactor": 1,
           "multiFactor": 1,
@@ -1158,8 +1165,8 @@
       "tier": "H",
       "color": "#3d5a80",
       "target": 2200,
-      "rating": 2179,
-      "ratingCi": 72,
+      "rating": 2200,
+      "ratingCi": 62,
       "basis": "엔진 앵커 2189, 북 10수(2400 이상의 빈도, 지수 1.3)",
       "skill": {
         "theta": 2.189,
@@ -1258,9 +1265,9 @@
       },
       "measured": {
         "defHash": "99471373ace95fd8",
-        "arena": 2114,
-        "arenaSe": 33.9,
-        "games": 240,
+        "arena": 2134,
+        "arenaSe": 29.4,
+        "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     }

@@ -1982,4 +1982,8 @@ export const EN: Readonly<Record<string, string>> = {
   "불러온 판": "Loaded game",
   비김: "Draw",
   어색해요: "Looks odd",
+  "입문 봇 다섯과 성격이 다른 스타일 봇 여섯도 있어요":
+    "There are also five beginner bots and six style bots, each with its own character",
+  "봇이 인사하고 대국 중에 가끔 말을 걸어요":
+    "Bots greet you and sometimes speak up during the game",
 };
