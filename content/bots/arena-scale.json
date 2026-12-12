@@ -1,6 +1,6 @@
 {
  "method": "docs/봇-대국-설계.md §4.1 1차 보정, scripts/arena/scale.ts",
- "games": 6050,
+ "games": 13650,
  "scoredGames": 850,
  "positions": 10638,
  "boot": 1000,
@@ -9,167 +9,167 @@
   2847
  ],
  "line": {
-  "a": 1.0295,
-  "b": -21,
+  "a": 1.0771,
+  "b": -98.3,
   "a95": [
-   0.8525,
-   1.205
+   0.9154,
+   1.2409
   ],
   "b95": [
-   -392,
-   342.9
+   -451.6,
+   238.3
   ]
  },
  "chosen": "직선",
  "looRmse": {
-  "직선": 86.2,
-  "2000 에서 꺾인 직선": 70,
-  "단조 스플라인": 80.4
+  "직선": 93,
+  "2000 에서 꺾인 직선": 79.6,
+  "단조 스플라인": 93
  },
  "error": {
-  "residual": 79.7,
-  "noise": 97.9,
+  "residual": 87.2,
+  "noise": 96.7,
   "scatter": 0,
   "method": 44.8,
   "floor95": 150,
-  "neighbourRms": 89.9,
-  "neighbourNoise": 122.6
+  "neighbourRms": 80.2,
+  "neighbourNoise": 118.2
  },
  "band": [
   {
    "arena": 1400,
-   "display": 1420,
-   "boot": 66,
-   "ci95": 156
+   "display": 1410,
+   "boot": 64,
+   "ci95": 152
   },
   {
    "arena": 1500,
-   "display": 1523,
-   "boot": 58,
+   "display": 1517,
+   "boot": 56,
    "ci95": 150
   },
   {
    "arena": 1600,
-   "display": 1626,
-   "boot": 51,
+   "display": 1625,
+   "boot": 49,
    "ci95": 150
   },
   {
    "arena": 1700,
-   "display": 1729,
-   "boot": 45,
+   "display": 1733,
+   "boot": 43,
    "ci95": 150
   },
   {
    "arena": 1800,
-   "display": 1832,
-   "boot": 39,
+   "display": 1840,
+   "boot": 38,
    "ci95": 150
   },
   {
    "arena": 1900,
-   "display": 1935,
-   "boot": 35,
+   "display": 1948,
+   "boot": 34,
    "ci95": 150
   },
   {
    "arena": 2000,
-   "display": 2038,
-   "boot": 33,
+   "display": 2056,
+   "boot": 31,
    "ci95": 150
   },
   {
    "arena": 2100,
-   "display": 2141,
-   "boot": 33,
+   "display": 2164,
+   "boot": 31,
    "ci95": 150
   },
   {
    "arena": 2200,
-   "display": 2244,
-   "boot": 35,
+   "display": 2271,
+   "boot": 33,
    "ci95": 150
   },
   {
    "arena": 2300,
-   "display": 2347,
-   "boot": 39,
+   "display": 2379,
+   "boot": 38,
    "ci95": 150
   },
   {
    "arena": 2400,
-   "display": 2450,
-   "boot": 44,
+   "display": 2487,
+   "boot": 43,
    "ci95": 150
   },
   {
    "arena": 2500,
-   "display": 2553,
-   "boot": 50,
+   "display": 2594,
+   "boot": 49,
    "ci95": 150
   },
   {
    "arena": 2600,
-   "display": 2656,
-   "boot": 57,
+   "display": 2702,
+   "boot": 56,
    "ci95": 150
   },
   {
    "arena": 2700,
-   "display": 2759,
-   "boot": 65,
-   "ci95": 154
+   "display": 2810,
+   "boot": 63,
+   "ci95": 152
   },
   {
    "arena": 2800,
-   "display": 2862,
-   "boot": 73,
-   "ci95": 167
+   "display": 2918,
+   "boot": 71,
+   "ci95": 164
   },
   {
    "arena": 2900,
-   "display": 2965,
-   "boot": 80,
-   "ci95": 180
+   "display": 3025,
+   "boot": 78,
+   "ci95": 177
   },
   {
    "arena": 3000,
-   "display": 3068,
-   "boot": 89,
-   "ci95": 194
+   "display": 3133,
+   "boot": 86,
+   "ci95": 191
   }
  ],
  "sensitivity": [
   {
    "name": "무게 없이",
-   "a": 1.215,
-   "b": -317,
+   "a": 1.2721,
+   "b": -410.2,
    "shiftAt": {
-    "1600": 1,
-    "2000": 75,
-    "2400": 149,
-    "2800": 223
+    "1600": 0,
+    "2000": 78,
+    "2400": 156,
+    "2800": 234
    }
   },
   {
    "name": "60수 앞만",
-   "a": 1.0039,
-   "b": 6.4,
+   "a": 1.0493,
+   "b": -67,
    "shiftAt": {
-    "1600": -14,
+    "1600": -13,
     "2000": -24,
-    "2400": -34,
-    "2800": -44
+    "2400": -36,
+    "2800": -47
    }
   }
  ],
  "anchors": [
   {
    "bot": "1400x16",
-   "arena": 1295,
-   "arenaSd": 52,
+   "arena": 1318,
+   "arenaSd": 41,
    "human": 1440,
-   "humanSd": 138,
+   "humanSd": 129,
    "phase": [
     1130,
     1665,
@@ -182,10 +182,10 @@
   },
   {
    "bot": "1400",
-   "arena": 1383,
-   "arenaSd": 47,
+   "arena": 1382,
+   "arenaSd": 39,
    "human": 1450,
-   "humanSd": 91,
+   "humanSd": 93,
    "phase": [
     1525,
     1475,
@@ -198,10 +198,10 @@
   },
   {
    "bot": "1500",
-   "arena": 1494,
-   "arenaSd": 42,
+   "arena": 1491,
+   "arenaSd": 36,
    "human": 1510,
-   "humanSd": 100,
+   "humanSd": 98,
    "phase": [
     1600,
     1565,
@@ -214,10 +214,10 @@
   },
   {
    "bot": "1600",
-   "arena": 1638,
-   "arenaSd": 37,
+   "arena": 1636,
+   "arenaSd": 32,
    "human": 1660,
-   "humanSd": 139,
+   "humanSd": 143,
    "phase": [
     1570,
     1535,
@@ -230,10 +230,10 @@
   },
   {
    "bot": "1700",
-   "arena": 1722,
-   "arenaSd": 33,
+   "arena": 1728,
+   "arenaSd": 28,
    "human": 1625,
-   "humanSd": 65,
+   "humanSd": 63,
    "phase": [
     1650,
     1850,
@@ -246,10 +246,10 @@
   },
   {
    "bot": "1800",
-   "arena": 1817,
-   "arenaSd": 29,
+   "arena": 1820,
+   "arenaSd": 24,
    "human": 1770,
-   "humanSd": 106,
+   "humanSd": 108,
    "phase": [
     1830,
     1730,
@@ -262,8 +262,8 @@
   },
   {
    "bot": "1900",
-   "arena": 1913,
-   "arenaSd": 22,
+   "arena": 1901,
+   "arenaSd": 20,
    "human": 2035,
    "humanSd": 108,
    "phase": [
@@ -281,7 +281,7 @@
    "arena": 2000,
    "arenaSd": 0,
    "human": 1940,
-   "humanSd": 100,
+   "humanSd": 103,
    "phase": [
     2120,
     1910,
@@ -294,8 +294,8 @@
   },
   {
    "bot": "2100",
-   "arena": 2109,
-   "arenaSd": 24,
+   "arena": 2104,
+   "arenaSd": 21,
    "human": 2020,
    "humanSd": 70,
    "phase": [
@@ -310,10 +310,10 @@
   },
   {
    "bot": "2200",
-   "arena": 2163,
-   "arenaSd": 25,
+   "arena": 2139,
+   "arenaSd": 23,
    "human": 2175,
-   "humanSd": 73,
+   "humanSd": 70,
    "phase": [
     2265,
     2245,
@@ -326,10 +326,10 @@
   },
   {
    "bot": "2300",
-   "arena": 2188,
-   "arenaSd": 30,
+   "arena": 2163,
+   "arenaSd": 27,
    "human": 2215,
-   "humanSd": 84,
+   "humanSd": 89,
    "phase": [
     2150,
     2120,
@@ -342,10 +342,10 @@
   },
   {
    "bot": "2400",
-   "arena": 2310,
-   "arenaSd": 34,
+   "arena": 2268,
+   "arenaSd": 31,
    "human": 2425,
-   "humanSd": 57,
+   "humanSd": 60,
    "phase": [
     2500,
     2340,
@@ -358,10 +358,10 @@
   },
   {
    "bot": "2500",
-   "arena": 2319,
-   "arenaSd": 39,
+   "arena": 2276,
+   "arenaSd": 33,
    "human": 2395,
-   "humanSd": 77,
+   "humanSd": 78,
    "phase": [
     2460,
     2355,
@@ -374,10 +374,10 @@
   },
   {
    "bot": "2600",
-   "arena": 2383,
-   "arenaSd": 41,
+   "arena": 2332,
+   "arenaSd": 35,
    "human": 2455,
-   "humanSd": 69,
+   "humanSd": 70,
    "phase": [
     2610,
     2225,
@@ -390,10 +390,10 @@
   },
   {
    "bot": "2700",
-   "arena": 2420,
-   "arenaSd": 42,
+   "arena": 2369,
+   "arenaSd": 37,
    "human": 2535,
-   "humanSd": 59,
+   "humanSd": 60,
    "phase": [
     2700,
     2555,
@@ -406,8 +406,8 @@
   },
   {
    "bot": "2800x4",
-   "arena": 2560,
-   "arenaSd": 47,
+   "arena": 2535,
+   "arenaSd": 40,
    "human": 2665,
    "humanSd": 54,
    "phase": [
@@ -422,8 +422,8 @@
   },
   {
    "bot": "2800x2",
-   "arena": 2668,
-   "arenaSd": 50,
+   "arena": 2636,
+   "arenaSd": 42,
    "human": 2930,
    "humanSd": 53,
    "phase": [
@@ -438,10 +438,10 @@
   },
   {
    "bot": "max",
-   "arena": 2774,
-   "arenaSd": 49,
+   "arena": 2719,
+   "arenaSd": 42,
    "human": 3005,
-   "humanSd": 64,
+   "humanSd": 67,
    "phase": [
     2895,
     3140,
@@ -457,121 +457,121 @@
   {
    "a": "1400x16",
    "b": "1400",
-   "actual": 0.692,
-   "predicted": 0.514,
-   "n": 130
+   "actual": 0.584,
+   "predicted": 0.513,
+   "n": 370
   },
   {
    "a": "1400",
    "b": "1500",
-   "actual": 0.671,
-   "predicted": 0.583,
-   "n": 210
+   "actual": 0.659,
+   "predicted": 0.579,
+   "n": 290
   },
   {
    "a": "1500",
    "b": "1600",
    "actual": 0.677,
-   "predicted": 0.698,
+   "predicted": 0.69,
    "n": 130
   },
   {
    "a": "1600",
    "b": "1700",
    "actual": 0.608,
-   "predicted": 0.451,
+   "predicted": 0.453,
    "n": 130
   },
   {
    "a": "1700",
    "b": "1800",
    "actual": 0.654,
-   "predicted": 0.692,
+   "predicted": 0.685,
    "n": 130
   },
   {
    "a": "1800",
    "b": "1900",
    "actual": 0.658,
-   "predicted": 0.815,
+   "predicted": 0.805,
    "n": 130
   },
   {
    "a": "1900",
    "b": "2000",
    "actual": 0.635,
-   "predicted": 0.37,
+   "predicted": 0.376,
    "n": 130
   },
   {
    "a": "2000",
    "b": "2100",
    "actual": 0.627,
-   "predicted": 0.61,
+   "predicted": 0.605,
    "n": 130
   },
   {
    "a": "2100",
    "b": "2200",
    "actual": 0.565,
-   "predicted": 0.704,
+   "predicted": 0.696,
    "n": 130
   },
   {
    "a": "2200",
    "b": "2300",
    "actual": 0.546,
-   "predicted": 0.556,
+   "predicted": 0.553,
    "n": 130
   },
   {
    "a": "2300",
    "b": "2400",
    "actual": 0.688,
-   "predicted": 0.764,
+   "predicted": 0.754,
    "n": 130
   },
   {
    "a": "2400",
    "b": "2500",
    "actual": 0.55,
-   "predicted": 0.458,
+   "predicted": 0.46,
    "n": 130
   },
   {
    "a": "2500",
    "b": "2600",
    "actual": 0.592,
-   "predicted": 0.583,
+   "predicted": 0.579,
    "n": 130
   },
   {
    "a": "2600",
    "b": "2700",
    "actual": 0.523,
-   "predicted": 0.61,
+   "predicted": 0.605,
    "n": 130
   },
   {
    "a": "2700",
    "b": "2800x4",
    "actual": 0.692,
-   "predicted": 0.674,
+   "predicted": 0.667,
    "n": 130
   },
   {
    "a": "2800x4",
    "b": "2800x2",
    "actual": 0.654,
-   "predicted": 0.815,
+   "predicted": 0.805,
    "n": 130
   },
   {
    "a": "2800x2",
    "b": "max",
-   "actual": 0.646,
-   "predicted": 0.603,
-   "n": 130
+   "actual": 0.619,
+   "predicted": 0.599,
+   "n": 210
   }
  ]
 }

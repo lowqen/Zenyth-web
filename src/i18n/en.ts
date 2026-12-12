@@ -1917,10 +1917,10 @@ export const EN: Readonly<Record<string, string>> = {
   "한 수 시간(가운데 · 95% · 최대, 초)": "Time per move (median · 95% · max, s)",
   "초당 노드": "Nodes per second",
   "엔진 종류": "Engine build",
-  "{nodes}노드로 확인": "Check at {nodes} nodes",
+  "{nodes}노드로 확인": "Check the node limit ({nodes})",
   "봇 기기 확인": "Bot device check",
   "봇끼리 정해진 {total}판을 이 기기에서 둬요. 30분쯤 걸려요. 화면을 켠 채 두고, 끝나면 내보낸 파일을 보내 주세요":
-    "Plays {total} fixed bot games on this device. It takes about 30 minutes. Keep the screen on, then send the exported file",
+    "Plays a fixed set of bot games ({total} in all) on this device. It takes about 30 minutes. Keep the screen on, then send the exported file",
   "두는 중 {done}/{total}": "Playing {done}/{total}",
   "이어 두기": "Continue",
   "엔진을 쓸 수 없어 멈췄어요": "The engine is not available, so it stopped",

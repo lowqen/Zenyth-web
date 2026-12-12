@@ -216,3 +216,39 @@ describe("25단계 · 기준 폰 확인", () => {
     for (const [n, def] of Object.entries(file.bots)) expect(def).toEqual(arenaBot(n));
   });
 });
+
+describe("25단계 결과 파일", () => {
+  const file = JSON.parse(
+    readFileSync(
+      fileURLToPath(new URL("../../content/bots/engine-levels.json", import.meta.url)),
+      "utf8",
+    ),
+  ) as {
+    engine: { sha256: string; nodeCap: number };
+    levels: {
+      level: number;
+      target: number | null;
+      arenaBot: string;
+      bot: { skill: unknown; tier: string; rating: number };
+    }[];
+  };
+  it("배포 엔진 · 지금 정의와 같다(다르면 아레나를 다시 돌린다, §4.4)", () => {
+    expect(file.engine.sha256).toBe(
+      sha(fileURLToPath(new URL(`../../${WASM_FILE}`, import.meta.url))),
+    );
+    expect(file.engine.nodeCap).toBe(N_CAP);
+    expect(file.levels.map((l) => [l.target, l.arenaBot])).toEqual(
+      LEVELS.map((l) => [l.target, l.bot]),
+    );
+    for (const l of file.levels) {
+      expect(l.bot.skill).toEqual(arenaBot(l.arenaBot).skill);
+      expect(l.bot.tier).toBe(arenaBot(l.arenaBot).tier);
+    }
+  });
+  it("1~24단계는 목표 ±50 안이고, 레이팅이 단계마다 오른다", () => {
+    file.levels.forEach((l, i) => {
+      if (l.target !== null) expect(Math.abs(l.bot.rating - l.target)).toBeLessThanOrEqual(50);
+      if (i > 0) expect(l.bot.rating).toBeGreaterThan(file.levels[i - 1]!.bot.rating);
+    });
+  });
+});

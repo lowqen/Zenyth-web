@@ -1,0 +1,216 @@
+{
+  "method": "docs/봇-대국-설계.md §4.5, scripts/arena/free.ts",
+  "opening": "흑 첫 수 가운데, 그 뒤 자유",
+  "scale": {
+    "a": 1.0771,
+    "b": -98.3,
+    "a95": [0.9154, 1.2409],
+    "b95": [-451.6, 238.3]
+  },
+  "games": 3600,
+  "bands": [
+    {
+      "from": 0,
+      "to": 1000,
+      "games": 960,
+      "blackScore": 0.5557291666666667,
+      "advantage": 43,
+      "ci95": 23
+    },
+    {
+      "from": 1000,
+      "to": 1500,
+      "games": 480,
+      "blackScore": 0.478125,
+      "advantage": -17,
+      "ci95": 31
+    },
+    {
+      "from": 1500,
+      "to": 2000,
+      "games": 720,
+      "blackScore": 0.69375,
+      "advantage": 148,
+      "ci95": 29
+    },
+    {
+      "from": 2000,
+      "to": 2400,
+      "games": 1040,
+      "blackScore": 0.8692307692307693,
+      "advantage": 336,
+      "ci95": 32
+    },
+    {
+      "from": 2400,
+      "to": 9999,
+      "games": 400,
+      "blackScore": 0.875,
+      "advantage": 392,
+      "ci95": 51
+    }
+  ],
+  "self": [
+    {
+      "bot": "250L",
+      "display": 153,
+      "games": 80,
+      "blackScore": 0.613,
+      "distinct": 80
+    },
+    {
+      "bot": "400L",
+      "display": 204,
+      "games": 80,
+      "blackScore": 0.537,
+      "distinct": 80
+    },
+    {
+      "bot": "550L",
+      "display": 354,
+      "games": 80,
+      "blackScore": 0.575,
+      "distinct": 80
+    },
+    {
+      "bot": "700L",
+      "display": 515,
+      "games": 80,
+      "blackScore": 0.613,
+      "distinct": 80
+    },
+    {
+      "bot": "850L",
+      "display": 688,
+      "games": 80,
+      "blackScore": 0.606,
+      "distinct": 80
+    },
+    {
+      "bot": "1000L",
+      "display": 910,
+      "games": 80,
+      "blackScore": 0.487,
+      "distinct": 80
+    },
+    {
+      "bot": "1150L",
+      "display": 1072,
+      "games": 80,
+      "blackScore": 0.406,
+      "distinct": 80
+    },
+    {
+      "bot": "1300L",
+      "display": 1142,
+      "games": 80,
+      "blackScore": 0.394,
+      "distinct": 80
+    },
+    {
+      "bot": "1400",
+      "display": 1390,
+      "games": 80,
+      "blackScore": 0.537,
+      "distinct": 80
+    },
+    {
+      "bot": "1500",
+      "display": 1508,
+      "games": 80,
+      "blackScore": 0.65,
+      "distinct": 80
+    },
+    {
+      "bot": "1600",
+      "display": 1664,
+      "games": 80,
+      "blackScore": 0.675,
+      "distinct": 80
+    },
+    {
+      "bot": "1700",
+      "display": 1763,
+      "games": 80,
+      "blackScore": 0.65,
+      "distinct": 80
+    },
+    {
+      "bot": "1800",
+      "display": 1862,
+      "games": 80,
+      "blackScore": 0.675,
+      "distinct": 80
+    },
+    {
+      "bot": "1900",
+      "display": 1950,
+      "games": 80,
+      "blackScore": 0.856,
+      "distinct": 80
+    },
+    {
+      "bot": "2000",
+      "display": 2056,
+      "games": 80,
+      "blackScore": 0.85,
+      "distinct": 80
+    },
+    {
+      "bot": "2100",
+      "display": 2168,
+      "games": 80,
+      "blackScore": 0.912,
+      "distinct": 80
+    },
+    {
+      "bot": "2200",
+      "display": 2205,
+      "games": 80,
+      "blackScore": 0.806,
+      "distinct": 80
+    },
+    {
+      "bot": "2300",
+      "display": 2231,
+      "games": 80,
+      "blackScore": 0.838,
+      "distinct": 80
+    },
+    {
+      "bot": "2400",
+      "display": 2344,
+      "games": 80,
+      "blackScore": 0.925,
+      "distinct": 80
+    },
+    {
+      "bot": "2500",
+      "display": 2353,
+      "games": 80,
+      "blackScore": 0.906,
+      "distinct": 80
+    },
+    {
+      "bot": "2600",
+      "display": 2414,
+      "games": 80,
+      "blackScore": 0.938,
+      "distinct": 80
+    },
+    {
+      "bot": "2700",
+      "display": 2454,
+      "games": 80,
+      "blackScore": 0.863,
+      "distinct": 80
+    },
+    {
+      "bot": "max",
+      "display": 2830,
+      "games": 80,
+      "blackScore": 1,
+      "distinct": 1
+    }
+  ]
+}

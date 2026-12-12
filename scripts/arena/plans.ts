@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { GameSpec } from "./game";
-import { LEVELS, MEASURED, MEASURED_6050, nearestMeasured, toArena } from "./levels";
+import { LEVELS, MEASURED, MEASURED_6050, nearestMeasured } from "./levels";
 
 const openings = (
   JSON.parse(
@@ -79,9 +79,12 @@ function ladder(names: readonly string[], reach: number, pairs: number, from: nu
   return out;
 }
 
-/** 단계 봇의 이웃을 고르는 데 쓰는 아레나 레이팅: 잰 값이 있으면 그것, 없으면 목표. */
+/**
+ * 잰 값이 없는 단계 봇은 목표를 아레나로 옮겨 쓴다. 두 차례 모두 첫 환산식(표시 = 1.030 × 아레나 − 21)으로 상대를
+ * 골랐다 — 대진표가 지금 `arena-scale.json` 에 따라 바뀌지 않게 그 식을 적어 둔다.
+ */
 const guess = (bot: string, target: number | null, table: Readonly<Record<string, number>>) =>
-  table[bot] ?? (target === null ? table.max! : toArena(target));
+  table[bot] ?? (target === null ? table.max! : (target + 21) / 1.0295);
 
 /**
  * 경계 · 꼭대기에서 손잡이의 기울기를 보려고 단계 봇 옆에 함께 재는 봇과 그 상대. 단계가 목표에서 벗어나면 이 값으로
@@ -143,7 +146,8 @@ function levels(
     const next = bots[i + 1];
     if (next) add(bot, next);
     if (only && !only.has(bot)) return;
-    const target = LEVELS[i]!.target;
+    // 두 차례 모두 24단계 목표가 2750(첫 max 2835 로 나눈 값)이었다.
+    const target = i === 23 ? 2750 : LEVELS[i]!.target;
     for (const ref of nearestMeasured(guess(bot, target, table), 2, bot, table)) add(bot, ref);
   });
   return out;
@@ -195,7 +199,8 @@ export function plan(name: string): GameSpec[] {
       return out;
     }
     case "levels-2": {
-      const now = LEVELS.map((l) => l.bot);
+      // 2차(실행 48919089633): 8 · 11 · 12단계를 바꾼 그때의 단계로 얼려 둔다.
+      const now = LEVELS_1.map((b, i) => ({ 7: "1400x16b0.7", 10: "1500", 11: "1570" })[i] ?? b);
       return levels(now, 40, 610_000, MEASURED, new Set(now.filter((b) => !LEVELS_1.includes(b))));
     }
     case "free":
