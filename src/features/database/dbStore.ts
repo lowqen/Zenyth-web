@@ -36,7 +36,6 @@ import { CoordMapper } from "../../engine/engine-protocol";
 import { engineFs, onDbLine, onEngineBooted, useEngineStore } from "../../engine/engine-state";
 import { isNativeVariant } from "../../engine/engine-client";
 import type { EngineCommand } from "../../engine/engine-types";
-import { useGameStore } from "../board/gameStore";
 import { t } from "../../i18n/i18n";
 import {
   DbChannel,
@@ -259,7 +258,6 @@ export function engineDbPath(text: string): string | null {
 function engineHeld(): string | null {
   if (useEngineStore.getState().owner)
     return t("리뷰나 증명이 엔진을 쓰는 중입니다. 끝나거나 멈춘 뒤에 하세요");
-  if (useGameStore.getState().thinking) return t("엔진이 착수를 생각하는 중입니다");
   return null;
 }
 

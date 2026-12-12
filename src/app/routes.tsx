@@ -11,6 +11,7 @@ import {
   BotCheckScreen,
   NodeCapScreen,
   OpeningExplorer,
+  PlayScreen,
   RankingScreen,
   ReviewScreen,
   SequenceScreen,
@@ -42,6 +43,16 @@ export const router = createBrowserRouter(
 
         // W2 에서 실물이 들어왔다. 대국 규칙·시계·오프닝 협상은 W4 가 이 위에 얹는다.
         { path: "board", element: <BoardScreen /> },
+
+        // 봇과 대국(docs/봇-대국-설계.md §7) — 렌주 · 타라구치-10, 엔진 25단계.
+        {
+          path: "play",
+          element: (
+            <RenjuOnly>
+              <PlayScreen />
+            </RenjuOnly>
+          ),
+        },
 
         { path: "research", element: <Navigate to="/research/review" replace /> },
         // W6b: 리뷰(설정 · 큐 · 체크포인트 · 리포트). 증명(W6d)은 같은 화면의 다음 단계.

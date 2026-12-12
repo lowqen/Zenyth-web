@@ -1,20 +1,19 @@
 import { useBoardStore } from "./boardStore";
-import { useGameStore } from "./gameStore";
+import { LEGACY_MODE_KEY, useGameStore } from "./gameStore";
 import { db as defaultDb, type RapfiDb } from "../../data/db";
-import { readAutosave, readSlot, writeAutosave, writeSlot } from "../../data/games";
+import { clearSlot, readAutosave, readSlot, writeAutosave } from "../../data/games";
 import type { Move } from "../../core/model/move";
 import { prepareLinkBackup } from "./linkBackup";
 
 /**
  * 판 자동 저장 — 새로고침해도, 탭을 닫았다 열어도 보던 판이 그대로다.
  *
- * **두 탭의 판을 따로 남긴다** — [대국] 판은 `"autosave"` 자리, [분석] 판은 `"analysis"` 자리(갈라져
- * 나온 대국 수순 `base` 와 함께). 탭마다 판이 따로인 까닭과 규칙은 `gameStore` 의 `ParkedBoard`.
- * 예전 판본이 남긴 `"autosave"` 하나만 있으면 그것이 대국 판이고, 분석 판은 거기서 갈라진다.
+ * 판은 하나다 — `"autosave"` 자리. 예전에는 보드에 [대국] | [분석] 두 탭이 있어 분석 판을 `"analysis"`
+ * 자리에 따로 남겼다. [대국] 탭을 봇 대국으로 옮긴 뒤(2026-12-12) 처음 열 때 한 번, 마지막으로 보던 탭의 판을
+ * `"autosave"` 자리로 옮기고 `"analysis"` 자리와 탭 열쇠를 지운다(`migrateTabs`). 다른 탭의 판은 버린다 —
+ * 대개 엔진과 두던 대국이고, 그 자리는 이제 봇 대국의 기록이 맡는다.
  *
- * 기보(수순 + 무른 수 + 이름)만 남긴다. 대국 설정(개시 · 컴퓨터 색 · 시간)과 결과는
- * 남기지 않는다 — 결과는 판에서 다시 보이고(`loadMoves` 의 승패 검사), 엔진이 생각하던
- * 수는 새로고침과 함께 사라지는 것이 맞다.
+ * 기보(수순 + 무른 수 + 이름)만 남긴다. 결과는 남기지 않는다 — 판에서 다시 보인다(`loadMoves` 의 승패 검사).
  *
  * **되살리기가 끝나기 전에는 쓰지 않는다.** 그러지 않으면 막 뜬 빈 판이 저장된 판을
  * 덮어쓴다. 되살리는 사이 사용자가 먼저 돌을 놓았으면 그 판이 이긴다 — 되살리지 않는다.
@@ -56,23 +55,14 @@ export function startAutosave(
     if (!dirty || stopped) return;
     dirty = false;
     const size = useBoardStore.getState().render.size;
-    const { game, analysis, base } = useGameStore.getState().sessions();
+    const { render, future } = useBoardStore.getState();
     try {
       await writeAutosave(d, {
-        name: game.name ?? "",
+        name: useGameStore.getState().gameName ?? "",
         size,
-        moves: game.stones,
-        future: game.future,
+        moves: render.stones,
+        future,
       });
-      if (analysis) {
-        await writeSlot(d, "analysis", {
-          name: analysis.name ?? "",
-          size,
-          moves: analysis.stones,
-          future: analysis.future,
-          base: base ?? [],
-        });
-      }
     } catch {
       /* 저장소가 막혀도(용량 · 사생활 보호) 판은 그대로 돈다 */
     }
@@ -89,11 +79,11 @@ export function startAutosave(
   };
 
   const ready = (async () => {
+    // 예전 두 탭의 판을 하나로 — 링크의 보관(아래)이 옛 [대국] 판을 «두던 판»으로 잡지 않게 먼저.
+    await migrateTabs(d);
     // 덮기 **전에** 두던 판을 보관해 둔다(링크가 없으면 지난번 보관판을 다시 띄운다).
     await prepareLinkBackup(d, initial);
     if (initial) {
-      // [분석] 탭으로 열리면 링크의 국면은 분석 판에 오르고, 대국 판은 저장된 그대로 접어 둔다.
-      if (useGameStore.getState().mode === "analysis") await restoreGameOnly();
       loadLink(initial);
       dirty = true; // 링크의 국면을 자동 저장 자리에 — 구독을 건 뒤 곧바로 쓴다
     } else {
@@ -105,22 +95,7 @@ export function startAutosave(
         if (s.render.stones !== prev.render.stones || s.future !== prev.future) schedule();
       }),
       useGameStore.subscribe((s, prev) => {
-        // 탭 전환은 두 판이 자리를 바꾸는 순간이라 **기다리지 않고** 쓴다 — 400ms 쉼을 기다리다가
-        // 곧바로 새로고침 · 다른 주소로 가면 쓰기를 잃었다(언로드 중 비동기 쓰기는 보장되지 않는다).
-        // 쓰기는 `setMode` 가 판을 다 갈아 끼운 **뒤**(마이크로태스크)에 — 모드만 바뀌고 보드는 아직 옛
-        // 탭의 판인 중간 상태를 쓰면 분석 판이 대국 기보 자리에 들어간다(실제로 그렇게 덮였다).
-        if (s.mode !== prev.mode) {
-          dirty = true;
-          queueMicrotask(() => void write());
-          return;
-        }
-        if (
-          s.gameName !== prev.gameName ||
-          s.parkedGame !== prev.parkedGame ||
-          s.parkedAnalysis !== prev.parkedAnalysis ||
-          s.analysisBase !== prev.analysisBase
-        )
-          schedule();
+        if (s.gameName !== prev.gameName) schedule();
       }),
     ];
     if (typeof document !== "undefined") {
@@ -139,54 +114,17 @@ export function startAutosave(
   async function restore() {
     try {
       const saved = await readAutosave(d!);
-      const savedAnalysis = await readSlot(d!, "analysis");
       const { render, future } = useBoardStore.getState();
       const untouched = render.stones.length === 0 && future.length === 0;
-      const usable = (x: typeof saved) =>
-        x !== null && x.size === render.size && x.moves.length + x.future.length > 0;
-      if (stopped || !untouched || !(usable(saved) || usable(savedAnalysis))) return;
-      const game = saved && usable(saved) ? saved : null;
-      const analysis = savedAnalysis && usable(savedAnalysis) ? savedAnalysis : null;
-      const active = useGameStore.getState().mode === "game" ? game : (analysis ?? game);
-      useGameStore.getState().restoreSessions(
-        {
-          game: {
-            stones: game?.moves ?? [],
-            future: game?.future ?? [],
-            result: null,
-            name: game?.name || null,
-          },
-          analysis: analysis && {
-            stones: analysis.moves,
-            future: analysis.future,
-            result: null,
-            name: analysis.name || null,
-          },
-          base: analysis?.base ?? null,
-        },
-        `지난 판을 이어서: ${active?.moves.length ?? 0}수`,
-      );
-    } catch {
-      /* 읽지 못하면 새 판으로 시작한다 */
-    }
-  }
-
-  /** 링크로 열 때 — 대국 판만 접어 둔다(분석 판 자리는 링크의 국면이 덮는다). */
-  async function restoreGameOnly() {
-    try {
-      const saved = await readAutosave(d!);
-      if (stopped || !saved || saved.moves.length + saved.future.length === 0) return;
-      useGameStore.setState({
-        parkedGame: {
-          stones: saved.moves,
-          future: saved.future,
-          result: null,
-          name: saved.name || null,
-        },
-        analysisBase: saved.moves,
+      if (stopped || !untouched || !saved || saved.size !== render.size) return;
+      if (saved.moves.length + saved.future.length === 0) return;
+      useGameStore.getState().loadMoves(saved.moves, {
+        future: saved.future,
+        name: saved.name || null,
+        what: `지난 판을 이어서: ${saved.moves.length}수`,
       });
     } catch {
-      /* 읽지 못하면 대국 판은 빈 판이다 */
+      /* 읽지 못하면 새 판으로 시작한다 */
     }
   }
 
@@ -205,4 +143,37 @@ export function startAutosave(
 /** 링크의 국면을 판에 올린다. */
 function loadLink(moves: readonly Move[]) {
   useGameStore.getState().loadMoves(moves, { what: `링크로 연 국면: ${moves.length}수` });
+}
+
+/**
+ * 예전 [대국] | [분석] 두 탭의 판 → 판 하나(2026-12-12). `"analysis"` 자리가 남아 있을 때만 한 번 — 마지막으로
+ * 보던 탭(`LEGACY_MODE_KEY`, 없으면 [분석])의 판을 `"autosave"` 자리로 옮기고 `"analysis"` 자리와 탭 열쇠를 지운다.
+ * [분석] 판이 비었으면 [대국] 판을 남긴다.
+ */
+export async function migrateTabs(d: RapfiDb): Promise<void> {
+  let legacy: string | null = null;
+  try {
+    legacy = localStorage.getItem(LEGACY_MODE_KEY);
+    localStorage.removeItem(LEGACY_MODE_KEY);
+  } catch {
+    /* 저장소가 막혔으면 [분석]으로 본다 */
+  }
+  try {
+    const analysis = await readSlot(d, "analysis");
+    if (!analysis) return;
+    const game = await readAutosave(d);
+    const filled = (x: typeof analysis | null) =>
+      x !== null && x.moves.length + x.future.length > 0;
+    const keep = legacy === "game" && filled(game) ? game : filled(analysis) ? analysis : game;
+    if (keep && keep !== game)
+      await writeAutosave(d, {
+        name: keep.name,
+        size: keep.size,
+        moves: keep.moves,
+        future: keep.future,
+      });
+    await clearSlot(d, "analysis");
+  } catch {
+    /* 옮기지 못하면 다음에 다시 */
+  }
 }

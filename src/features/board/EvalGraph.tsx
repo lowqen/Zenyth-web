@@ -47,7 +47,7 @@ export function EvalGraph() {
   const size = useBoardStore((s) => s.render.size);
   const version = useEvalHistory((s) => s.version);
   const gotoPly = useGameStore((s) => s.gotoPly);
-  const locked = useGameStore((s) => s.thinking || s.prompt !== null);
+  const locked = useGameStore((s) => s.prompt !== null);
   const [hover, setHover] = useState<number | null>(null);
 
   const line = useMemo(() => [...stones, ...future], [stones, future]);

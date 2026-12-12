@@ -224,7 +224,7 @@ export function engineFs(
 }
 
 /** 엔진을 독점할 수 있는 작업. */
-export type EngineOwner = "review" | "prove";
+export type EngineOwner = "review" | "prove" | "bot";
 
 /** 독점 탐색이 기다리는 손잡이 — 그 탐색의 스냅샷과 끝을 받는다. */
 let exclusive: {
@@ -746,7 +746,9 @@ export const useEngineStore = create<EngineState>((set, get) => {
     },
 
     botSearch: async (stones, opts) => {
-      if (get().owner) return null;
+      // 봇 대국이 잡은 자물쇠(`"bot"`)는 봇 질의 자신의 것이다. 리뷰 · 증명이 쥐고 있으면 받지 않는다.
+      const mine = (o: EngineOwner | null) => o === null || o === "bot";
+      if (!mine(get().owner)) return null;
       const c = ensure();
       set({ error: null });
       try {
@@ -756,7 +758,7 @@ export const useEngineStore = create<EngineState>((set, get) => {
         bootFailed(c, e);
         return null;
       }
-      if (client !== c || get().owner) return null;
+      if (client !== c || !mine(get().owner)) return null;
       set({ analyzing: false });
       // 스레드 1 — 바뀔 때만 나간다(대국 중 봇 질의끼리는 그대로). 다음 분석이 사용자 값으로 되돌린다.
       flushConfig(c, botEngineInfo(opts.nodes, c.size), BOT_ENGINE.threads);
@@ -816,7 +818,7 @@ export const useEngineStore = create<EngineState>((set, get) => {
 if (typeof window !== "undefined") {
   (window as unknown as { __rapfiEngine: () => unknown }).__rapfiEngine = () => {
     const s = useEngineStore.getState();
-    return { ...s.engine, appliedThreads: s.appliedThreads, status: s.status };
+    return { ...s.engine, appliedThreads: s.appliedThreads, status: s.status, owner: s.owner };
   };
 }
 

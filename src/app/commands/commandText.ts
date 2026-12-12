@@ -37,8 +37,6 @@ export const YIXIN_COMMANDS: Readonly<Record<string, string>> = {
   "thinking start": "analysis.start",
   "thinking stop": "analysis.stop",
   "thinking toggle": "analysis.toggle",
-  resign: "game.resign",
-  draw: "game.draw",
   dbsave: "db.save",
   "hash clear": "engine.hash-clear",
   getposclipboard: "file.copy-position",

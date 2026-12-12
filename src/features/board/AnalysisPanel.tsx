@@ -7,7 +7,14 @@ import { label } from "../../core/model/move";
 import { colorsForTag, DEFAULT_PALETTE } from "../../core/board/ladder";
 import { useDisplayedAnalysis } from "./currentAnalysis";
 import { STATUS_TEXT } from "./analysisActions";
-import { AnalysisTimeControl, MultiPvControl, PlayBestOnStopControl, Row } from "./boardControls";
+import {
+  AnalysisTimeControl,
+  MultiPvControl,
+  PlayBestOnStopControl,
+  Row,
+  RuleControl,
+} from "./boardControls";
+import { IS_DESKTOP } from "../../app/desktop/platform";
 import { Disclosure } from "../../components/Disclosure";
 import { useRememberedOpen } from "../../components/useRememberedOpen";
 
@@ -199,6 +206,11 @@ export function AnalysisOptions() {
     <section className="panel panel--disclosure">
       <Disclosure id="analysis-options" title={t("분석 설정")} summary={summary}>
         <div className="panel__rows">
+          {IS_DESKTOP && (
+            <Row id="ruleset" label={t("규칙")} note={t("규칙을 바꾸면 새 판이 됩니다")} wide>
+              <RuleControl />
+            </Row>
+          )}
           <Row id="analysisTime" label={t("분석 시간")} note={t("무제한 = 정지할 때까지")} wide>
             <AnalysisTimeControl />
           </Row>

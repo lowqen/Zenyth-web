@@ -356,8 +356,6 @@ async function analysis(page: Page, cdp: Awaited<ReturnType<BrowserContext["newC
   await page
     .locator('[data-k="engine-indicator"][data-status="ready"]')
     .waitFor({ timeout: 180_000 });
-  const tab = page.getByRole("tab", { name: "분석", exact: true });
-  if (await tab.count()) await tab.first().click();
   await page.getByRole("button", { name: "엔진 분석", exact: true }).first().click();
   await page.locator('.panel__badge[data-status="searching"]').first().waitFor({ timeout: 15_000 });
   await page.waitForTimeout(1500); // 첫 조각 · 첫 스냅샷이 자리 잡을 때까지

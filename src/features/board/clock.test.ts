@@ -13,14 +13,10 @@ import {
   usedLabel,
 } from "../../core/model/clock";
 import { limitsOf, tickClockNow, useClockStore, CLOCK_DEFAULTS } from "./clockStore";
-import { useGameStore } from "./gameStore";
-import { getGameHandlers, useEngineStore } from "../../engine/engine-state";
-import { move } from "../../core/model/move";
-import type { Placement } from "../../engine/engine-types";
 
 /**
- * 대국 시계(데스크톱 Z4) — 앱 `GameClock.kt` 와 같은 계산(데스크톱 main.c:11713 / 11875), 그리고 대국이 시계를
- * 넘기는 자리(사람 착수 → 엔진 차례 → 엔진 착수)와 엔진에 주는 예산.
+ * 대국 시계(데스크톱 Z4) — 앱 `GameClock.kt` 와 같은 계산(데스크톱 main.c:11713 / 11875), 그리고 시계 스토어의
+ * 손잡이(봇 대국이 사람 착수 → 봇 차례 → 봇 착수로 넘긴다, `features/play/playStore`).
  */
 
 const LIMITS = { limited: true, turnLimitMs: 10_000, matchLimitMs: 60_000, incrementMs: 2_000 };
@@ -77,48 +73,30 @@ describe("시계 계산", () => {
   });
 });
 
-describe("대국이 시계를 넘긴다", () => {
-  const plays: { stones: readonly Placement[]; budget: unknown }[] = [];
-  const g = () => useGameStore.getState();
+describe("시계 스토어 — 봇 대국이 넘긴다", () => {
   const c = () => useClockStore.getState().clock;
+  const st = () => useClockStore.getState();
 
   beforeEach(() => {
-    plays.length = 0;
-    useEngineStore.setState({
-      status: "idle",
-      send: () => undefined,
-      play: async (stones, _empty, budget) => void plays.push({ stones, budget }),
-    });
-    useClockStore.getState().setSettings({
-      enabled: true,
-      matchSec: 60,
-      incrementSec: 2,
-      checkTimeout: true,
-    });
-    useGameStore.setState({
-      mode: "game",
-      rule: "renju",
-      computerSide: "white",
-      opening: "none",
-      moveTimeMs: 0,
-    });
-    g().setMoveTime(5_000);
-    g().newGame();
+    st().setSettings({ enabled: true, matchSec: 60, incrementSec: 2, checkTimeout: true });
+    st().setMoveTime(5_000);
+    st().reset();
+    st().setActive(true);
   });
 
-  it("사람이 두면 증분을 벌고 엔진 차례로, 엔진이 두면 엔진이 벌고 사람 차례로", () => {
-    expect(c().running).toBe("human");
+  it("사람이 두면 증분을 벌고 상대 차례로, 상대가 두면 상대가 벌고 사람 차례로", () => {
+    st().start("human");
     tickClockNow(3_000);
-    g().tap(move(7, 7));
+    st().credit("human");
+    st().start("computer");
     expect(c()).toMatchObject({
       running: "computer",
       humanMatchMs: 3_000,
       humanIncrementMs: 2_000,
     });
-    // 엔진 예산 — 데스크톱처럼 차례 · 대국 한도와 엔진의 남은 시간.
-    expect(plays.at(-1)!.budget).toEqual({ turnMs: 5_000, matchMs: 60_000, matchLeftMs: 60_000 });
     tickClockNow(4_000);
-    getGameHandlers().onEngineMove?.([move(8, 8)]);
+    st().credit("computer");
+    st().start("human");
     expect(c()).toMatchObject({
       running: "human",
       computerMatchMs: 4_000,
@@ -126,27 +104,16 @@ describe("대국이 시계를 넘긴다", () => {
     });
   });
 
-  it("사람의 시간이 다 되면 한 번 알린다", () => {
+  it("사람의 시간이 다 되면 한 번 표시한다", () => {
+    st().start("human");
     tickClockNow(5_001); // 차례 한도 5초
     expect(c().timedOutNotified).toBe(true);
-    expect(g().prompt).toMatchObject({ kind: "info" });
-    useGameStore.setState({ prompt: null });
-    tickClockNow(1_000);
-    expect(g().prompt).toBeNull();
   });
 
-  it("분석 탭이나 승부가 난 뒤에는 흐르지 않는다", () => {
-    useGameStore.setState({ mode: "analysis" });
+  it("대국 화면 밖이거나 승부가 난 뒤(active 꺼짐)에는 흐르지 않는다", () => {
+    st().start("human");
+    st().setActive(false);
     tickClockNow(3_000);
     expect(c().humanTurnMs).toBe(0);
-    useGameStore.setState({ mode: "game", result: { end: "resigned", winner: "black" } });
-    tickClockNow(3_000);
-    expect(c().humanTurnMs).toBe(0);
-  });
-
-  it("시계를 끄면 예전처럼 한 수 예산만", () => {
-    useClockStore.getState().setSettings({ enabled: false });
-    g().tap(move(7, 7));
-    expect(plays.at(-1)!.budget).toEqual({ turnMs: 5_000, matchMs: 0 });
   });
 });

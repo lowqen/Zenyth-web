@@ -122,8 +122,7 @@ try {
   const bootMs = Date.now() - t0;
   console.log(`엔진 자동 기동 ${bootMs}ms (처음 본 상태 ${firstStatus})`);
   if (firstStatus === "idle") fail("앱이 떴는데 엔진이 기동을 시작하지 않았습니다");
-  // 분석 수치·분석/정지 버튼은 [분석] 탭에 있다.
-  await page.getByRole("tab", { name: "분석", exact: true }).click();
+  // 보드는 분석 판 하나다(B3 에서 [대국] 탭을 봇과 대국으로 옮겼다) — 탭을 고를 것이 없다.
   await page.locator('.panel__badge[data-status="ready"]').waitFor({ timeout: 10_000 });
 
   // 1b. **어느 변형으로 떴는가.** 격리돼 있고 멀티 산출물이 있으면 멀티여야 한다 —
@@ -166,10 +165,10 @@ try {
     .locator('[data-k="engine-indicator"][data-status="ready"]')
     .waitFor({ timeout: 120_000 });
   const rebootMs = Date.now() - t1;
-  // 고른 탭은 새로고침 뒤에도 남는다(분석).
+  // 새로고침 뒤에도 보드의 분석 카드(엔진 · 형세 그래프)가 그대로 선다.
   await page.locator('.panel__badge[data-status="ready"]').waitFor({ timeout: 10_000 });
   if ((await page.locator(".evalgraph").count()) !== 1)
-    fail("새로고침 뒤 분석 탭이 남지 않았습니다");
+    fail("새로고침 뒤 보드에 형세 그래프가 없습니다");
   engineInfo = (await page.evaluate(`window.__rapfiEngine()`)) as EngineInfo;
   if (engineInfo.weightsSource !== "cache") {
     fail(`새로고침 뒤 기동이 캐시를 쓰지 않았습니다: ${engineInfo.weightsSource}`);

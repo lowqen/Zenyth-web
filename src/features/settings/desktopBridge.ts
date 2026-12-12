@@ -53,6 +53,21 @@ const effectiveDark = (): boolean => {
   return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 };
 
+/**
+ * 개시 · 컴퓨터 색 — 보드의 [대국] 탭을 걷은 뒤(2026-12-12, 봇 대국으로 옮김) 웹에는 이 둘에 맞는 값이 없다.
+ * 가져온 파일의 값을 그대로 들고 있다가 돌려준다(웹이 모르는 다른 칸과 같다).
+ */
+function heldPlay(): Pick<WebSettings, "opening" | "computerSide"> {
+  const b = loadDesktopBase();
+  const black = Boolean(b.computerBlack);
+  const white = Boolean(b.computerWhite);
+  const rule = Number(b.rule);
+  return {
+    opening: rule === 3 ? "swapFirst" : rule === 4 ? "rif" : "none",
+    computerSide: black && white ? "both" : black ? "black" : white ? "white" : "none",
+  };
+}
+
 /** 웹의 지금 값. */
 export function readWeb(): WebSettings {
   const s = useSettingsStore.getState();
@@ -62,8 +77,7 @@ export function readWeb(): WebSettings {
   const d = useDbStore.getState().settings;
   return {
     rule: g.rule,
-    opening: g.opening,
-    computerSide: g.computerSide,
+    ...heldPlay(),
     maxDepth: s.maxDepth,
     maxNode: s.maxNode,
     style: s.style,
@@ -90,7 +104,7 @@ export function readWeb(): WebSettings {
       depthMax: p.depthMax,
     },
     db: { ...d },
-    // 대국 시계는 데스크톱 화면에만 있다 — 웹은 이 칸을 건드리지 않는다(`base` 가 지킨다).
+    // 대국 시계는 데스크톱의 봇 대국 화면에만 있다 — 웹은 이 칸을 건드리지 않는다(`base` 가 지킨다).
     ...(IS_DESKTOP ? { clock: { ...useClockStore.getState().settings } } : {}),
   };
 }
@@ -111,7 +125,6 @@ export async function applyWeb(w: WebSettings): Promise<string[]> {
   });
 
   const g = useGameStore.getState();
-  if (g.computerSide !== w.computerSide) g.setComputerSide(w.computerSide);
   if (g.showForbidden !== w.showForbidden) g.toggleForbidden();
   if (g.rule !== w.rule) {
     // 규칙도 개시처럼 새 대국이다 — 빈 판에서만. 고를 수 없으면(브라우저 엔진) 그 까닭을 메모로.
@@ -120,11 +133,6 @@ export async function applyWeb(w: WebSettings): Promise<string[]> {
       const why = useGameStore.getState().ruleNotice;
       if (useGameStore.getState().rule !== w.rule && why) notes.push(why);
     } else notes.push(t("판에 돌이 있어 규칙은 그대로 둡니다(새 판에서 바꾸세요)"));
-  }
-  if (useGameStore.getState().opening !== w.opening && useGameStore.getState().rule === "renju") {
-    // 개시를 바꾸면 새 대국이다 — 둔 판을 지우지 않게 빈 판에서만.
-    if (useBoardStore.getState().render.stones.length === 0) g.setOpening(w.opening);
-    else notes.push(t("판에 돌이 있어 개시는 그대로 둡니다(새 판에서 바꾸세요)"));
   }
   if (useBoardStore.getState().render.showNumbers !== w.showNumbers)
     useBoardStore.getState().toggleNumbers();

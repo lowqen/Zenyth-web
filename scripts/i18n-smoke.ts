@@ -29,11 +29,31 @@ const fail = (m: string) => {
 /** 훑을 화면 — 경로와, 들어가서 더 펼칠 것(고급 사용자 모드 · 정석 편집기). */
 const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] = [
   { path: "/board" },
+  // 봇과 대국(B3) — 고르기 패널, 타라구치-10 고르기, 그리고 시작한 판(대국 패널). 문구가 아니라
+  // data-k · 순서로 집는다(언어와 무관하게). 엔진 없이도 판은 열린다 — 봇 차례가 아니도록 기본(내가 흑)으로.
+  { path: "/play" },
   {
-    path: "/board",
-    // 대국 탭 — 문구가 아니라 data-mode 로 집는다(언어와 무관하게). 기본 탭은 분석이다.
+    path: "/play",
     prepare: async (p) => {
-      await p.locator('[role="tablist"] [role="tab"][data-mode="game"]').click();
+      await p
+        .locator('[data-k="play-options"] [role="radiogroup"]')
+        .first()
+        .locator('[role="radio"]')
+        .nth(1)
+        .click();
+      // 타라구치-10 이면 «내 색 · 개시» 대신 «처음 흑» 한 줄 — 규칙 · 처음 흑 · 모드 셋이 된다.
+      await p.waitForFunction(
+        () => document.querySelectorAll('[data-k="play-options"] [role="radiogroup"]').length === 3,
+        undefined,
+        { timeout: 5000 },
+      );
+    },
+  },
+  {
+    path: "/play",
+    prepare: async (p) => {
+      await p.locator('[data-k="play-start"]').click();
+      await p.locator('[data-k="play-game"]').waitFor({ timeout: 5000 });
     },
   },
   { path: "/research/review" },

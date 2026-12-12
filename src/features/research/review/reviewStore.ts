@@ -177,7 +177,6 @@ export const useReviewStore = create<ReviewState>((set, get) => {
   /** 리뷰를 시작할 수 없는 까닭(main.c:7189 · 7195 · 7440 의 거절). */
   const refusal = (): string | null => {
     if (get().running) return t("이미 리뷰가 진행 중입니다");
-    if (useGameStore.getState().thinking) return t("엔진이 대국 수를 계산 중입니다. 먼저 멈추세요");
     return null;
   };
 

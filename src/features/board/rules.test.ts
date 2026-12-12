@@ -7,8 +7,8 @@ import { researchBlockedBy } from "../../core/model/rules";
 import type { EngineCommand } from "../../engine/engine-types";
 
 /**
- * 규칙(데스크톱 Z4) — 프리스타일 · 스탠다드는 네이티브 · 원격 엔진에서만, 대국 · 분석만. 엔진 없이 돈다:
- * 엔진 스토어의 `send` 를 기록기로 갈아 끼우고 판정 · 금수 · 개시 · 엔진 규칙 번호만 본다.
+ * 규칙(데스크톱 Z4) — 프리스타일 · 스탠다드는 네이티브 · 원격 엔진에서만, 보드 분석만. 엔진 없이 돈다:
+ * 엔진 스토어의 `send` 를 기록기로 갈아 끼우고 판정 · 금수 · 엔진 규칙 번호만 본다.
  */
 
 const sent: EngineCommand[] = [];
@@ -22,13 +22,7 @@ function fresh(pref: "auto" | "native" | "remote") {
     ruleId: 4,
     send: (...cmds: EngineCommand[]) => void sent.push(...cmds),
   });
-  useGameStore.setState({
-    mode: "game",
-    rule: "renju",
-    ruleNotice: null,
-    opening: "none",
-    computerSide: "none",
-  });
+  useGameStore.setState({ rule: "renju", ruleNotice: null });
   g().newGame();
 }
 
@@ -50,18 +44,12 @@ describe("규칙 바꾸기", () => {
     expect(useEngineStore.getState().ruleId).toBe(4);
   });
 
-  it("네이티브 엔진이면 바뀌고, 개시는 「없음」, 엔진 규칙 번호도 따라간다", () => {
-    useGameStore.setState({ opening: "rif" });
+  it("네이티브 엔진이면 바뀌고, 엔진 규칙 번호도 따라간다", () => {
     g().setRule("standard");
-    expect(g()).toMatchObject({ rule: "standard", opening: "none", ruleNotice: null });
+    expect(g()).toMatchObject({ rule: "standard", ruleNotice: null });
     expect(useEngineStore.getState().ruleId).toBe(1);
-    // 렌주 개시는 고를 수 없다.
-    g().setOpening("rif");
-    expect(g().opening).toBe("none");
     g().setRule("renju");
     expect(useEngineStore.getState().ruleId).toBe(4);
-    g().setOpening("rif");
-    expect(g().opening).toBe("rif");
   });
 
   it("장목 — 스탠다드는 이기지 못하고, 프리스타일 · 렌주(백 장목 규칙과 같은 판정)는 이긴다", () => {

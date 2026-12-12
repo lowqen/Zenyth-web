@@ -3,7 +3,6 @@ import { useBoardStore } from "./boardStore";
 import { useGameStore } from "./gameStore";
 import { useEngineStore } from "../../engine/engine-state";
 import { useStartAnalysis, useStopAnalysis } from "./analysisActions";
-import { COMPUTER_SIDE_LABEL, swappedSide } from "../../core/model/game";
 import { Icon } from "../../components/icons";
 import { ICON } from "../../components/icon-paths";
 import { t } from "../../i18n/i18n";
@@ -20,14 +19,14 @@ type Tone = "strong" | "accent" | "bare";
  *
  * Mornye 플레이어의 버튼 묶음처럼 알약 배경 없이 크기가 다른 키를 늘어놓는다: 가운데 단 하나의 주 행동
  * ▶(84 × 56, 강한 강조 — 보드 화면에서는 돌의 색), 양옆 ‹ ›(56 × 56, 연한 강조), 바깥쪽 끝에 면 없는
- * 아이콘(44) — 새 판 · `|<` · `>|` · 진영 전환(대국 탭). 중요도는 크기와 색이 말한다. 대국 탭에는 ▶ 가 없다
- * (엔진은 제 차례에만 둔다). 분석 탭에서는 진영 전환 자리를 비워 두어 ▶ 가 정확히 가운데에 온다.
+ * 아이콘(44) — 새 판 · `|<` · `>|`. 중요도는 크기와 색이 말한다. 오른쪽 끝은 비워 두어(예전 [대국] 탭의 진영
+ * 전환 자리) ▶ 가 정확히 가운데에 온다.
  *
  * 키는 누르면 모서리가 조금 각지고 스프링처럼 돌아온다. ▶ 는 엔진이 읽는 동안 둥글다 — 상태가 아이콘과
  * 모양 둘로 말한다.
  *
  * **훑기(scrub).** 툴바를 따라 가로로 끌면 28px 마다 한 수씩 넘어간다 — 40수에서 12수로 빨리 가는 길.
- * 버튼과 같은 무르기 · 되돌리기를 타고, 같은 자리에서 멈춘다(처음 · 끝 · 엔진이 제 수를 생각하는 중).
+ * 버튼과 같은 무르기 · 되돌리기를 타고, 같은 자리에서 멈춘다(처음 · 끝 · 물음이 떠 있을 때).
  * 문턱(8px)을 넘기 전에는 누름이고, 끌기가 끝난 직후의 클릭은 버리지 않으면 손을 뗀 키가 눌린다.
  *
  * 이름(aria-label)은 예전 이동 바 · 퀵 바의 것 그대로 — 스모크가 이름으로 집는다.
@@ -37,17 +36,12 @@ export function MoveToolbar({ navRef }: { navRef?: RefObject<HTMLElement | null>
   const stones = useBoardStore((s) => s.render.stones.length);
   const ahead = useBoardStore((s) => s.future.length);
 
-  const thinking = useGameStore((s) => s.thinking);
-  const blocked = useGameStore((s) => s.thinking || s.prompt !== null);
-  const prompt = useGameStore((s) => s.prompt);
-  const side = useGameStore((s) => s.computerSide);
-  const analysisTab = useGameStore((s) => s.mode === "analysis");
+  const blocked = useGameStore((s) => s.prompt !== null);
   const undoMove = useGameStore((s) => s.undoMove);
   const undoAll = useGameStore((s) => s.undoAll);
   const redoMove = useGameStore((s) => s.redoMove);
   const redoAll = useGameStore((s) => s.redoAll);
   const newGame = useGameStore((s) => s.newGame);
-  const swapSides = useGameStore((s) => s.swapSides);
 
   const status = useEngineStore((s) => s.status);
   const available = useEngineStore((s) => Boolean(s.capabilities.variant));
@@ -56,11 +50,10 @@ export function MoveToolbar({ navRef }: { navRef?: RefObject<HTMLElement | null>
   const stopAnalysis = useStopAnalysis();
 
   // 리뷰의 탐색은 분석이 아니다 — ⏸ 로 보이면 누른 사람이 리뷰를 끊는다.
-  const analyzing = status === "searching" && !thinking && !owner;
-  const playDisabled = !available || thinking || status === "starting";
+  const analyzing = status === "searching" && !owner;
+  const playDisabled = !available || status === "starting";
   const canBack = stones > 0;
   const canForward = ahead > 0 && !blocked;
-  const canSwap = (side === "white" || side === "black") && !thinking && prompt === null;
 
   // 데스크톱에서는 화살표로도 기보를 넘긴다. 입력칸에 있을 때와 조합키가 눌렸을 때는 비켜선다.
   useEffect(() => {
@@ -98,8 +91,7 @@ export function MoveToolbar({ navRef }: { navRef?: RefObject<HTMLElement | null>
     // 지금 상태를 그때그때 읽는다 — 한 번 끌기 안에서 여러 수를 넘기므로 렌더 때의 값은 낡는다.
     while (d.travel >= SCRUB_STEP) {
       d.travel -= SCRUB_STEP;
-      const g = useGameStore.getState();
-      if (useBoardStore.getState().future.length > 0 && !g.thinking && g.prompt === null)
+      if (useBoardStore.getState().future.length > 0 && useGameStore.getState().prompt === null)
         redoMove();
     }
     while (d.travel <= -SCRUB_STEP) {
@@ -111,13 +103,6 @@ export function MoveToolbar({ navRef }: { navRef?: RefObject<HTMLElement | null>
     if (drag.current?.on) swallowClick.current = true;
     drag.current = null;
   };
-
-  const swapTitle = canSwap
-    ? t("진영 전환: {from} → {to}", {
-        from: COMPUTER_SIDE_LABEL[side],
-        to: COMPUTER_SIDE_LABEL[swappedSide(side)],
-      })
-    : t("진영 전환은 컴퓨터가 한쪽을 맡은 대국에서만 됩니다(대국 탭 ▸ 흑 / 백)");
 
   return (
     <nav
@@ -139,7 +124,7 @@ export function MoveToolbar({ navRef }: { navRef?: RefObject<HTMLElement | null>
         tone="bare"
         icon={ICON.restart}
         label={t("새 판")}
-        title={t("새 판: 판과 물음을 비우고 새로 시작합니다(개시와 컴퓨터 색은 그대로)")}
+        title={t("새 판: 판과 물음을 비우고 새로 시작합니다")}
         onClick={newGame}
       />
       <Key
@@ -158,17 +143,15 @@ export function MoveToolbar({ navRef }: { navRef?: RefObject<HTMLElement | null>
         onClick={undoMove}
         disabled={!canBack}
       />
-      {analysisTab && (
-        <Key
-          tone="strong"
-          icon={analyzing ? ICON.pause : ICON.play}
-          label={analyzing ? t("엔진 멈춤") : t("엔진 분석")}
-          onClick={analyzing ? stopAnalysis : startAnalysis}
-          disabled={!analyzing && playDisabled}
-          pressed={analyzing}
-          round={analyzing}
-        />
-      )}
+      <Key
+        tone="strong"
+        icon={analyzing ? ICON.pause : ICON.play}
+        label={analyzing ? t("엔진 멈춤") : t("엔진 분석")}
+        onClick={analyzing ? stopAnalysis : startAnalysis}
+        disabled={!analyzing && playDisabled}
+        pressed={analyzing}
+        round={analyzing}
+      />
       <Key
         tone="accent"
         icon={ICON.next}
@@ -185,19 +168,8 @@ export function MoveToolbar({ navRef }: { navRef?: RefObject<HTMLElement | null>
         onClick={redoAll}
         disabled={!canForward}
       />
-      {analysisTab ? (
-        // 진영 전환의 자리는 남긴다 — 탭을 바꿔도 묶음이 옆으로 밀리지 않고 ▶ 가 가운데다.
-        <span className="toolbar__gap" aria-hidden="true" />
-      ) : (
-        <Key
-          tone="bare"
-          icon={ICON.swap}
-          label={t("진영 전환")}
-          title={swapTitle}
-          onClick={swapSides}
-          disabled={!canSwap}
-        />
-      )}
+      {/* 오른쪽 끝 자리는 비워 둔다 — 묶음이 대칭이라 ▶ 가 가운데다. */}
+      <span className="toolbar__gap" aria-hidden="true" />
     </nav>
   );
 }

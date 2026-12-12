@@ -117,24 +117,6 @@ const BASE: readonly AppCommand[] = [
     keys: "End",
     run: () => game().redoAll(),
   },
-  {
-    id: "board.mode-game",
-    title: msg("대국 탭으로"),
-    group: G.board,
-    run: async () => {
-      await toBoard();
-      game().setMode("game");
-    },
-  },
-  {
-    id: "board.mode-analysis",
-    title: msg("분석 탭으로"),
-    group: G.board,
-    run: async () => {
-      await toBoard();
-      game().setMode("analysis");
-    },
-  },
 
   { id: "analysis.start", title: msg("분석 시작"), group: G.analysis, run: startAnalysis },
   { id: "analysis.stop", title: msg("분석 정지"), group: G.analysis, run: stopAnalysis },
@@ -145,9 +127,6 @@ const BASE: readonly AppCommand[] = [
     run: () => (engine().analyzing ? stopAnalysis() : startAnalysis()),
   },
 
-  { id: "game.move-now", title: msg("지금 두기"), group: G.game, run: () => game().moveNow() },
-  { id: "game.resign", title: msg("기권"), group: G.game, run: () => game().resign() },
-  { id: "game.draw", title: msg("무승부 제안"), group: G.game, run: () => game().offerDraw() },
   {
     id: "game.clock",
     title: msg("대국 시계 켜기/끄기"),

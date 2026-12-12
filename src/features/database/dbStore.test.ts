@@ -22,7 +22,6 @@ vi.mock("../../engine/engine-state", async (orig) => ({
 
 const { setDbPortForTest, useDbStore } = await import("./dbStore");
 const { useEngineStore } = await import("../../engine/engine-state");
-const { useGameStore } = await import("../board/gameStore");
 
 const CSV = new TextEncoder().encode("index,key,label,value,depth,bound,text\n");
 
@@ -94,7 +93,6 @@ describe("CSV 내보내기", () => {
 describe("저장", () => {
   afterEach(() => {
     useEngineStore.setState({ analyzing: false, owner: null });
-    useGameStore.setState({ thinking: false });
     useDbStore.setState({ status: "off", busy: false });
   });
 

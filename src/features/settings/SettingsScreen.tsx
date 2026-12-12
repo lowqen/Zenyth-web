@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ComponentType } from "react";
 import { Link, Navigate, NavLink, useNavigate, useParams } from "react-router-dom";
 import { useDesktopSplit } from "../../app/layout";
-import { useGameStore, type BoardMode } from "../board/gameStore";
+import { useGameStore } from "../board/gameStore";
 import { useBoardStore } from "../board/boardStore";
 import { useThemeStore, type ThemeMode } from "../../app/theme";
 import { PageTitle } from "../../app/PageTitle";
@@ -123,21 +123,16 @@ function AdminToolsControl() {
   return <Switch label={t("관리자 도구")} on={on} onChange={set} />;
 }
 
-/** 대국·분석 설정이 옮겨 간 자리로 — 누르면 그 탭을 연 보드로 간다. */
+/** 분석 · 대국 설정이 옮겨 간 자리로 — 분석은 보드에, 대국은 봇 대국 화면에 있다. */
 function BoardTabsControl() {
   const navigate = useNavigate();
-  const setMode = useGameStore((s) => s.setMode);
-  const open = (m: BoardMode) => {
-    setMode(m);
-    navigate("/board");
-  };
   return (
     <div className="actions">
-      <button type="button" className="btn" onClick={() => open("analysis")}>
-        {t("보드 › 분석 탭")}
+      <button type="button" className="btn" onClick={() => navigate("/board")}>
+        {t("보드 › 분석")}
       </button>
-      <button type="button" className="btn" onClick={() => open("game")}>
-        {t("보드 › 대국 탭")}
+      <button type="button" className="btn" onClick={() => navigate("/play")}>
+        {t("봇과 대국")}
       </button>
     </div>
   );
@@ -522,10 +517,10 @@ const ROWS: readonly RowSpec[] = [
     id: "boardTabs",
     page: "general",
     group: msg("보드"),
-    label: msg("대국 · 분석 설정"),
-    note: msg("컴퓨터 색 · 착수 시간 · 레벨 · 개시 · 분석 시간 · 후보 수"),
+    label: msg("분석 · 대국 설정"),
+    note: msg("규칙 · 분석 시간 · 후보 수는 보드에, 봇 단계 · 개시 · 모드는 봇과 대국에 있어요"),
     keywords:
-      "컴퓨터 흑 백 사람 진영 착수 시간 레벨 level timeout_turn 룰셋 규칙 렌주 개시 오프닝 RIF 교환 swap 분석 시간 후보 nbest pv 멀티 PV 정지 최선수",
+      "컴퓨터 봇 흑 백 사람 진영 레벨 level 단계 룰셋 규칙 렌주 개시 오프닝 RIF 타라구치 교환 swap 분석 시간 후보 nbest pv 멀티 PV 정지 최선수",
     wide: true,
     Control: BoardTabsControl,
   },

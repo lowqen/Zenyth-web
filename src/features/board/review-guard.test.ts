@@ -1,23 +1,21 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { REVIEW_BUSY, useGameStore } from "./gameStore";
+import { BOT_BUSY, REVIEW_BUSY, busyText, useGameStore } from "./gameStore";
 import { useBoardStore } from "./boardStore";
 import { useEngineStore } from "../../engine/engine-state";
 import type { EngineCommand } from "../../engine/engine-types";
 import { move } from "../../core/model/move";
 
 /**
- * 리뷰가 엔진을 쥐고 있을 때(`owner`) 보드가 엔진을 건드리지 않는가 — 분석 정지가 리뷰의
- * 탐색을 끊거나, 대국의 엔진 착수가 리뷰의 국면 사이에 끼면 리뷰가 엉뚱한 값을 적는다.
+ * 리뷰 · 증명 · 봇 대국이 엔진을 쥐고 있을 때(`owner`) 보드가 엔진을 건드리지 않는가 — 분석 정지가 그 탐색을
+ * 끊으면 리뷰가 엉뚱한 값을 적고 봇이 덜 읽은 수를 둔다.
  */
 
 const sent: EngineCommand[] = [];
 let stops = 0;
-let plays = 0;
 
 beforeEach(() => {
   sent.length = 0;
   stops = 0;
-  plays = 0;
   useEngineStore.setState({
     owner: "review",
     status: "searching",
@@ -28,24 +26,13 @@ beforeEach(() => {
     stop: () => {
       stops++;
     },
-    play: async () => {
-      plays++;
-    },
   });
   useBoardStore.getState().clear();
-  useGameStore.setState({
-    mode: "game",
-    computerSide: "white",
-    opening: "none",
-    thinking: false,
-    result: null,
-    prompt: null,
-  });
+  useGameStore.setState({ result: null, prompt: null });
 });
 
-describe("리뷰 중의 보드", () => {
+describe("다른 작업이 엔진을 쥔 동안의 보드", () => {
   it("분석 정지는 리뷰의 탐색을 멈추지 않고 까닭을 돌려준다", () => {
-    useGameStore.setState({ mode: "analysis" });
     expect(useGameStore.getState().stopAnalysis({ playBest: true })).toEqual({
       kind: "rejected",
       reason: REVIEW_BUSY,
@@ -53,18 +40,17 @@ describe("리뷰 중의 보드", () => {
     expect(stops).toBe(0);
   });
 
-  it("대국의 엔진 차례는 걸지 않고 기다리라고 알린다", () => {
-    const r = useGameStore.getState().tap(move(7, 7));
-    expect(r.kind).toBe("placed");
-    expect(plays).toBe(0);
-    expect(useGameStore.getState().thinking).toBe(false);
-    expect(useGameStore.getState().prompt).toEqual({ kind: "info", text: REVIEW_BUSY });
+  it("봇 대국이 쥐고 있으면 그렇게 말한다", () => {
+    useEngineStore.setState({ owner: "bot" });
+    expect(busyText()).toBe(BOT_BUSY);
+    expect(useGameStore.getState().stopAnalysis({ playBest: false })).toEqual({
+      kind: "rejected",
+      reason: BOT_BUSY,
+    });
   });
 
-  it("자물쇠가 풀리면 평소대로 엔진이 둔다", () => {
-    useEngineStore.setState({ owner: null, status: "ready" });
-    useGameStore.getState().tap(move(7, 7));
-    expect(plays).toBe(1);
-    expect(useGameStore.getState().thinking).toBe(true);
+  it("판에 두는 것은 엔진 없이도 된다 — 엔진에 아무것도 보내지 않는다", () => {
+    expect(useGameStore.getState().tap(move(7, 7)).kind).toBe("placed");
+    expect(sent.filter((c) => c.kind === "yxshowforbid")).toHaveLength(0);
   });
 });

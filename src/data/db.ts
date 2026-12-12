@@ -114,7 +114,39 @@ export interface PackRow {
   savedAt: number;
 }
 
+/**
+ * 봇 대국 한 판의 원자료(docs/봇-대국-설계.md §7.2) — 결과 숫자가 아니라 다시 계산할 수 있는 재료다. «내 렌주 레이팅
+ * 추정»(B5)이 이것으로 처음부터 다시 계산하므로 봇을 다시 재거나 척도가 바뀌어도 판을 둘 때의 숫자에 묶이지 않는다.
+ * 이 브라우저 밖으로 나가지 않는다.
+ */
+export interface BotGameRow {
+  id?: number;
+  /** 끝난 때(ms). */
+  date: number;
+  botId: string;
+  botVersion: number;
+  /** 고른 봇(자유 렌주 색 보정으로 실제 둔 봇과 다를 수 있다). */
+  chosenBotId: string;
+  /** 봇 레이팅을 잰 엔진의 해시. */
+  engineSha: string;
+  rule: "renju" | "taraguchi10";
+  opening: "none" | "rif" | "swapFirst" | null;
+  /** 끝났을 때 내 색. */
+  humanColor: "black" | "white";
+  /** 내 점수: 1 · 0.5 · 0. */
+  score: number;
+  end: "five" | "boardFull" | "resigned" | "noMove";
+  mode: "challenge" | "friendly" | "custom";
+  hints: number;
+  undos: number;
+  /** 교환이 있었던 수 번호(타라구치 · 첫 수 이후 교환). */
+  swaps: number[];
+  /** 수순 — moveKey. */
+  moves: number[];
+}
+
 export class RapfiDb extends Dexie {
+  botGames!: EntityTable<BotGameRow, "id">;
   games!: EntityTable<GameRecord, "id">;
   reviews!: EntityTable<ReviewRow, "id">;
   queue!: EntityTable<ReviewJob, "id">;
@@ -154,6 +186,10 @@ export class RapfiDb extends Dexie {
         libraryMeta: "&id, source",
       })
       .upgrade(migrateToV6);
+    // 봇 대국 기록(B3, 쓰는 곳은 B5 의 내 렌주 레이팅 추정).
+    this.version(7).stores({
+      botGames: "++id, date, botId",
+    });
   }
 }
 

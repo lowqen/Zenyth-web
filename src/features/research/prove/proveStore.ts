@@ -97,7 +97,6 @@ export const useProveStore = create<ProveStoreState>((set, get) => {
       const blocked = researchBlockedBy(useGameStore.getState().rule);
       if (blocked) return blocked;
       if (get().running) return t("이미 증명이 진행 중입니다");
-      if (useGameStore.getState().thinking) return t("증명: 진행 중인 계산을 먼저 중지하세요");
       const { stones, size } = useBoardStore.getState().render;
       const why = proveRefusal(stones, size);
       if (why) return why;

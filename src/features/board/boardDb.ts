@@ -4,7 +4,6 @@ import { positionValue, type DbPositionValue, type DbSnapshot } from "../../core
 import { useEngineStore } from "../../engine/engine-state";
 import { useDbStore } from "../database/dbStore";
 import { useBoardStore } from "./boardStore";
-import { useGameStore } from "./gameStore";
 
 /**
  * 보드 화면의 DB(W8) — DB 화면에 가지 않아도 지금 국면의 기록이 판 · 평가 바 · 국면 카드에 온다
@@ -24,18 +23,17 @@ const REFRESH_DELAY_MS = 150;
 export function useBoardDbSync(): void {
   const on = useDbStore((s) => s.status === "on");
   const stones = useBoardStore((s) => s.render.stones);
-  const thinking = useGameStore((s) => s.thinking);
   const owned = useEngineStore((s) => s.owner !== null);
   const idle = useEngineStore((s) => s.status === "ready");
   useEffect(() => {
-    if (!on || thinking || owned) return;
+    if (!on || owned) return;
     const t = setTimeout(() => {
-      // 기다리는 사이에 엔진이 대국의 수를 받았을 수 있다(양쪽 컴퓨터) — 그때는 건너뛴다.
-      if (useGameStore.getState().thinking || useEngineStore.getState().owner) return;
+      // 기다리는 사이에 리뷰 · 증명 · 봇 대국이 엔진을 쥐었을 수 있다 — 그때는 건너뛴다.
+      if (useEngineStore.getState().owner) return;
       void useDbStore.getState().refresh(useBoardStore.getState().render.stones);
     }, REFRESH_DELAY_MS);
     return () => clearTimeout(t);
-  }, [on, stones, thinking, owned, idle]);
+  }, [on, stones, owned, idle]);
 }
 
 export interface BoardDb {

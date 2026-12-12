@@ -2,7 +2,6 @@ import { useEngineStore } from "../../engine/engine-state";
 import type { EvalView } from "../../engine/eval-view";
 import { useCurrentEval } from "./currentAnalysis";
 import { useBoardDb } from "./boardDb";
-import { useGameStore } from "./gameStore";
 import { dbEvalView } from "../database/dbTags";
 import { t } from "../../i18n/i18n";
 
@@ -28,11 +27,10 @@ export function EvalBar({ empty }: { empty: boolean }) {
   const analyzing = useEngineStore((s) => s.analyzing);
   const status = useEngineStore((s) => s.status);
   const db = useBoardDb();
-  const analysisTab = useGameStore((s) => s.mode === "analysis");
   const live = analyzing || status === "searching";
   // 빈 판에서 아무것도 읽지 않고 있으면 앞 대국의 값이 남아 있을 이유가 없다.
   const engineView = empty && !live ? null : view;
-  const dbView = analysisTab && db?.value ? dbEvalView(db.value) : null;
+  const dbView = db?.value ? dbEvalView(db.value) : null;
   const fromDb = dbView !== null && !(live && engineView);
   const v = fromDb ? dbView : engineView;
 

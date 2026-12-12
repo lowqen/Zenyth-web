@@ -59,6 +59,7 @@ export const NodeCapScreen = lazy(async () => ({
 export const BotCheckScreen = lazy(async () => ({
   default: (await import("../features/engine/BotCheckScreen")).BotCheckScreen,
 }));
+export const PlayScreen = lazyScreen(() => import("../features/play/PlayScreen"), "PlayScreen");
 export const SettingsScreen = lazyScreen(
   () => import("../features/settings/SettingsScreen"),
   "SettingsScreen",

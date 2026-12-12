@@ -21,10 +21,9 @@ import {
   matchesPrefix,
   qualityName,
 } from "../../core/review/move-quality";
-import { OpeningProgress } from "./OpeningPanel";
 import { label } from "../../core/model/move";
 import { RULE_LABEL } from "../../core/model/rules";
-import { OPENING_LABEL, describeResult } from "../../core/model/game";
+import { describeResult } from "../../core/model/game";
 import { dbValueText } from "../database/dbTags";
 import { langOf, t } from "../../i18n/i18n";
 
@@ -69,8 +68,7 @@ function usePosition() {
 }
 
 /**
- * 국면 카드 — 두 탭이 함께 쓴다. 대국을 끝내는 두 버튼(기권 · 무승부)과 개시 진행은
- * **대국 탭에만** 있다 — 분석 탭에서 판을 늘어놓다가 기권이 눌리면 안 된다.
+ * 국면 카드. 대국을 끝내는 두 버튼(기권 · 무승부)과 개시 진행은 [대국] 탭과 함께 봇 대국으로 옮겼다(2026-12-12).
  *
  * **자리.** 넓은 화면에서는 옆 칸 **맨 위**다 — 주형 이름 · 수 · 평가 · 링크는 판을 보며 늘 읽는
  * 값인데, 예전에는 대국/엔진 카드 · 형세 그래프 밑에 있어 스크롤해야 보였다. 좁은 화면(휴대폰
@@ -78,26 +76,22 @@ function usePosition() {
  * 대국/엔진 카드 뒤로 물러서고(`order`, base.css) 대신 `PositionStrip` 한 줄이 옆 칸 맨 위 —
  * 휴대폰 세로에서는 판 바로 밑 — 에 붙는다.
  *
- * 기보 열기 · 저장은 두 탭 모두의 카드 머리 «기보» 메뉴에 있다(판은 함께 쓴다). 열기는 보드에 파일을 끌어다
+ * 기보 열기 · 저장은 카드 머리 «기보» 메뉴에 있다. 열기는 보드에 파일을 끌어다
  * 놓아도 된다(`BoardScreen`). 저장은 지금 판까지 — 무른 수는 넣지 않는다(데스크톱과 같다).
  * 「링크 복사」는 지금 판을 `?p=…` 주소로 — 받은 사람이 열면 그 국면이 뜬다.
  *
- * DB(W8)가 붙어 있으면 이 국면의 주석을, 분석 탭에서는 DB 의 국면 값도 보인다(`useBoardDb`).
+ * DB(W8)가 붙어 있으면 이 국면의 주석과 DB 의 국면 값이 보인다(`useBoardDb`).
  *
  * 스모크가 `dd[data-k=turn]`·`dd[data-k=last]` 를 이름으로 집는다(순서가 아니라). 요약 줄은
  * 같은 값을 `data-k` 없이 그린다 — 이름이 겹치면 이름으로 찾는 시험이 둘을 함께 집는다.
  */
-export function PositionCard({ game }: { game: boolean }) {
+export function PositionCard() {
   const p = usePosition();
-  const opening = useGameStore((s) => s.opening);
   const rule = useGameStore((s) => s.rule);
-  const resign = useGameStore((s) => s.resign);
-  const offerDraw = useGameStore((s) => s.offerDraw);
   const gameName = useGameStore((s) => s.gameName);
   const showNotice = useBoardNotice((s) => s.show);
   const db = useBoardDb();
   const fileInput = useRef<HTMLInputElement>(null);
-  const playing = !p.result && p.count > 0;
 
   return (
     <section className="panel panel--position" aria-labelledby="position-card-title">
@@ -106,7 +100,7 @@ export function PositionCard({ game }: { game: boolean }) {
           {t("국면")}
         </h2>
         <span className="poscard__rule" data-k="ruleset">
-          {RULE_LABEL[rule]} · {OPENING_LABEL[opening]}
+          {RULE_LABEL[rule]}
         </span>
       </div>
       {p.result && (
@@ -169,7 +163,7 @@ export function PositionCard({ game }: { game: boolean }) {
             </>
           )}
           {/* DB 값은 분석 탭에만 — 대국 중의 훈수가 되지 않게(판 위 DB 칩과 같은 규칙). */}
-          {db && !game && (
+          {db && (
             <>
               <dt>DB</dt>
               <dd
@@ -285,19 +279,6 @@ export function PositionCard({ game }: { game: boolean }) {
           if (file) void openGameFile(file).then((r) => showNotice(r.text));
         }}
       />
-      {game && (
-        <>
-          <OpeningProgress />
-          <div className="panel__actions">
-            <button type="button" onClick={resign} disabled={!playing}>
-              {t("기권")}
-            </button>
-            <button type="button" onClick={offerDraw} disabled={!playing}>
-              {t("무승부")}
-            </button>
-          </div>
-        </>
-      )}
     </section>
   );
 }
@@ -307,7 +288,7 @@ export function PositionCard({ game }: { game: boolean }) {
  * 남는다) 휴대폰 세로에서는 판과 이동 바 바로 밑이 된다. 차례 · 수 · 마지막 수 · 주형 이름 ·
  * 유불리 · 결과를 넣고, 넘치면 주형 이름이 말줄임으로 줄어든다.
  */
-export function PositionStrip({ game }: { game: boolean }) {
+export function PositionStrip() {
   const p = usePosition();
   const db = useBoardDb();
   return (
@@ -335,7 +316,7 @@ export function PositionStrip({ game }: { game: boolean }) {
           <span className="qtag__sym">{QUALITY_INFO[p.badge].symbol}</span>
         </span>
       )}
-      {db?.value && !game && (
+      {db?.value && (
         <span className="possum__item tnum" title={t("데이터베이스의 국면 값(둘 차례)")}>
           DB {dbValueText(db.value)}
         </span>

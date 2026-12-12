@@ -63,7 +63,7 @@ async function until<T>(
 /**
  * 「엔진 시작」을 **찾고 누르기를 페이지 안에서 한 번에.** 이 버튼은 엔진이 꺼져 있을 때만 있고
  * 자동 기동이 시작되는 순간 사라진다 — `count()` 와 `click()` 을 Playwright 왕복 둘로 나누면 그
- * 틈에 사라져 `click()` 이 없는 버튼을 30초 기다린다(대국 스모크의 「지금 두기」와 같은 꼴).
+ * 틈에 사라져 `click()` 이 없는 버튼을 30초 기다린다(예전 대국 스모크의 「지금 두기」와 같은 꼴).
  */
 const PRESS_START = `(() => {
   const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "엔진 시작");
@@ -235,13 +235,11 @@ try {
   if (size <= 0) fail(".db 가 비었다");
   else ok(`.db ${size} 바이트`);
 
-  // 보드 화면(/board)에서도 DB 의 기록이 보여야 한다 — 국면 카드의 주석, 분석 탭 판의 칸 글자,
+  // 보드 화면(/board)에서도 DB 의 기록이 보여야 한다 — 국면 카드의 주석, 판의 칸 글자,
   // 그리고 자식 값으로 읽은 국면 값이 평가 바에(엔진이 이 국면을 읽고 있지 않을 때).
   console.log("5. 보드 화면 — 주석 · 칸 글자 · 평가 바");
   await page.locator(".rail__link", { hasText: "보드" }).click();
   await page.locator(".boardscreen").waitFor({ timeout: 15_000 });
-  const analysisTab = page.getByRole("tab", { name: "분석", exact: true });
-  if ((await analysisTab.getAttribute("aria-selected")) !== "true") await analysisTab.click();
   await until(
     page,
     "보드 국면 카드의 DB 주석",
@@ -261,7 +259,7 @@ try {
     (b) => b.tags.some((t) => t.label === "AB"),
     20_000,
   );
-  ok(`분석 탭 판에 DB 칩 ${boardTags.tags.length}개(칸 글자 AB 포함)`);
+  ok(`보드 판에 DB 칩 ${boardTags.tags.length}개(칸 글자 AB 포함)`);
   // h8 i9 로 무르면 j10 이 자식이 되고, 거기 적은 W 기록이 이 국면의 값이 된다.
   await page.getByRole("button", { name: "한 수 뒤로" }).click();
   const meterText = await until(

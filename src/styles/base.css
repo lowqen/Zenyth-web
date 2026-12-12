@@ -2758,12 +2758,8 @@ a:focus-visible {
   }
 }
 
-/* ── 보드 탭 · 엔진 표시 · 형세 그래프 ────────────────────────────────
-   [분석] | [대국] 은 상단 바의 제목 자리에 선다(앱 P3 ③ — 고른 레일 항목이 이미 «보드»라 말한다). */
-.topbar[data-board] .topbar__text {
-  display: flex;
-  align-items: center;
-}
+/* ── 세그먼트 탭 · 엔진 표시 · 형세 그래프 ────────────────────────────────
+   .modetabs 는 예전 보드 [분석] | [대국] 탭의 모양이다. 지금은 인스펙터 [개요 | 로그] 같은 세그먼트가 쓴다. */
 .modetabs {
   display: inline-flex;
   flex: none;
@@ -9801,4 +9797,166 @@ button.libopenings__row:hover:not(:disabled) {
   .smoothfill[data-glide] {
     transition: none;
   }
+}
+
+/* ── 봇과 대국 (/play, docs/봇-대국-설계.md §7) ─────────────────────────────
+   왼쪽 판, 오른쪽 패널(카드 스크롤). 휴대폰 세로 · 좁은 화면에서는 판 아래로 쌓인다. 판 크기는 보드 화면과 같은
+   컨테이너 식(`.boardrow`)이다 — 평가 바가 없어 그 몫은 0. */
+.playscreen {
+  --evalbar-space: 0px;
+  --evalbar-gap: 0px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 380px);
+  grid-template-areas: "board side";
+  gap: var(--space-xl);
+  height: 100%;
+  min-height: 0;
+}
+.playscreen__board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  grid-area: board;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+.playscreen__board > .boardrow {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.playscreen__side {
+  display: flex;
+  flex-direction: column;
+  grid-area: side;
+  gap: var(--list-gap);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+@media (max-width: 1024px) and (orientation: portrait) {
+  .playscreen {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "board"
+      "side";
+    height: auto;
+  }
+  .playscreen__board {
+    height: min(100vw - 2 * var(--screen-padding), 70vh);
+  }
+  .playscreen__side {
+    overflow: visible;
+  }
+}
+.playeval {
+  position: relative;
+  flex: none;
+  height: 20px;
+  overflow: hidden;
+  background: var(--c-board-white-low);
+  border-radius: var(--radius-xl);
+}
+.playeval__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--c-board-black-low);
+  transition: width var(--motion-panel) ease-out;
+}
+.playeval__label {
+  position: relative;
+  display: block;
+  padding: 0 var(--space-m);
+  font: var(--type-label-small);
+  line-height: 20px;
+  color: var(--c-inverse-on-surface);
+  mix-blend-mode: difference;
+}
+.bothead {
+  display: flex;
+  gap: var(--space-l);
+  align-items: flex-start;
+  margin-bottom: var(--space-l);
+}
+.botface {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  font: var(--type-title-large);
+  border-radius: 50%;
+}
+.bothead__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.bothead__bubble {
+  align-self: flex-start;
+  padding: var(--space-s) var(--space-l);
+  font: var(--type-body-medium);
+  color: var(--c-on-surface);
+  background: var(--c-surface-container-high);
+  border-radius: var(--radius-m) var(--radius-m) var(--radius-m) 0;
+}
+.bothead__name {
+  font: var(--type-title-medium);
+  color: var(--c-on-surface);
+}
+.bothead__rating {
+  margin-left: var(--space-s);
+  color: var(--c-on-surface-variant);
+}
+.levelslider {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  margin-top: var(--space-l);
+}
+.levelslider__label {
+  font: var(--type-label-large);
+  color: var(--c-on-surface);
+}
+.levelslider input[type="range"] {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--c-primary);
+}
+.levelslider__ends {
+  display: flex;
+  justify-content: space-between;
+  font: var(--type-label-small);
+  color: var(--c-on-surface-variant);
+}
+.playcolors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-l);
+  align-items: center;
+  font: var(--type-label-large);
+  color: var(--c-on-surface);
+}
+.playcolors__side {
+  display: inline-flex;
+  gap: var(--space-s);
+  align-items: center;
+}
+.stonechip {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--c-outline-variant);
+}
+.stonechip[data-color="black"] {
+  background: var(--c-board-black-low);
+}
+.stonechip[data-color="white"] {
+  background: var(--c-board-white-high);
 }

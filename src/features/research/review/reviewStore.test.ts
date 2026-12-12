@@ -50,7 +50,7 @@ beforeEach(async () => {
       return answer(stones.length);
     },
   });
-  useGameStore.setState({ thinking: false, result: null, prompt: null, gameName: null });
+  useGameStore.setState({ result: null, prompt: null, gameName: null });
   board().clear();
   resetReviewStoreForTest(d);
   await s().init(d);
@@ -83,11 +83,8 @@ describe("지금 판 리뷰", () => {
     expect(s().running).toBe(false);
   });
 
-  it("빈 판이나 대국 엔진이 생각 중이면 거절한다", async () => {
+  it("빈 판이면 거절한다", async () => {
     expect(await s().reviewBoard()).toBe("리뷰할 수가 없습니다");
-    board().place(move(7, 7));
-    useGameStore.setState({ thinking: true });
-    expect(await s().reviewBoard()).toMatch(/대국 수를 계산 중/);
   });
 
   it("다른 작업이 엔진을 쥐고 있으면 거절한다", async () => {

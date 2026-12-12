@@ -12,12 +12,12 @@ import {
 } from "../../core/model/clock";
 
 /**
- * 대국 시계의 스토어(데스크톱 Z4) — 대국 스토어와 따로 둔다. 시계는 250ms 마다 바뀌는데, 대국 스토어를 구독하는
- * 쪽(자동 저장 · 설정 파일 맞추기 · 분석 따라가기)이 그때마다 깨면 안 된다. 시계를 움직이는 것(누구 차례인가 ·
- * 증분)은 대국 스토어가 이 스토어의 손잡이로 한다 — 이 스토어는 대국을 모른다.
+ * 대국 시계의 스토어(데스크톱 Z4) — 봇 대국 스토어(`features/play/playStore`)와 따로 둔다. 시계는 250ms 마다
+ * 바뀌는데, 대국 스토어를 구독하는 쪽(판 저장)이 그때마다 깨면 안 된다. 시계를 움직이는 것(누구 차례인가 · 증분)은
+ * 봇 대국이 이 스토어의 손잡이로 한다 — 이 스토어는 대국을 모른다. 2026-12-12 까지는 보드 [대국] 탭이 움직였다.
  *
- * 한도는 설정에서 온다: 대국 한도 · 수당 증분은 여기 설정, 차례 한도는 대국의 「엔진 착수 시간」(0 이면 대국
- * 한도). 데스크톱의 `timeout_turn` · `timeout_match` · `increment` 와 같은 뜻이다.
+ * 한도는 설정에서 온다: 대국 한도 · 수당 증분은 여기 설정, 차례 한도는 `moveTimeMs`(0 이면 대국 한도 — 봇 대국은
+ * 넣지 않는다). 데스크톱의 `timeout_turn` · `timeout_match` · `increment` 와 같은 뜻이다.
  */
 
 export interface ClockSettings {
@@ -86,7 +86,7 @@ export function limitsOf(s: ClockSettings, moveTimeMs: number): ClockLimits {
 interface ClockState {
   settings: ClockSettings;
   clock: GameClock;
-  /** 대국 탭에서 승부가 나지 않았다 — 이때만 흐른다(대국 스토어가 정한다). */
+  /** 봇 대국 화면에서 승부가 나지 않았다 — 이때만 흐른다(봇 대국 스토어가 정한다). */
   active: boolean;
   /** 엔진 착수 시간(ms) — 차례 한도가 된다. 대국 스토어가 넣는다. */
   moveTimeMs: number;

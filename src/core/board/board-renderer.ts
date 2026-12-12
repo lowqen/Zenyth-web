@@ -47,6 +47,8 @@ export interface BoardRender {
   marks: ReadonlyMap<number, BoardMark>;
   /** 값 없는 DB 기록(엔진이 지나며 남긴 길목) — 둘 차례 돌 색의 작은 속 빈 고리(L5-6 P3). */
   waypoints?: ReadonlySet<number>;
+  /** 둘 수 있는 가운데 정사각형의 반지름(타라구치 개시 영역, 봇과 대국). 없으면 그리지 않는다. 0 이면 천원 한 점. */
+  zone?: number | null;
   /** settings.txt 14행. */
   showNumbers: boolean;
   palette: TagPalette;
@@ -362,6 +364,24 @@ export function drawDynamic(
   for (const key of render.blocked) {
     const m = fromKey(key, render.size);
     cross(ctx, cx(m), cy(m), r * 0.85);
+  }
+
+  // 개시 영역: 가운데 정사각형을 칸 반 바깥으로 두른 옅은 띠.
+  if (typeof render.zone === "number") {
+    const c = render.size >> 1;
+    const lo = g.cx(c - render.zone) - g.step / 2;
+    const hi = g.cx(c + render.zone) + g.step / 2;
+    const top = g.cy(c - render.zone) - g.step / 2;
+    const bottom = g.cy(c + render.zone) + g.step / 2;
+    ctx.save();
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = skin.candidate;
+    ctx.fillRect(lo, top, hi - lo, bottom - top);
+    ctx.globalAlpha = 0.8;
+    ctx.strokeStyle = skin.candidate;
+    ctx.lineWidth = hair * 2;
+    ctx.strokeRect(lo, top, hi - lo, bottom - top);
+    ctx.restore();
   }
 
   ctx.strokeStyle = skin.forbid;

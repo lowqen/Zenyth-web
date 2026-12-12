@@ -28,7 +28,7 @@ const port = (answer: AnalysisSnapshot | null): ProvePort => ({
 beforeEach(() => {
   seenOwner = null;
   useEngineStore.setState({ owner: null, send: () => {}, stop: () => {} });
-  useGameStore.setState({ thinking: false, result: null, prompt: null });
+  useGameStore.setState({ result: null, prompt: null });
   const b = useBoardStore.getState();
   b.clear();
   for (const l of ["h8", "i9", "j10"]) b.place(m(l));
@@ -52,11 +52,8 @@ describe("증명 스토어", () => {
     expect(await st().start()).toMatch(/게임 리뷰가 진행 중/);
   });
 
-  it("대국 엔진이 생각 중이거나 승부가 난 판이면 거절", async () => {
+  it("승부가 난 판이면 거절", async () => {
     setProvePortForTest(port(mate));
-    useGameStore.setState({ thinking: true });
-    expect(await st().start()).toMatch(/진행 중인 계산/);
-    useGameStore.setState({ thinking: false });
     const b = useBoardStore.getState();
     b.clear();
     for (const x of [7, 8, 9, 10]) {

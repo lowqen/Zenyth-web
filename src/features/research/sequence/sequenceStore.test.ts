@@ -33,7 +33,7 @@ beforeEach(() => {
     notice: null,
   });
   useEngineStore.setState({ owner: null, send: () => {} });
-  useGameStore.setState({ gameName: null, result: null, prompt: null, thinking: false });
+  useGameStore.setState({ gameName: null, result: null, prompt: null });
 });
 
 describe("세우기", () => {

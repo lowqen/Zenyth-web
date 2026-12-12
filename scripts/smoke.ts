@@ -71,10 +71,12 @@ try {
   await page.waitForURL("**/board", { timeout: 5_000 }).catch(() => undefined);
   if (!page.url().endsWith("/board")) fail(`루트가 /board 로 가지 않았습니다: ${page.url()}`);
 
-  // 2. 레일 다섯 항목 — 보드 · 연구 · 정석 · 라이브러리 · 설정(라이브러리 계획 L2). 엔진 탭은 보드 «로그» 칸으로
-  // 옮겼고(U2) 그 자리를 라이브러리가 받았다. 고급 사용자 모드여도 같다(아래 9.).
+  // 2. 레일 여섯 항목 — 보드 · 대국 · 연구 · 정석 · 라이브러리 · 설정. 엔진 탭은 보드 «로그» 칸으로 옮겼고(U2)
+  // 그 자리를 라이브러리가 받았다. «대국»은 봇과 대국(B3, 보드 [대국] 탭의 자리). 고급 사용자 모드여도 같다(아래 9.).
   const rail = await page.locator(".rail__link").allInnerTexts();
-  if (rail.length !== 5) fail(`레일 항목이 5개가 아닙니다: ${rail.length} (${rail.join(", ")})`);
+  if (rail.length !== 6) fail(`레일 항목이 6개가 아닙니다: ${rail.length} (${rail.join(", ")})`);
+  if (rail[1]?.trim() !== "대국")
+    fail(`레일 둘째가 «대국»(봇과 대국)이 아닙니다: ${rail.join(", ")}`);
   if (!rail.some((r) => r.trim() === "라이브러리")) fail("레일에 라이브러리가 없습니다");
   if (rail.some((r) => r.trim() === "DB")) fail("레일에 옛 DB 탭이 남아 있습니다");
   // 고른 항목은 채운 아이콘 + 알약(앱 M6) — 활성 항목이 하나이고 aria-current 를 단다.
@@ -119,7 +121,7 @@ try {
   await page.setViewportSize({ width: 480, height: 800 });
   await page.waitForTimeout(100);
   const bottom = await page.locator(".tabs__link").count();
-  if (bottom !== 5) fail(`좁은 폭에서 하단 탭이 5개가 아닙니다: ${bottom}`);
+  if (bottom !== 6) fail(`좁은 폭에서 하단 탭이 6개(레일과 같은 항목)가 아닙니다: ${bottom}`);
   if ((await page.locator(".rail").count()) !== 0) fail("좁은 폭인데 레일이 남아 있습니다");
 
   // ── 8. 보드 (W2) ────────────────────────────────────────────────
@@ -207,10 +209,10 @@ try {
   const woodDark = await pixel();
   if (woodDark === woodLight) fail(`다크에서 나무 색이 그대로입니다: ${woodDark}`);
 
-  // 보드 옆 칸 — 기본(분석) 탭은 국면 · 엔진 · 형세 그래프 · 분석 설정 넷이다. 대국 설정은 대국 탭,
-  // 콘솔은 인스펙터의 «로그» 칸이고 대국 시계는 없앴다 — 옆 칸에 다시 쌓이기 시작하면 여기서 잡는다.
+  // 보드 옆 칸 — 국면 · 엔진 · 형세 그래프 · 분석 설정 넷이다. 대국 설정과 시계는 봇과 대국에,
+  // 콘솔은 인스펙터의 «로그» 칸이다 — 옆 칸에 다시 쌓이기 시작하면 여기서 잡는다.
   const sideCards = await page.locator(".boardscreen__side > .panel").count();
-  if (sideCards !== 4) fail(`분석 탭 옆 칸 카드가 넷이 아닙니다: ${sideCards}`);
+  if (sideCards !== 4) fail(`보드 옆 칸 카드가 넷이 아닙니다: ${sideCards}`);
   if ((await page.locator(".clock, .clocks").count()) !== 0) fail("보드에 시계가 남아 있습니다");
   // 평가 바 — 엔진 없이도 자리를 잡고 있어야 한다(값은 「—」, 50:50).
   const meter = page.getByRole("meter", { name: "평가 바" });
@@ -218,64 +220,30 @@ try {
   else if ((await meter.getAttribute("aria-valuenow")) !== "50") {
     fail(`엔진 없이 평가 바가 50 이 아닙니다: ${await meter.getAttribute("aria-valuenow")}`);
   }
-  // [분석] | [대국] 탭 — 분석이 먼저이고 기본이다. 대국 설정(흑/백 · 시간 · 레벨 · 개시)은 대국 탭
-  // 카드에 있다. 아래에서 대국 탭부터 보고(그 뒤 분석 탭 · 새로고침 기억) 대국 탭으로 끝낸다.
-  const modeTabs = page.getByRole("tablist", { name: "보드 모드" });
-  const tabNames = await modeTabs.getByRole("tab").allInnerTexts();
-  if (tabNames.join("|") !== "분석|대국")
-    fail(`보드 탭이 [분석] | [대국] 순서가 아닙니다: ${tabNames}`);
-  const analysisFirst = modeTabs.getByRole("tab", { name: "분석", exact: true });
-  if ((await analysisFirst.getAttribute("aria-selected")) !== "true")
-    fail("처음 연 보드의 기본 탭이 분석이 아닙니다");
-  const gameTab = modeTabs.getByRole("tab", { name: "대국", exact: true });
-  await gameTab.click();
-  await page.waitForTimeout(150);
-  const gameCards = await page.locator(".boardscreen__side > .panel").count();
-  if (gameCards !== 2) fail(`대국 탭 옆 칸 카드가 둘(국면 · 대국)이 아닙니다: ${gameCards}`);
-  for (const name of ["컴퓨터 백", "3초", "RIF 오프닝"]) {
-    const n = await page.getByRole("button", { name, exact: true }).count();
-    if (n !== 1) fail(`대국 탭에 「${name}」 이 하나가 아닙니다: ${n}개`);
+  // 보드는 분석 판 하나다 — 예전 [분석] | [대국] 탭은 [대국] 이 «봇과 대국»(/play)으로 가며 걷었다(B3).
+  if ((await page.getByRole("tablist", { name: "보드 모드" }).count()) !== 0)
+    fail("보드에 [분석] | [대국] 탭이 남아 있습니다 — 대국은 봇과 대국 화면입니다");
+  for (const name of ["컴퓨터 백", "기권", "무승부", "진영 전환", "지금 두기"]) {
+    if ((await page.getByRole("button", { name, exact: true }).count()) !== 0)
+      fail(`보드에 「${name}」 이 있습니다 — 엔진과 두는 대국은 봇과 대국으로 옮겼습니다`);
   }
-  if ((await page.getByRole("radiogroup", { name: "레벨" }).count()) !== 1)
-    fail("대국 탭에 레벨이 없습니다");
   if ((await page.getByRole("button", { name: "새 대국", exact: true }).count()) !== 0)
     fail("「새 대국」 이 보드에 있습니다 — 새 판은 툴바의 몫입니다");
-  if ((await page.getByRole("button", { name: "엔진 분석" }).count()) !== 0)
-    fail("대국 탭의 툴바에 분석 ▶ 가 있습니다 — 분석 탭의 것입니다");
-  // 수 이동 툴바(앱 M5) — 새 판 · 처음 · ‹ · › · 끝 · 진영 전환(대국 탭), 분석 탭에서는 진영 전환 대신 ▶.
-  // 옛 퀵 액션 바(판 위의 새 판 · 진영 전환)가 다시 생기면 같은 버튼이 두 벌이다.
+  // 수 이동 툴바(앱 M5) — 새 판 · 처음 · ‹ · ▶ · › · 끝. 옛 퀵 액션 바(판 위의 새 판)가 다시 생기면 두 벌이다.
   const toolbar = page.getByRole("navigation", { name: "수 이동" });
   if ((await toolbar.count()) !== 1) fail("보드에 수 이동 툴바가 없습니다");
-  for (const name of ["새 판", "처음으로", "한 수 뒤로", "한 수 앞으로", "끝으로", "진영 전환"]) {
+  for (const name of ["새 판", "처음으로", "한 수 뒤로", "엔진 분석", "한 수 앞으로", "끝으로"]) {
     const n = await toolbar.getByRole("button", { name, exact: true }).count();
-    if (n !== 1) fail(`대국 탭 툴바에 「${name}」 이 하나가 아닙니다: ${n}개`);
+    if (n !== 1) fail(`보드 툴바에 「${name}」 이 하나가 아닙니다: ${n}개`);
   }
   if ((await page.locator(".quickbar, .stagebar").count()) !== 0)
-    fail("옛 퀵 액션 바가 남아 있습니다 — 새 판 · 진영 전환은 툴바의 몫입니다");
-  // 판 아래 요약 줄 — 대국 탭이면 차례 + 알약(대진 · 수).
-  if ((await page.locator('[data-k="summary"] .summary__state').count()) !== 1)
-    fail("대국 탭 요약 줄에 차례 줄이 없습니다");
-  for (const name of ["기권", "무승부"]) {
-    const n = await page.getByRole("button", { name, exact: true }).count();
-    if (n !== 1) fail(`보드 국면 카드에 「${name}」 이 하나가 아닙니다: ${n}개`);
-  }
+    fail("옛 퀵 액션 바가 남아 있습니다 — 새 판은 툴바의 몫입니다");
   if ((await page.locator(".console").count()) !== 0) fail("콘솔이 아직 보드 화면에 있습니다");
-
-  // [분석] 탭 — 엔진 카드 · 형세 그래프 · 분석 설정 · 국면. 기권·무승부와 대국 설정은 없다.
-  // 판(돌 둘)은 탭을 바꿔도 그대로다.
-  await modeTabs.getByRole("tab", { name: "분석", exact: true }).click();
-  await page.waitForTimeout(150);
-  const analysisCards = await page.locator(".boardscreen__side > .panel").count();
-  if (analysisCards !== 4) fail(`분석 탭 옆 칸 카드가 넷이 아닙니다: ${analysisCards}`);
-  if ((await page.locator(".evalgraph").count()) !== 1) fail("분석 탭에 형세 그래프가 없습니다");
-  for (const name of ["기권", "컴퓨터 백"]) {
-    if ((await page.getByRole("button", { name, exact: true }).count()) !== 0)
-      fail(`분석 탭에 「${name}」 이 있습니다 — 대국 탭의 것입니다`);
-  }
+  if ((await page.locator(".evalgraph").count()) !== 1) fail("보드에 형세 그래프가 없습니다");
   // 분석 · 정지는 툴바의 ▶ 하나가 한다(앱 P3 피드백) — 엔진 카드에 같은 버튼이 다시 생기면 두 벌이다.
   for (const name of ["분석", "정지"]) {
     if ((await page.getByRole("button", { name, exact: true }).count()) !== 0)
-      fail(`분석 탭에 「${name}」 버튼이 있습니다 — 툴바의 ▶ 가 그 일을 합니다`);
+      fail(`보드에 「${name}」 버튼이 있습니다 — 툴바의 ▶ 가 그 일을 합니다`);
   }
   // 분석 설정은 접혀 있고(머리에 요약 한 줄) 펼치면 줄이 나온다 — 펼친 상태는 기억된다.
   const optionsHead = page.getByRole("button", { name: /^분석 설정/ });
@@ -288,18 +256,9 @@ try {
       .getAttribute("aria-checked")) !== "true"
   )
     fail("「정지하면 최선수 두기」 가 기본으로 켜져 있지 않습니다");
-  if ((await page.getByRole("button", { name: "엔진 분석" }).count()) !== 1)
-    fail("분석 탭의 툴바에 분석 ▶ 가 없습니다");
-  const keptStones = await page.locator("canvas[role=img]").getAttribute("aria-label");
-  if (!keptStones?.includes("돌 2개")) fail(`탭을 바꾸자 판이 바뀌었습니다: ${keptStones}`);
-  // 새로고침해도 고른 탭이 남는다 — 기본(분석)이 아닌 대국을 골라 두고 본다.
-  await page.getByRole("tab", { name: "대국", exact: true }).click();
-  await page.waitForTimeout(150);
-  await page.reload({ waitUntil: "networkidle" });
-  const keptTab = await page
-    .getByRole("tab", { name: "대국", exact: true })
-    .getAttribute("aria-selected");
-  if (keptTab !== "true") fail("새로고침 뒤 고른 대국 탭이 남지 않았습니다");
+  // 웹은 렌주 가중치만 싣는다 — 규칙 줄은 데스크톱(네이티브 · 원격 엔진)에만.
+  if ((await page.locator('.srow[data-row="ruleset"]').count()) !== 0)
+    fail("웹 보드의 분석 설정에 규칙 줄이 있습니다 — 데스크톱에만 있어야 합니다");
 
   // 한 화면에 들어오는가 — 휴대폰 · 노트북 · 데스크톱 · 가로 휴대폰에서
   // **페이지가 스크롤되지 않고** 보드 전체가 뷰포트 안에 있어야 한다.
@@ -402,10 +361,10 @@ try {
   if (links.includes("page-desktop")) fail("고급 사용자 모드가 꺼졌는데 PC 설정 줄이 있습니다");
   const advSwitch = page.getByRole("switch", { name: "고급 사용자 모드", exact: true });
   if ((await advSwitch.count()) !== 1) fail("고급 사용자 모드 스위치가 없습니다");
-  // 대국·분석 설정은 보드 탭으로 갔다 — 여기에 남으면 같은 값의 조작부가 두 벌이다.
+  // 분석 설정은 보드로, 대국 설정은 봇과 대국으로 갔다 — 여기에 남으면 같은 값의 조작부가 두 벌이다.
   for (const name of ["컴퓨터 백", "RIF 오프닝", "3초"]) {
     const n = await page.getByRole("button", { name, exact: true }).count();
-    if (n !== 0) fail(`설정 탭에 「${name}」 이 아직 있습니다 — 보드의 대국 탭의 것입니다`);
+    if (n !== 0) fail(`설정 탭에 「${name}」 이 아직 있습니다 — 보드 · 봇과 대국의 것입니다`);
   }
   if ((await page.getByRole("radiogroup", { name: "분석 시간" }).count()) !== 0)
     fail("설정 탭에 분석 시간이 아직 있습니다 — 보드의 분석 탭의 것입니다");
@@ -450,8 +409,8 @@ try {
       .getAttribute("aria-checked")) !== "true"
   )
     fail("「앱을 열면 엔진 시작」 이 기본으로 켜져 있지 않습니다");
-  if ((await page.getByRole("button", { name: "보드 › 대국 탭" }).count()) !== 1)
-    fail("설정 ▸ 일반에 대국·분석 설정의 길잡이가 없습니다");
+  if ((await page.getByRole("button", { name: "봇과 대국", exact: true }).count()) !== 1)
+    fail("설정 ▸ 일반에 분석 · 대국 설정의 길잡이(봇과 대국)가 없습니다");
 
   // 디자인 화면 — 테마는 아이콘 단추 셋(라디오), 검은 배경 스위치.
   await settingsPage("page-design", "design");
@@ -471,16 +430,16 @@ try {
   const filtered = await page.locator(".srow:not(.slink)").count();
   if (filtered !== 1) fail(`«hash_size» 검색이 한 줄로 좁혀지지 않습니다: ${filtered}줄`);
   // 옮겨 간 설정의 이름으로 찾으면 길잡이 줄이 나온다.
-  await page.getByRole("searchbox", { name: "설정 검색" }).fill("착수 시간");
+  await page.getByRole("searchbox", { name: "설정 검색" }).fill("타라구치");
   const moved = await page.locator('.srow[data-row="boardTabs"]').count();
-  if (moved !== 1) fail("«착수 시간» 검색이 대국·분석 길잡이 줄을 찾지 못합니다");
+  if (moved !== 1) fail("«타라구치» 검색이 분석 · 대국 길잡이 줄을 찾지 못합니다");
   await page.getByRole("searchbox", { name: "설정 검색" }).fill("");
 
-  // 고급 사용자 모드 — 레일은 그대로 다섯, 첫 화면에 PC 설정 줄, 엔진 화면에 해시 · 스타일 … 줄.
+  // 고급 사용자 모드 — 레일은 그대로 여섯, 첫 화면에 PC 설정 줄, 엔진 화면에 해시 · 스타일 … 줄.
   await advSwitch.click();
   const railPro = await page.locator(".rail__link").allInnerTexts();
-  if (railPro.length !== 5)
-    fail(`고급 사용자 모드를 켰는데 레일이 다섯이 아닙니다: ${railPro.join(", ")}`);
+  if (railPro.length !== 6)
+    fail(`고급 사용자 모드를 켰는데 레일이 여섯이 아닙니다: ${railPro.join(", ")}`);
   if ((await page.locator('[data-row="page-desktop"]').count()) !== 1)
     fail("고급 사용자 모드를 켰는데 PC 설정 줄이 없습니다");
   await settingsPage("page-engine", "engine");
@@ -580,6 +539,25 @@ try {
   )) as number;
   if (topOverflow > 1) fail(`좁은 폭 상단 바가 ${topOverflow}px 넘칩니다`);
   await page.setViewportSize({ width: 1440, height: 900 });
+
+  // ── 9b. 봇과 대국(B3) — 고르기 패널이 서고, 단계 슬라이더 · 규칙 · 모드 · [플레이] 가 있다 ─────────
+  // 대국 자체(진짜 엔진과 한 판)는 game-smoke.ts 가 본다. 여기서는 엔진 없이도 화면이 서는지만.
+  await page.goto(`http://localhost:${PORT}/play`, { waitUntil: "networkidle" });
+  await page
+    .locator('[data-k="play-setup"]')
+    .waitFor({ timeout: 5_000 })
+    .catch(() => undefined);
+  if ((await page.locator('[data-k="play-setup"]').count()) !== 1)
+    fail("/play 에 봇과 대국 고르기 패널이 없습니다");
+  if ((await page.getByRole("slider").count()) !== 1) fail("/play 에 단계 슬라이더가 없습니다");
+  for (const name of ["렌주", "타라구치-10", "도전", "친선"]) {
+    if ((await page.getByRole("radio", { name, exact: true }).count()) !== 1)
+      fail(`/play 고르기에 「${name}」 이 하나가 아닙니다`);
+  }
+  if ((await page.locator('[data-k="play-start"]').count()) !== 1)
+    fail("/play 에 [플레이] 단추가 없습니다");
+  if ((await page.locator(".clock").count()) !== 0)
+    fail("웹 /play 에 대국 시계가 있습니다 — 시계는 데스크톱에만");
 
   // ── 10. 보드 «로그» 칸 — 엔진 탭을 옮겼다(라이브러리 계획 U2) ───────────────
   // 레일에 엔진이 없고, 옛 /engine 주소는 보드로 넘어가 옆 칸을 «로그»로 편다.
@@ -688,8 +666,8 @@ try {
 
   if (!process.exitCode) {
     console.log(
-      "스모크 통과 — 레일 5(고급도 5) · 연구 탭 4 · 라우팅 · 토큰(라이트/다크) · 좁은 폭 전환\n" +
-        `             자동 기동(${wantBoot}) · 상단 바 정리 · [분석]|[대국] 탭(기본 분석) · 탭 기억\n` +
+      "스모크 통과 — 레일 6(고급도 6) · 연구 탭 4 · 라우팅 · 토큰(라이트/다크) · 좁은 폭 전환\n" +
+        `             자동 기동(${wantBoot}) · 상단 바 정리 · 보드는 분석 판 하나(대국 탭 없음)\n` +
         "             보드 2레이어 · 나무 렌더 · H8 착수 · 중복 착수 무시 · 다크 나무\n" +
         "             보드 옆 칸 · 툴바 · 평가 바(판 높이) · 설정 하위 화면(엔진 · 일반 · 디자인 · PC)·검색·고급·저장·좁은 폭 · 엔진 탭\n" +
         "             첫 방문은 곧바로 보드(창 없음 · 엔진 기동) · 새로워진 점 한 번 · 정보에서 다시",

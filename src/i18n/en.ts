@@ -45,20 +45,6 @@ export const EN: Readonly<Record<string, string>> = {
   "링크의 국면을 읽지 못했습니다": "Could not read the position in the link",
 
   // ── 대국 · 규칙 이름표 ──
-  "사람 대 사람": "Human vs human",
-  "컴퓨터 흑": "Computer black",
-  "컴퓨터 백": "Computer white",
-  "컴퓨터 양쪽": "Computer both",
-  "자유 렌주": "Free renju",
-  "RIF 오프닝": "RIF opening",
-  "첫 수 이후 교환": "Swap after first move",
-  "협상 없이 흑부터 둡니다.": "Black moves first with no negotiation.",
-  "첫 세 수를 천원 둘레에 손으로 놓고 시작합니다.":
-    "Place the first three moves by hand around the center, then play.",
-  "흑이 한 수를 놓으면 상대가 그 색을 가져갈지 정합니다.":
-    "After Black's first move, the opponent decides whether to take that color.",
-  "웹 버전은 Rapfi 엔진이 지원하는 렌주 규칙만 제공합니다. 스왑2와 Soosorv-8은 현재 Rapfi에서 지원하지 않습니다.":
-    "The web version offers only the renju rules the Rapfi engine supports. Swap2 and Soosorv-8 are not supported by Rapfi yet.",
   "5목 완성": "Five in a row",
   "판이 다 찼습니다": "Board full",
   기권: "Resign",
@@ -76,16 +62,7 @@ export const EN: Readonly<Record<string, string>> = {
   // ── 보드 — 탭 · 퀵 바 · 이동 바 · 대국 카드 · 조작부 ──
   대국: "Play",
   분석: "Analysis",
-  "사람 대 컴퓨터. 엔진이 제 차례에 둡니다": "Human vs computer. The engine plays on its turn",
-  "엔진이 국면을 읽고, 판은 자유롭게 둡니다": "The engine reads the position while you move freely",
-  "보드 모드": "Board mode",
-  "진영 전환: {from} → {to}": "Switch sides: {from} → {to}",
-  "진영 전환은 컴퓨터가 한쪽을 맡은 대국에서만 됩니다(대국 탭 ▸ 흑 / 백)":
-    "Switching sides works only when the computer plays one color (Play tab ▸ Black / White)",
   "새 판": "New game",
-  "새 판: 판과 물음을 비우고 새로 시작합니다(개시와 컴퓨터 색은 그대로)":
-    "New game: clear the board and questions and start over (opening and computer color stay)",
-  "진영 전환": "Switch sides",
   "수 이동": "Move navigation",
   처음으로: "To start",
   "한 수 뒤로": "Back one move",
@@ -93,28 +70,10 @@ export const EN: Readonly<Record<string, string>> = {
   "엔진 분석": "Engine analysis",
   "한 수 앞으로": "Forward one move",
   끝으로: "To end",
-  "엔진이 생각 중": "Engine thinking",
-  "레벨 {level}": "Level {level}",
   "엔진 시작": "Start engine",
-  "지금 두기": "Move now",
-  "흑 / 백": "Black / White",
-  "엔진 차례에 판을 누르면 엔진이 둡니다": "Tap the board on the engine's turn to make it move",
-  "시간 제어": "Time control",
-  "무제한 + 최강이면 「지금 두기」까지 읽습니다":
-    "Unlimited + Strongest thinks until you press “Move now”",
-  레벨: "Level",
-  "한 수에 읽을 노드 수입니다. 분석에는 적용되지 않습니다":
-    "Nodes searched per move. Not applied to analysis",
   스레드: "Threads",
-  룰셋: "Rule set",
-  "바꾸면 새 대국": "Changing it starts a new game",
-  "웹 버전은 렌주 가중치만 싣습니다": "The web version ships renju weights only",
-  컴퓨터: "Computer",
   무제한: "Unlimited",
   "{n}초": "{n}s",
-  "엔진 착수 시간": "Engine move time",
-  "한 수에 {n} 노드까지": "Up to {n} {n|node|nodes} per move",
-  "노드 제한 없음(설정의 최대 노드)": "No node limit (max nodes from settings)",
   "분석 시간": "Analysis time",
   "후보 수": "Candidates",
   "정지하면 최선수 두기": "Play best move on stop",
@@ -122,20 +81,12 @@ export const EN: Readonly<Record<string, string>> = {
 
   // ── 대국 상태 기계 — 레벨 · 거절 사유 · 물음 ──
   입문: "Beginner",
-  초급: "Novice",
   중급: "Intermediate",
-  상급: "Advanced",
-  최강: "Strongest",
   "게임 리뷰나 국면 증명이 엔진을 쓰는 중입니다. 끝나거나 멈춘 뒤에 하세요":
     "A game review or position proof is using the engine. Try again when it finishes or stops",
-  "엔진이 답하지 않습니다. 손으로 이어서 두세요.":
-    "The engine is not responding. Continue by hand.",
   "대국이 끝났습니다. 무르거나 새 판을 시작하세요": "The game is over. Undo or start a new game",
   "먼저 위 물음에 답해 주세요": "Please answer the question above first",
   "금수입니다 ({cell})": "Forbidden move ({cell})",
-  "엔진이 생각 중입니다": "The engine is thinking",
-  "엔진이 생각 중입니다. 「지금 두기」를 누르면 둡니다":
-    "The engine is thinking. Press “Move now” to make it play",
   "엔진이 아직 이 국면의 최선수를 찾지 못했습니다":
     "The engine has not found a best move for this position yet",
   "최선수 자리에 둘 수 없습니다": "Cannot play on the best move point",
@@ -168,16 +119,7 @@ export const EN: Readonly<Record<string, string>> = {
   "분석하면 수마다 쌓입니다": "Fills in move by move as you analyze",
   "흑 {b}%": "Black {b}%",
   "빈 판": "Empty board",
-  "{name} 진행": "{name} progress",
-  "흑 1수": "Black move 1",
-  "색 결정": "Color choice",
-  "첫 3수": "First 3 moves",
-  "개시 영역을 벗어나 판을 되돌렸습니다. 1수는 천원, 2수는 그 한 점 이내, 3수는 두 점 이내여야 합니다.":
-    "The opening left the allowed area, so the board was reset. Move 1 must be the center, move 2 within one point of it, and move 3 within two points.",
-  "색을 교환하시겠습니까?": "Do you want to swap colors?",
-  교환: "Swap",
   그대로: "Keep",
-  "상대가 색을 가져갔습니다.": "The opponent took your color.",
   확인: "OK",
   "{cell} 은 흑의 금수입니다.": "{cell} is a forbidden move for Black.",
   "링크를 열기 전 판": "Game before the link",
@@ -227,7 +169,6 @@ export const EN: Readonly<Record<string, string>> = {
   ".sav 저장": "Save .sav",
   "지금 판을 여는 주소(?p=…)를 복사합니다": "Copy a link (?p=…) that opens this position",
   "링크 복사": "Copy link",
-  무승부: "Draw",
   "국면 요약": "Position summary",
   "{side} 차례": "{side} to move",
   "데이터베이스의 국면 값(둘 차례)": "Database position value (side to move)",
@@ -270,28 +211,6 @@ export const EN: Readonly<Record<string, string>> = {
   "새로워진 점": "What's new",
   "Zenyth Web {v}에 오신 것을 환영합니다": "Welcome to Zenyth Web {v}",
   "전체 변경 기록": "All changes",
-  "Zenyth 앱과 같은 모습으로 새로 단장했습니다.": "A new look, the same as the Zenyth app.",
-  "새 모습": "New look",
-  "보라 강조와 테두리 없는 카드, 큰 제목과 넉넉한 줄":
-    "Violet accents, borderless cards, large titles and roomy rows",
-  "판은 앱과 같은 메이플 나무색, 다크 테마에는 검은 배경도":
-    "The board is the app's maple wood, and the dark theme has a black background option",
-  "설정은 목록에서 하위 화면으로, 검색은 모든 항목까지 찾습니다":
-    "Settings is a list of sub-screens, and search finds every item",
-  "기본은 다섯 탭입니다. DB 탭은 설정의 고급 사용자 모드에서 켭니다":
-    "Five tabs by default. The DB tab comes with advanced mode in Settings",
-  "가운데 ▶ 버튼 묶음과 최선수 한 줄 요약":
-    "A ▶ button group in the middle and a one-line best move",
-  "휴대폰에서는 판이 고정되고 카드는 아래 시트로 올라옵니다":
-    "On phones the board stays put and the cards rise in a sheet",
-  "형세 그래프를 새로 그렸고, 국면 카드에서 국면 문자열 · 판 이미지를 내보냅니다":
-    "A redrawn evaluation graph, and the position card exports the position string and an image",
-  "연구 · 정석": "Research · Joseki",
-  "실전 대국 데이터 안내가 오프닝 · 랭킹 맨 위로 왔습니다":
-    "The real-game data card now leads the openings and rankings",
-  "코스 카드에 레벨 배지와 진행 막대, 레슨의 살펴보기 · 학습은 미끄러지는 탭":
-    "Course cards carry a level badge and a progress bar, and lessons switch modes with a sliding tab",
-  "RapfiWeb 의 새 이름은 Zenyth Web 입니다": "RapfiWeb is now Zenyth Web",
   "오목 · 렌주 분석 · Rapfi 엔진 사용": "Gomoku & Renju analysis · powered by Rapfi",
   "버전 {v}": "Version {v}",
   "Rapfi 엔진을 브라우저 안에서 돌리는 오목 · 렌주 분석반입니다. Zenyth 앱의 웹판이며, 2026년 10월까지의 이름은 RapfiWeb 였습니다.":
@@ -544,8 +463,6 @@ export const EN: Readonly<Record<string, string>> = {
 
   // ── 연구 ▸ 리뷰 실행 ──
   "이미 리뷰가 진행 중입니다": "A review is already running",
-  "엔진이 대국 수를 계산 중입니다. 먼저 멈추세요":
-    "The engine is thinking about a game move. Stop it first",
   "리뷰할 수가 없습니다": "There are no moves to review",
   "국면 증명이 진행 중입니다. 먼저 멈추세요": "A position proof is running. Stop it first",
   "완료: 정확도 흑 {b} / 백 {w}, {n}수": "Done: accuracy Black {b} / White {w}, {n} {n|move|moves}",
@@ -609,7 +526,6 @@ export const EN: Readonly<Record<string, string>> = {
   "증명: 판이 가득 찼습니다": "Proof: the board is full",
   "증명: 이미 승부가 결정된 국면입니다": "Proof: the game is already decided in this position",
   "이미 증명이 진행 중입니다": "A proof is already running",
-  "증명: 진행 중인 계산을 먼저 중지하세요": "Proof: stop the running calculation first",
   "게임 리뷰가 진행 중입니다. 먼저 멈추세요": "A game review is running. Stop it first",
   "이미 진행 중입니다": "Already running",
   "엔진을 다른 작업이 쓰고 있습니다": "Another task is using the engine",
@@ -715,7 +631,6 @@ export const EN: Readonly<Record<string, string>> = {
     "The engine did not answer (the DB may not be attached)",
   "리뷰나 증명이 엔진을 쓰는 중입니다. 끝나거나 멈춘 뒤에 하세요":
     "A review or proof is using the engine. Try again after it finishes or stops",
-  "엔진이 착수를 생각하는 중입니다": "The engine is thinking about a move",
   "저장: {ms}ms": "Saved: {ms}ms",
   "지움: 기록 {n}개": "Deleted: {n} {n|record|records}",
   "엔진 오류: {text}": "Engine error: {text}",
@@ -837,8 +752,6 @@ export const EN: Readonly<Record<string, string>> = {
 
   // ── 설정 ──
   "앱을 열면 엔진 시작": "Start engine when the app opens",
-  "보드 › 대국 탭": "Board › Game tab",
-  "보드 › 분석 탭": "Board › Analysis tab",
   "해시 크기": "Hash size",
   성급: "hasty",
   신중: "careful",
@@ -867,9 +780,6 @@ export const EN: Readonly<Record<string, string>> = {
   "스레드 수": "Threads",
   "자동 = 코어 − 1 (최대 4)": "Auto = cores − 1 (max 4)",
   "가중치 20MB 는 처음 한 번만 받습니다": "The 20MB weights are downloaded only once",
-  "대국 · 분석 설정": "Game · analysis settings",
-  "컴퓨터 색 · 착수 시간 · 레벨 · 개시 · 분석 시간 · 후보 수":
-    "Computer color · move time · level · opening · analysis time · candidates",
   "해시 크기 (MB)": "Hash size (MB)",
   "탭 메모리 한도 안에서": "Within the tab's memory limit",
   "탐색마다 해시를 비웁니다": "Clears the hash before every search",
@@ -909,8 +819,6 @@ export const EN: Readonly<Record<string, string>> = {
   적용: "Apply",
   "코어 {n}": "{n} {n|core|cores}",
   "약 0.8초": "about 0.8s",
-  "판에 돌이 있어 개시는 그대로 둡니다(새 판에서 바꾸세요)":
-    "Stones are on the board, so the opening is kept (change it on a new game)",
   "데이터베이스: {note}": "Database: {note}",
   "settings.txt 형식이 아닙니다": "Not in settings.txt format",
   "규칙 {rule}({name})은 웹에 없어 개시를 그대로 둡니다":
@@ -1510,14 +1418,10 @@ export const EN: Readonly<Record<string, string>> = {
     "The board has stones, so the rule stays as it is (change it on a new board)",
   "쓴 시간 (차례 / 대국)": "Time used (turn / game)",
   "대국 시계": "Game clock",
-  사람: "Human",
   "대국 시간": "Game time",
   "수당 추가 시간": "Increment per move",
   "+{n}초": "+{n}s",
   "시간이 다 되면 알리기": "Warn when time runs out",
-  "차례 한도는 엔진 착수 시간입니다(무제한이면 대국 시간)":
-    "The turn limit is the engine move time (the game time if unlimited)",
-  "시간이 다 됐습니다": "Your time is up",
   "수당 추가 시간 {a}ms → {b}초": "Increment per move {a}ms → {b}s",
   "거르기 (> 보낸 줄, < 받은 줄)": "Filter (> sent, < received)",
   "콘솔 거르기": "Filter console",
@@ -1542,12 +1446,9 @@ export const EN: Readonly<Record<string, string>> = {
   "맞는 명령이 없습니다": "No matching commands",
   이동: "Go to",
   "한 수 다시 두기": "Redo one move",
-  "대국 탭으로": "Go to the Game tab",
-  "분석 탭으로": "Go to the Analysis tab",
   "분석 시작": "Start analysis",
   "분석 정지": "Stop analysis",
   "분석 켜기/끄기": "Toggle analysis",
-  "무승부 제안": "Offer a draw",
   "대국 시계 켜기/끄기": "Toggle game clock",
   "규칙: 렌주": "Rule: Renju",
   "규칙: 프리스타일": "Rule: Freestyle",
@@ -1926,4 +1827,130 @@ export const EN: Readonly<Record<string, string>> = {
   "엔진을 쓸 수 없어 멈췄어요": "The engine is not available, so it stopped",
   "둔 판": "Games played",
   "한 수 평균(초)": "Average time per move (s)",
+  // ── 봇과 대국(/play, docs/봇-대국-설계.md §7) ──
+  "봇과 대국": "Play bots",
+  "이제 봇과 둘 수 있어요. 보드는 분석에 집중해요.":
+    "You can now play bots. The board is all about analysis.",
+  "레일의 «대국»에서 엔진 봇 25단계와 둬요":
+    "Play the 25 engine bot levels from «Play» in the menu",
+  "렌주(자유 · RIF · 첫 수 교환)와 타라구치-10 을 골라요":
+    "Choose renju (free, RIF or swap after move 1) or Taraguchi-10",
+  "도전 · 친선 · 사용자 정의 모드가 있고, 친선은 힌트와 무르기가 세 번씩이에요":
+    "Pick challenge, friendly or custom mode. Friendly gives you three hints and three takebacks",
+  "끝난 판은 기록으로 남고 곧바로 리뷰할 수 있어요":
+    "Finished games are saved and you can review them right away",
+  "보드의 [대국] 탭은 봇과 대국으로 옮겼어요. 보드는 분석 판 하나예요":
+    "The board's [Play] tab moved to Play bots. The board is now one analysis board",
+  "규칙을 바꾸면 새 판이 됩니다": "Changing the rule starts a new board",
+  "봇 대국이 엔진을 쓰는 중이에요. 대국 화면을 떠나면 놓아요":
+    "A bot game is using the engine. It lets go when you leave the game screen",
+  "새 판: 판과 물음을 비우고 새로 시작합니다":
+    "New board: clears the board and any question and starts over",
+  "시간이 다 됐어요. 판은 이어서 둘 수 있어요": "Your time is up. You can keep playing this game",
+  "보드 › 분석": "Board › Analysis",
+  "분석 · 대국 설정": "Analysis and game settings",
+  "규칙 · 분석 시간 · 후보 수는 보드에, 봇 단계 · 개시 · 모드는 봇과 대국에 있어요":
+    "Rule, analysis time and candidates are on the board. Bot level, opening and mode are in Play bots",
+  "흑의 승률": "Black's winning chance",
+  "흑 {n}%": "Black {n}%",
+  "사람 기보 밖의 구간이라 늘인 추정 레이팅이에요":
+    "This range is beyond the human game records, so the rating is extrapolated",
+  "도움 없이 둬요": "No help",
+  "힌트 3번 · 무르기 3번": "3 hints · 3 takebacks",
+  "평가 막대 · 위협 표시 · 무르기 무제한": "Eval bar · threat marks · unlimited takebacks",
+  "자유 렌주 색 보정: 봇은 {n}단계로 둬요(체감 {r})":
+    "Free renju color adjustment: the bot plays as level {n} (feels like {r})",
+  "자유 렌주에서는 보정이 안 돼요. 체감 {r}":
+    "Free renju can't be balanced at this strength. Feels like {r}",
+  "자유 렌주 체감: 내가 흑이면 {b}, 백이면 {w}":
+    "Free renju feel: {b} if I'm Black, {w} if I'm White",
+  "엔진 {n}단계예요": "I'm engine level {n}",
+  "성격 없는 순수 세기 사다리예요. 레이팅은 대국으로 잰 값이에요":
+    "A plain strength ladder with no personality. Ratings were measured from games",
+  "{n}단계": "Level {n}",
+  "엔진 단계": "Engine level",
+  "{n}단계, 레이팅 {r}": "Level {n}, rating {r}",
+  "타라구치-10": "Taraguchi-10",
+  "내 색": "My color",
+  무작위: "Random",
+  개시: "Opening",
+  "첫 수 교환": "Swap after 1st",
+  "이 세기에서는 자유 렌주의 흑이 크게 유리해요. 타라구치-10 을 권해요":
+    "At this strength Black has a big edge in free renju. Try Taraguchi-10",
+  "처음 흑": "First Black",
+  "처음 흑을 쥘 쪽": "Who starts as Black",
+  나: "Me",
+  봇: "Bot",
+  모드: "Mode",
+  친선: "Friendly",
+  "사용자 정의": "Custom",
+  "게임 리뷰가 엔진을 쓰고 있어요. 멈추고 시작할까요?":
+    "Game review is using the engine. Stop it and start?",
+  "국면 증명이 엔진을 쓰고 있어요. 멈추고 시작할까요?":
+    "Position proving is using the engine. Stop it and start?",
+  "멈추고 시작": "Stop and start",
+  플레이: "Play",
+  "자유 렌주 체감 {r}": "Free renju feel {r}",
+  "봇이 생각 중이에요": "The bot is thinking",
+  "내 차례예요 ({color})": "Your move ({color})",
+  "봇 {color}": "Bot {color}",
+  "나 {color}": "Me {color}",
+  "다른 작업이 엔진을 쓰고 있어요": "Another task is using the engine",
+  "엔진이 답하지 않았어요": "The engine didn't answer",
+  "멈추고 잇기": "Stop it and continue",
+  "힌트 {n}": "Hint {n}",
+  "무르기 {n}": "Take back {n}",
+  무르기: "Take back",
+  그만두기: "Quit",
+  "도움을 쓴 판은 내 렌주 레이팅 추정에 넣지 않아요":
+    "Games with help don't count toward your renju rating estimate",
+  "기권할까요? 이 판은 진 것으로 남아요": "Resign? This game counts as a loss",
+  "대국을 그만둘까요? 끝내지 않은 판은 기록에 남지 않아요":
+    "Quit this game? Unfinished games aren't recorded",
+  "계속 두기": "Keep playing",
+  "색을 바꿀까요?": "Swap colors?",
+  "{n}수 뒤예요. 바꾸면 내가 {color}이 돼요": "After move {n}. If you swap, you play {color}",
+  바꾸기: "Swap",
+  "4수 뒤 고르기": "Choice after move 4",
+  "색을 바꾸거나, 5수를 가운데 9×9 안에 두거나, 5수 후보 열 개를 내요":
+    "Swap colors, play move 5 inside the central 9×9, or offer ten move 5 candidates",
+  "색 바꾸기": "Swap colors",
+  "5수 두기": "Play move 5",
+  "후보 열 개 내기": "Offer ten",
+  "5수 후보 놓기": "Place move 5 candidates",
+  "판 어디든 열 개를 놓아요. 서로 대칭인 자리는 안 돼요. 다시 누르면 빠져요":
+    "Place ten anywhere on the board. Symmetric points aren't allowed. Tap again to remove",
+  "후보 내기": "Offer",
+  "5수 고르기": "Pick move 5",
+  "봇이 낸 후보 {n}개 중 하나를 눌러 남겨요. 그다음 6수를 둬요":
+    "Tap one of the bot's {n} {n|candidate|candidates} to keep it. Then play move 6",
+  "판이 다 찼어요": "The board is full",
+  "둘 곳이 없어요": "No legal moves left",
+  비겼어요: "Draw",
+  이겼어요: "You won",
+  졌어요: "You lost",
+  "봇 대국 {name}": "Bot game {name}",
+  리뷰하기: "Review",
+  "다음 봇": "Next bot",
+  "다른 봇 고르기": "Choose another bot",
+  "비겼어요. 좋은 판이었어요": "A draw. Good game",
+  "졌어요. 잘 두셨어요": "I lost. Well played",
+  "이겼어요. 한 판 더 해요": "I won. Let's play again",
+  "색을 바꿀게요. 이제 제가 흑이에요": "I'll swap. Now I'm Black",
+  "그대로 둘게요": "I'll keep my color",
+  "색을 바꿀게요": "I'll swap",
+  "색을 바꿀게요. 5수는 그쪽 차례예요": "I'll swap. Move 5 is yours",
+  "5수 후보 열 개를 낼게요": "I'll offer ten move 5 candidates",
+  "5수를 9×9 안에 둘게요": "I'll play move 5 inside the 9×9",
+  "후보 열 개예요. 하나를 골라 남기세요": "Here are ten candidates. Pick one to keep",
+  "{cell} 자리를 남길게요": "I'll keep {cell}",
+  "잘 부탁해요": "Good luck, have fun",
+  "후보는 열 개예요. 하나를 빼고 다시 놓으세요": "That's ten already. Remove one first",
+  "이미 낸 후보와 대칭인 자리예요": "That point is symmetric to a candidate you placed",
+  "봇이 낸 후보 중에서 골라 주세요": "Pick one of the bot's candidates",
+  "봇의 차례예요": "It's the bot's move",
+  "첫 수는 천원에 둬요": "The first move goes on the center point",
+  "이 수는 가운데 {n}×{n} 안에 둬요": "This move goes inside the central {n}×{n}",
+  "금수 자리를 확인하는 중이에요": "Checking forbidden points",
+  "금수예요 ({cell})": "Forbidden point ({cell})",
 };
