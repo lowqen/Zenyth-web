@@ -163,14 +163,14 @@ describe("금수 함정", () => {
   it("함정 봇은 백일 때만 손실이 작은 후보의 금수를 묻는다", async () => {
     const cands: Candidate[] = [
       { move: m(9, 9), ev: 100, mate: null },
-      { move: m(10, 10), ev: 90, mate: null },
+      { move: m(9, 7), ev: 90, mate: null }, // 초반 가드 안(흑 돌에 붙음)
       { move: m(1, 13), ev: -400, mate: null },
     ];
     const b = bot({ style: { attack: 0, defense: 0, center: 0, trap: 1.5, window: 0.5 } });
     const moves = [m(7, 7), m(7, 6), m(8, 8)];
     const e = new FakeEngine(() => cands);
     await chooseMove({ moves, bot: b, rng: seededRng(2), engine: e, state: newBotGameState() });
-    expect(e.forbiddenCalls.map((c) => key(c.at(-1)!)).sort()).toEqual(["10,10", "9,9"]);
+    expect(e.forbiddenCalls.map((c) => key(c.at(-1)!)).sort()).toEqual(["9,7", "9,9"]);
     const e2 = new FakeEngine(() => cands);
     await chooseMove({
       moves: [...moves, m(9, 9)],

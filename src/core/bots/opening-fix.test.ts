@@ -8,7 +8,14 @@ import { balancedMoves, fiveGrade, fourGrade, tableBalance, tableMoves } from ".
 import { levelOf } from "./levels";
 import { CLEAR_GAIN, GRADE_EV, botPick, botWantsSwap, botZoneMove } from "./opening-bot";
 import { parseLine } from "./opening-data";
-import { OPENING_GUARD, chooseMove, newBotGameState, openingGuardOn } from "./policy";
+import {
+  OPENING_GUARD,
+  chooseMove,
+  newBotGameState,
+  openingGuardOn,
+  openingNear,
+  secondMoveGuardOn,
+} from "./policy";
 import { anyBot } from "./roster";
 import { seededRng } from "./rng";
 import { inZone } from "./taraguchi";
@@ -26,10 +33,15 @@ const has = (list: readonly Move[], p: Move) => list.some((q) => q.x === p.x && 
 
 class FakeEngine implements EnginePort {
   searches = 0;
-  constructor(private answer: (stones: readonly BotPlacement[]) => Candidate[]) {}
-  search(stones: readonly BotPlacement[]) {
+  constructor(
+    private answer: (
+      stones: readonly BotPlacement[],
+      opts: { nodes: number; nbest: number },
+    ) => Candidate[],
+  ) {}
+  search(stones: readonly BotPlacement[], opts: { nodes: number; nbest: number }) {
     this.searches++;
-    const candidates = this.answer(stones);
+    const candidates = this.answer(stones, opts);
     return Promise.resolve({ candidates, best: candidates[0]?.move ?? null });
   }
   forbidden() {
@@ -117,7 +129,7 @@ describe("초반 가드(자유 렌주 북 밖 1 ~ 8수)", () => {
     { move: m(1, 1), ev: -110, mate: null }, // 아주 먼 수
   ];
 
-  it("Regan 잡음이 큰 단계도 먼 수 · 손실 큰 수를 고르지 않는다", async () => {
+  it("Regan 잡음이 큰 단계도 2수를 흑 첫 돌에 붙인다(거리 2 · 먼 수는 안 된다)", async () => {
     const e = new FakeEngine(() => cands);
     for (let seed = 1; seed <= 200; seed++) {
       const d = await chooseMove({
@@ -131,13 +143,124 @@ describe("초반 가드(자유 렌주 북 밖 1 ~ 8수)", () => {
     }
   });
 
-  it("8수부터, 입문(L), 드문 수를 즐기는 북 봇(미로)은 가드 밖이다", () => {
+  it("봇 값으로는 같아 보여도 두고 읽어 크게 지는 수는 고르지 않는다", async () => {
+    // 4수 국면(h8 i9 h7 · 백 차례). 봇의 multipv 는 네 수를 거의 같게 보지만, 두고 읽으면 j7 · g8 은 1.2 · 1.5 로짓 진다
+    // (2026-12-13 실측: h8 i9 h7 h6 i7 뒤의 j7 이 바로 이 꼴이었다).
+    const three = L("h8 i9 h7");
+    const own: Candidate[] = [
+      { move: fromLabel("j7")!, ev: 0, mate: null },
+      { move: fromLabel("g9")!, ev: -5, mate: null },
+      { move: fromLabel("g8")!, ev: -10, mate: null },
+      { move: fromLabel("i8")!, ev: -15, mate: null },
+    ];
+    const after: Record<string, number> = { j7: -240, g9: 0, g8: -300, i8: -40 }; // 백 쪽
+    const e = new FakeEngine((stones) => {
+      if (stones.length === 3) return own;
+      const last = stones[3]!.move;
+      const k = own.find((c) => c.move.x === last.x && c.move.y === last.y)!;
+      const label = ["j7", "g9", "g8", "i8"][own.indexOf(k)]!;
+      return [{ move: m(0, 0), ev: -after[label]!, mate: null }]; // 흑 쪽 응수 값
+    });
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 100; seed++) {
+      const d = await chooseMove({
+        moves: three,
+        bot: bot(),
+        rng: seededRng(seed),
+        engine: e,
+        state: newBotGameState(),
+      });
+      seen.add(`${d.move.x},${d.move.y}`);
+      expect(has(L("g9 i8"), d.move), JSON.stringify(d.move)).toBe(true);
+      expect(d.value).not.toBeNull();
+    }
+    expect(seen.size).toBe(2); // 준최선(i8, 0.2 로짓)도 남는다
+  });
+
+  it("봇 탐색이 얕아 진짜 최선이 후보에서 빠져도 엔진 1순위를 읽어 넣는다", async () => {
+    // h8 i9 h7 h9 g9 뒤(WASM 실측): 봇 후보 상위에 i7 이 없어 g7(0.6 로짓 손실)이 «최선»으로 통과했다.
+    const five = L("h8 i9 h7 h9 g9");
+    const own: Candidate[] = ["g7", "g8", "j8", "g10"].map((t, k) => ({
+      move: fromLabel(t)!,
+      ev: -k,
+      mate: null,
+    }));
+    const after: Record<string, number> = { i7: 0, g7: -120, g8: -145, j8: -300, g10: -330 };
+    const e = new FakeEngine((stones, opts) => {
+      if (stones.length === 5)
+        return opts.nbest === 1 && opts.nodes === OPENING_GUARD.nodes
+          ? [{ move: fromLabel("i7")!, ev: 0, mate: null }]
+          : own;
+      const p = stones[5]!.move;
+      const label = Object.keys(after).find((t) => {
+        const q = fromLabel(t)!;
+        return q.x === p.x && q.y === p.y;
+      })!;
+      return [{ move: m(0, 0), ev: -after[label]!, mate: null }];
+    });
+    for (let seed = 1; seed <= 50; seed++) {
+      const d = await chooseMove({
+        moves: five,
+        bot: bot(),
+        rng: seededRng(seed),
+        engine: e,
+        state: newBotGameState(),
+      });
+      expect(d.move).toEqual(fromLabel("i7"));
+    }
+  });
+
+  it("백의 초반 수는 흑 돌에 붙이고, 거리 안 엔진 후보가 없으면 붙인 빈칸을 읽는다", async () => {
+    expect(openingNear(L("h8"), fromLabel("g9")!)).toBe(true);
+    expect(openingNear(L("h8"), fromLabel("f8")!)).toBe(false);
+    expect(openingNear(L("h8 i9 h7"), fromLabel("j10")!)).toBe(false); // 백 돌에만 붙음
+    expect(openingNear(L("h8 i9"), fromLabel("f8")!)).toBe(true); // 흑은 2칸까지
+    const far: Candidate[] = [
+      { move: m(4, 10), ev: 0, mate: null },
+      { move: m(1, 1), ev: -10, mate: null },
+    ];
+    const e = new FakeEngine((stones) =>
+      stones.length === 1 ? far : [{ move: m(0, 0), ev: 0, mate: null }],
+    );
+    const d = await chooseMove({
+      moves: [m(7, 7)],
+      bot: bot(),
+      rng: seededRng(3),
+      engine: e,
+      state: newBotGameState(),
+    });
+    expect(openingNear([m(7, 7)], d.move)).toBe(true);
+  });
+
+  it("입문(L)도 2수는 흑 첫 돌에 붙인다", async () => {
+    const e = new FakeEngine(() => []);
+    for (const b of [bot({ tier: "L" }, { nodes: 1, nbest: 1, s: 0.6, c: 1 }), levelOf(1).bot]) {
+      for (let seed = 1; seed <= 100; seed++) {
+        for (const first of [m(7, 7), m(3, 3), m(12, 7)]) {
+          const d = await chooseMove({
+            moves: [first],
+            bot: b,
+            rng: seededRng(seed),
+            engine: e,
+            state: newBotGameState(),
+          });
+          expect(Math.max(Math.abs(d.move.x - first.x), Math.abs(d.move.y - first.y))).toBe(1);
+        }
+      }
+    }
+  });
+
+  it("8수부터, 입문(L), 드문 수를 즐기는 북 봇(미로)은 가드 밖이다 — 2수의 붙임은 입문도 지킨다", () => {
     expect(openingGuardOn(bot(), 7)).toBe(true);
     expect(openingGuardOn(bot(), OPENING_GUARD.plies)).toBe(false);
     expect(openingGuardOn(bot({ tier: "L" }), 1)).toBe(false);
     expect(openingGuardOn(anyBot("miro")!, 1)).toBe(false);
     expect(openingGuardOn(anyBot("yeou")!, 1)).toBe(true);
     for (let lv = 8; lv <= 25; lv++) expect(openingGuardOn(levelOf(lv).bot, 1)).toBe(true);
+    for (let lv = 1; lv <= 25; lv++) expect(secondMoveGuardOn(levelOf(lv).bot, 1)).toBe(true);
+    expect(secondMoveGuardOn(bot({ tier: "L" }), 3)).toBe(false);
+    expect(secondMoveGuardOn(anyBot("kongi")!, 1)).toBe(true);
+    expect(secondMoveGuardOn(anyBot("miro")!, 1)).toBe(false);
   });
 
   it("초반 북 수가 엔진으로 크게 지면 버리고 엔진 선택으로 간다", async () => {

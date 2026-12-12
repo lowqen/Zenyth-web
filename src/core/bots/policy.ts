@@ -32,7 +32,8 @@ import { guardLosses, valuesWithVision } from "./vision";
  * 북이 있는 봇은 2 와 3 사이에서, 상대의 마지막 수가 위협을 만들지 않았으면 북의 수를 둔다(§3.3 의 1). 그 앞에서
  * 엔진 봇(M · H)은 4 · 5수에 5수 유불리 표의 «정확히 동등»인 수를 먼저 본다(`five-table.ts`).
  *
- * 초반 가드(`OPENING_GUARD`): 북 밖 1 ~ 8수에서 엔진 봇은 돌에서 동떨어진 수와 손실이 큰 수를 고르지 않는다.
+ * 초반 가드(`OPENING_GUARD`): 북 밖 1 ~ 8수에서 엔진 봇은 돌에 붙여(백은 흑 돌에서 1칸) 최선 · 준최선만 둔다.
+ * 2수(백의 첫 수)는 입문 봇도 흑 첫 돌에 붙인다.
  *
  * 무작위는 모두 `rng` 하나에서 정해진 순서로 뽑는다. 같은 씨앗 + 같은 엔진 응답이면 같은 수다.
  * (WASM 엔진 응답 자체는 같은 노드에서도 갈릴 수 있다 — `scripts/joseki-facts.ts` 머리말의 측정.)
@@ -57,46 +58,133 @@ const SWING_CLAMP = 1000;
 const clampEv = (v: number) => Math.max(-SWING_CLAMP, Math.min(SWING_CLAMP, v));
 
 /**
- * 초반 가드. 북 밖 초반(봇이 두는 수가 `plies` 번째 이하)에서 엔진 봇(M · H)이 고를 수 있는 후보는 가장 가까운 돌에서
- * 체비쇼프 거리 `maxDist` 안이고, 가장 좋은 후보보다 `maxLoss`(승률 로짓) 넘게 나쁘지 않은 것뿐이다.
- * 빈 판 가까이에서는 Regan 잡음(낮은 단계의 큰 s)이 YXNBEST 의 먼 후보까지 고르게 골라, 2 · 4 · 6수가 엉뚱한 곳에
- * 가곤 했다(아레나는 5수 뒤에서 시작해 1 ~ 4수가 재지지 않았다). 입문(L)과 드문 수를 일부러 고르는 북 봇
- * (온도 음수, `미로`)은 빼고, 지각 실수 수도 건드리지 않는다.
+ * 초반 가드. 북 밖 초반(봇이 두는 수가 `plies` 번째 이하)에서 엔진 봇(M · H)은 돌에 붙여 두고, 최선 · 준최선만 둔다.
+ *
+ *  - **거리**: 백은 흑 돌에서 체비쇼프 `whiteDist`(1, 직접 · 간접 붙임) 안, 흑은 아무 돌에서 `blackDist` 안.
+ *  - **손실**: 엔진 1순위(`nodes`, 봇 탐색이 얕을 때만 따로 묻는다)와 거리 안 후보 중 봇 값이 좋은 것을 합쳐
+ *    `probe` 개를 **두고 다시 읽어**(`nodes`, nbest 1) 그중 최선보다 `maxLoss`(승률 로짓) 넘게 나쁜 수는 고르지
+ *    않는다. 고른 수의 값도 다시 읽은 값이다.
+ *  - 거리 안 엔진 후보가 없으면 거리 안 빈칸을 모양 점수로 채워 같은 방법으로 읽는다.
+ *
+ * 왜 다시 읽나(2026-12-13 진단): 8 ~ 14단계의 탐색(1.6 ~ 6.6천 노드, 후보 8 ~ 16개를 한 번에 — multipv)은 후보마다
+ * 수백 노드뿐이라, 실제로 1 ~ 2.5 로짓 잃는 수를 «손실 0»으로 보곤 했다. 그래서 «거리 2 · 손실 1» 가드를 통과해
+ * 2수가 2칸 떨어지고(8 ~ 12단계 2수의 75 ~ 100%), 4 · 6수가 크게 잃었다. 두고 읽은 값(1.2만 노드)은 같은 국면을
+ * 4만 노드로 두고 읽은 값과 대개 0.3 로짓 안에서 맞는다(대칭인 수끼리도 0.6 까지는 어긋난다 — 엔진 잡음의 바닥).
+ *
+ * 입문(L)과 드문 수를 즐기는 북 봇(온도 음수, `미로`)은 빼고, 지각 실수 수도 건드리지 않는다. 2수의 붙임만은 입문도
+ * 지킨다(`secondMoveGuardOn`).
  *
  * 북의 수(사람 기보)도 이 구간에서는 엔진에 한 번 물어, `bookMaxLoss` 넘게 잃으면 버리고 엔진 선택으로 간다. 나무는
  * 개시 규칙(RIF · 타라구치)으로 둔 판이 대부분이라, 자유 렌주에서는 바로 지는 수가 섞여 있었다.
  */
-export const OPENING_GUARD = { plies: 8, maxDist: 2, maxLoss: 1, bookMaxLoss: 2 } as const;
+export const OPENING_GUARD = {
+  plies: 8,
+  whiteDist: 1,
+  blackDist: 2,
+  maxLoss: 0.3,
+  probe: 4,
+  nodes: 12_000,
+  bookMaxLoss: 2,
+} as const;
+
+/** 드문 수를 즐기는 북 봇(온도 음수, `미로`)이 아니다. */
+const plainOpener = (bot: BotDefinition) => (bot.book?.temperature ?? 1) >= 0;
 
 export const openingGuardOn = (bot: BotDefinition, plies: number): boolean =>
-  plies < OPENING_GUARD.plies && bot.tier !== "L" && (bot.book?.temperature ?? 1) >= 0;
+  plies < OPENING_GUARD.plies && bot.tier !== "L" && plainOpener(bot);
 
-/** 가드가 막는 후보(true). 모두 막히면 거리 안의 가장 좋은 후보를, 그것도 없으면 가장 좋은 후보를 푼다. */
-export function openingGuardBans(
-  moves: readonly Move[],
-  cands: readonly Candidate[],
-  values: readonly number[],
-): boolean[] {
-  const near = cands.map(
-    (c) =>
-      moves.length === 0 ||
-      moves.some(
-        (p) =>
-          Math.max(Math.abs(p.x - c.move.x), Math.abs(p.y - c.move.y)) <= OPENING_GUARD.maxDist,
-      ),
+/** 2수(백의 첫 수)를 흑 첫 돌에 붙이는가 — 입문 포함, `미로` 만 뺀다. */
+export const secondMoveGuardOn = (bot: BotDefinition, plies: number): boolean =>
+  plies === 1 && plainOpener(bot);
+
+const cheb = (a: Move, b: Move) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+
+/** 초반 가드의 거리 조건. 백은 흑 돌에 붙이고, 흑은 아무 돌 가까이. 빈 판은 어디든. */
+export function openingNear(moves: readonly Move[], m: Move): boolean {
+  if (moves.length === 0) return true;
+  if (colorToMove(moves.length) === WHITE)
+    return moves.some((p, k) => k % 2 === 0 && cheb(p, m) <= OPENING_GUARD.whiteDist);
+  return moves.some((p) => cheb(p, m) <= OPENING_GUARD.blackDist);
+}
+
+/** 거리 안 빈칸(엔진 후보가 하나도 거리 안에 없을 때). 모양 점수 순. */
+function nearCells(grid: Grid, moves: readonly Move[], me: Color, ban: readonly Move[]) {
+  return heuristicCandidates(grid, me, { forbidden: ban, limit: 64 }).filter((c) =>
+    openingNear(moves, c.move),
   );
-  const best = Math.max(...values);
-  const ban = cands.map(
-    (_, k) => !near[k] || (best - values[k]!) / EV_SCALE > OPENING_GUARD.maxLoss,
-  );
-  if (ban.every(Boolean)) {
-    let pickK = -1;
-    for (let k = 0; k < cands.length; k++)
-      if (near[k] && (pickK < 0 || values[k]! > values[pickK]!)) pickK = k;
-    if (pickK < 0) pickK = values.indexOf(best);
-    ban[pickK] = false;
+}
+
+/**
+ * 초반 가드를 적용한 후보 · 값 · 막음. 거리 안 후보를 `probe` 개까지 두고 다시 읽어 값을 바꾸고, 최선보다 `maxLoss`
+ * 넘게 나쁜 수를 막는다. 후보는 거리 안에서 읽은 것만 남는다.
+ */
+export async function openingGuard(a: {
+  moves: readonly Move[];
+  grid: Grid;
+  me: Color;
+  cands: readonly Candidate[];
+  values: readonly number[];
+  banned: readonly boolean[] | null;
+  engine: EnginePort;
+  forbidden: readonly Move[];
+  /** 봇 탐색의 노드 · 후보 수. 후보마다 `nodes` 넘게 읽었으면 엔진 1순위를 따로 묻지 않는다. */
+  skill: { nodes: number; nbest: number };
+}): Promise<{ cands: Candidate[]; values: number[]; banned: boolean[] }> {
+  const order = a.cands
+    .map((c, k) => ({ c, v: a.values[k]!, k }))
+    .filter((x) => !a.banned?.[x.k] && openingNear(a.moves, x.c.move))
+    .sort((x, y) => y.v - x.v)
+    .map((x) => x.c);
+  // 봇 탐색이 얕으면 진짜 최선이 상위 후보에서 빠질 수 있다 — 그러면 남은 것 중 «최선»이 0.6 로짓 잃는 수였다
+  // (WASM, h8 i9 h7 h9 g9 뒤 g7 · 최선 i7). 엔진 1순위를 `nodes` 로 한 번 물어 읽을 후보 맨 앞에 둔다.
+  if (a.skill.nodes / Math.max(1, a.skill.nbest) < OPENING_GUARD.nodes) {
+    const r = await a.engine.search(placementsFor(a.moves), {
+      nodes: OPENING_GUARD.nodes,
+      nbest: 1,
+    });
+    const top = candidatesOf(r)[0];
+    if (
+      top &&
+      !isPass(top.move) &&
+      a.grid.isEmpty(top.move.x, top.move.y) &&
+      !a.forbidden.some((f) => sameMove(f, top.move)) &&
+      openingNear(a.moves, top.move)
+    ) {
+      const rest = order.filter((c) => !sameMove(c.move, top.move));
+      order.splice(0, order.length, top, ...rest);
+    }
   }
-  return ban;
+  let pool = order.slice(0, OPENING_GUARD.probe);
+  if (pool.length === 0)
+    pool = nearCells(a.grid, a.moves, a.me, a.forbidden).slice(0, OPENING_GUARD.probe);
+  if (pool.length === 0) {
+    // 거리 안에 둘 곳이 없다(판 가장자리의 금수 등) — 가드 없이 원래대로.
+    return {
+      cands: [...a.cands],
+      values: [...a.values],
+      banned: a.cands.map((_, k) => a.banned?.[k] ?? false),
+    };
+  }
+  const values: number[] = [];
+  for (const c of pool) {
+    if (pool.length === 1) {
+      values.push(rawValue(c));
+      break;
+    }
+    const r = await a.engine.search(placementsFor([...a.moves, c.move]), {
+      nodes: OPENING_GUARD.nodes,
+      nbest: 1,
+    });
+    const reply = candidatesOf(r)[0];
+    // 상대 응수가 없으면(판이 끝남 — 초반엔 거의 없다) 봇 값 그대로.
+    values.push(reply ? -rawValue(reply) : rawValue(c));
+  }
+  const best = Math.max(...values);
+  return {
+    cands: pool.map((c, k) => ({ move: c.move, ev: values[k]!, mate: null })),
+    values,
+    banned: values.map((v) => (best - v) / EV_SCALE > OPENING_GUARD.maxLoss),
+  };
 }
 
 export type DecisionReason = "win" | "block" | "lost" | "select" | "lapse" | "book";
@@ -306,7 +394,8 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
       rng,
       blocked: (m) => isForbidden(m, ban),
     });
-    let ok = b !== null;
+    // 2수는 흑 첫 돌에 붙인다 — 북이 먼 수를 내면 버린다(`미로` 는 드문 수가 개성이라 그대로).
+    let ok = b !== null && !(secondMoveGuardOn(bot, moves.length) && !openingNear(moves, b.move));
     if (b && openingGuardOn(bot, moves.length)) {
       prefetched = await realCandidates();
       if (!shapeOnly && prefetched.length > 0) {
@@ -395,14 +484,31 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
   if (skill.lossGuard && bot.tier !== "L" && !shapeOnly)
     ({ values, banned } = guardLosses(cands, values, state.vision));
   if (lapseClass === null && !shapeOnly && !dead && openingGuardOn(bot, moves.length)) {
-    const g = openingGuardBans(
+    ({ cands, values, banned } = await openingGuard({
       moves,
+      grid,
+      me,
       cands,
-      values.map((v, k) => (banned?.[k] ? -Infinity : v)),
-    );
-    const both = g.map((b, k) => b || (banned?.[k] ?? false));
-    // 패배 가드가 푼 후보를 초반 가드가 모두 막으면(거의 없다) 패배 가드만 따른다.
-    if (!both.every(Boolean)) banned = both;
+      values,
+      banned,
+      engine,
+      forbidden: await forbidden(),
+      skill,
+    }));
+  } else if (lapseClass === null && secondMoveGuardOn(bot, moves.length)) {
+    // 입문(L) · 모양 점수로 고르는 2수: 흑 첫 돌에 붙인 후보만(없으면 붙인 빈칸을 모양 점수로).
+    const near = cands.map((c) => openingNear(moves, c.move));
+    if (!near.some(Boolean)) {
+      const extra = nearCells(grid, moves, me, await forbidden());
+      if (extra.length > 0) {
+        cands = extra;
+        values = valuesWithVision(cands, null);
+        banned = null;
+      }
+    } else {
+      const both = near.map((n, k) => !n || (banned?.[k] ?? false));
+      if (!both.every(Boolean)) banned = both;
+    }
   }
   let weights = reganWeights(values, skill.s, skill.c);
   const features = styleFeatures(grid, cands, me, rule);
