@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { BoardCanvas } from "../../core/board/BoardCanvas";
 import type { BoardRender } from "../../core/board/board-renderer";
-import { ENGINE_LEVELS, levelOf, ratingOf } from "../../core/bots/levels";
+import { ADAPTIVE, adaptiveRange } from "../../core/bots/adaptive";
+import { ENGINE_LEVELS, levelOf, shownRating } from "../../core/bots/levels";
+import { REFERENCE_LEVELS, clampReferenceLevel } from "../../core/bots/reference";
 import { botsIn } from "../../core/bots/roster";
 import type { BotDefinition } from "../../core/bots/definition";
 import { T10_OFFER } from "../../core/bots/taraguchi";
@@ -16,6 +18,8 @@ import { useClockStore } from "../board/clockStore";
 import { ClockControl, ClockView } from "../board/ClockPanel";
 import { useBoardNotice } from "../board/boardNotice";
 import { useGameStore } from "../board/gameStore";
+import { MyRatingCard, MyRatingDetail, ResultRatingLine } from "./MyRating";
+import { useMyRatingStore } from "./myRatingStore";
 import {
   botName,
   botOf,
@@ -170,7 +174,9 @@ function BotFace({ bot }: { bot: BotDefinition }) {
 }
 
 function BotHeader({ bot, bubble }: { bot: BotDefinition; bubble: string | null }) {
-  const outside = bot.tier === "L" || bot.id === ENGINE_LEVELS[ENGINE_LEVELS.length - 1]!.bot.id;
+  const adaptive = bot.category === "adaptive";
+  const outside =
+    !adaptive && (bot.tier === "L" || bot.id === ENGINE_LEVELS[ENGINE_LEVELS.length - 1]!.bot.id);
   return (
     <div className="bothead" data-k="bot-head">
       <BotFace bot={bot} />
@@ -181,8 +187,13 @@ function BotHeader({ bot, bubble }: { bot: BotDefinition; bubble: string | null 
           </p>
         )}
         <p className="bothead__name">
-          {botName(bot)} <span className="bothead__rating tnum">{ratingOf(bot)}</span>
+          {botName(bot)} <span className="bothead__rating tnum">{shownRating(bot)}</span>
         </p>
+        {adaptive && (
+          <p className="panel__hint">
+            {t("판 흐름에 따라 세기가 바뀌어요. 지금 세기의 레이팅이에요")}
+          </p>
+        )}
         {outside && (
           <p className="panel__hint">{t("사람 기보 밖의 구간이라 늘인 추정 레이팅이에요")}</p>
         )}
@@ -197,18 +208,29 @@ const MODE_NOTE: Record<PlayMode, string> = {
   challenge: msg("도움 없이 둬요"),
   friendly: msg("힌트 3번 · 무르기 3번"),
   custom: msg("평가 막대 · 위협 표시 · 무르기 무제한"),
+  reference: msg("도움 없이 둬요"),
 };
 
 const CATEGORY_LABEL: Record<PlayCategory, string> = {
   intro: msg("입문"),
   style: msg("스타일"),
+  adaptive: msg("적응형"),
   engine: msg("엔진"),
+  reference: msg("기준 대국"),
 };
 const CATEGORY_NOTE: Record<PlayCategory, string> = {
   intro: msg("오목을 막 배우는 봇이에요. 바로 생긴 4 도 가끔 못 봐요"),
   style: msg("성격이 있는 봇이에요. 레이팅은 대국으로 잰 값이에요"),
+  adaptive: msg(
+    "지고 있으면 세게, 이기고 있으면 느슨하게 둬요. 판이 끝나면 내 추정 레이팅에 맞춰 옮겨요",
+  ),
   engine: msg("성격 없는 순수 세기 사다리예요. 레이팅은 대국으로 잰 값이에요"),
+  reference: msg(
+    "고정 앵커인 엔진 단계와 균형 개시로 흑백을 번갈아 둬요. 결과를 파일로 내보내 영점 교정에 보태 주세요",
+  ),
 };
+/** 분류 단추(기준 대국은 레이팅 카드에서 연다). */
+const PICK_CATEGORIES = ["intro", "style", "adaptive", "engine"] as const;
 
 const lang = () => (getLang() === "en" ? "en" : "ko");
 
@@ -218,7 +240,48 @@ function greeting(bot: BotDefinition): string | null {
   return g ? g[lang()] : null;
 }
 
-function BotList({ category }: { category: Exclude<PlayCategory, "engine"> }) {
+function AdaptiveList() {
+  const setup = usePlayStore((s) => s.setup);
+  const setSetup = usePlayStore((s) => s.setSetup);
+  const chosen = chosenBot(setup);
+  return (
+    <ul className="botlist" data-k="bot-list">
+      {ADAPTIVE.map((a) => {
+        const [lo, hi] = adaptiveRange(a);
+        return (
+          <li key={a.id}>
+            <button
+              type="button"
+              className="botlist__item"
+              aria-pressed={a.id === chosen.id}
+              data-bot={a.id}
+              onClick={() => setSetup({ botId: a.id })}
+            >
+              <span
+                className="botface"
+                style={{ background: a.color, color: inkOn(a.color) }}
+                aria-hidden="true"
+              >
+                {(getLang() === "en" ? a.name.en : a.name.ko).slice(0, 1)}
+              </span>
+              <span className="botlist__text">
+                <span className="botlist__name">
+                  {getLang() === "en" ? a.name.en : a.name.ko}{" "}
+                  <span className="bothead__rating tnum">
+                    {lo} ~ {hi}
+                  </span>
+                </span>
+                <span className="botlist__blurb">{a.blurb[lang()]}</span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function BotList({ category }: { category: "intro" | "style" }) {
   const setup = usePlayStore((s) => s.setup);
   const setSetup = usePlayStore((s) => s.setSetup);
   const chosen = chosenBot(setup);
@@ -236,7 +299,7 @@ function BotList({ category }: { category: Exclude<PlayCategory, "engine"> }) {
             <BotFace bot={b} />
             <span className="botlist__text">
               <span className="botlist__name">
-                {botName(b)} <span className="bothead__rating tnum">{ratingOf(b)}</span>
+                {botName(b)} <span className="bothead__rating tnum">{shownRating(b)}</span>
               </span>
               {b.blurb && <span className="botlist__blurb">{b.blurb[lang()]}</span>}
             </span>
@@ -248,52 +311,86 @@ function BotList({ category }: { category: Exclude<PlayCategory, "engine"> }) {
 }
 
 function SetupSide() {
+  const [view, setView] = useState<"setup" | "rating">("setup");
+  const setSetup = usePlayStore((s) => s.setSetup);
+  if (view === "rating")
+    return (
+      <MyRatingDetail
+        onClose={() => setView("setup")}
+        onPick={(patch) => {
+          setSetup(patch);
+          setView("setup");
+        }}
+      />
+    );
+  return <SetupPanels onRating={() => setView("rating")} />;
+}
+
+function SetupPanels({ onRating }: { onRating: () => void }) {
   const setup = usePlayStore((s) => s.setup);
   const setSetup = usePlayStore((s) => s.setSetup);
   const start = usePlayStore((s) => s.start);
   const busy = usePlayStore((s) => s.busy);
   const stopOther = usePlayStore((s) => s.stopOtherAndStart);
-  const engine = setup.category === "engine";
-  const chosen = levelOf(setup.level);
+  const profile = useMyRatingStore((s) => s.profile);
+  const reference = setup.category === "reference";
+  const engine = setup.category === "engine" || reference;
+  const chosen = levelOf(reference ? clampReferenceLevel(setup.level) : setup.level);
   const bot = engine ? chosen.bot : chosenBot(setup);
+  const lo = reference ? REFERENCE_LEVELS[0]! : 1;
+  const hi = reference ? REFERENCE_LEVELS.at(-1)! : ENGINE_LEVELS.length;
 
   return (
     <>
+      {!reference && <MyRatingCard onOpen={onRating} />}
       <section className="panel" data-k="play-setup">
         <BotHeader
           bot={bot}
           bubble={engine ? t("엔진 {n}단계예요", { n: chosen.level }) : greeting(bot)}
         />
-        <Segmented<PlayCategory>
-          label={t("봇 분류")}
-          value={setup.category}
-          options={(["intro", "style", "engine"] as const).map((c) => ({
-            value: c,
-            label: t(CATEGORY_LABEL[c]),
-          }))}
-          onChange={(category) => setSetup({ category })}
-        />
+        {reference ? (
+          <div className="panel__actions">
+            <p className="panel__hint panel__hint--inline">
+              {t("기준 대국 · 공개 레이팅 {r}", { r: profile?.rating ?? "?" })}
+            </p>
+            <button type="button" onClick={() => setSetup({ category: "engine" })}>
+              {t("기준 대국 그만두기")}
+            </button>
+          </div>
+        ) : (
+          <Segmented<PlayCategory>
+            label={t("봇 분류")}
+            value={setup.category}
+            options={PICK_CATEGORIES.map((c) => ({
+              value: c,
+              label: t(CATEGORY_LABEL[c]),
+            }))}
+            onChange={(category) => setSetup({ category })}
+          />
+        )}
         <p className="panel__hint">{t(CATEGORY_NOTE[setup.category])}</p>
-        {setup.category !== "engine" ? (
-          <BotList category={setup.category} />
+        {setup.category === "adaptive" ? (
+          <AdaptiveList />
+        ) : !engine ? (
+          <BotList category={setup.category as "intro" | "style"} />
         ) : (
           <label className="levelslider">
             <span className="levelslider__label">
-              {t("{n}단계", { n: chosen.level })} · <span className="tnum">{ratingOf(bot)}</span>
+              {t("{n}단계", { n: chosen.level })} · <span className="tnum">{shownRating(bot)}</span>
             </span>
             <input
               type="range"
-              min={1}
-              max={ENGINE_LEVELS.length}
+              min={lo}
+              max={hi}
               step={1}
-              value={setup.level}
+              value={chosen.level}
               aria-label={t("엔진 단계")}
-              aria-valuetext={t("{n}단계, 레이팅 {r}", { n: chosen.level, r: ratingOf(bot) })}
+              aria-valuetext={t("{n}단계, 레이팅 {r}", { n: chosen.level, r: shownRating(bot) })}
               onChange={(e) => setSetup({ level: Number(e.target.value) })}
             />
             <span className="levelslider__ends tnum" aria-hidden="true">
-              <span>{ratingOf(ENGINE_LEVELS[0]!.bot)}</span>
-              <span>{ratingOf(ENGINE_LEVELS[ENGINE_LEVELS.length - 1]!.bot)}</span>
+              <span>{shownRating(levelOf(lo).bot)}</span>
+              <span>{shownRating(levelOf(hi).bot)}</span>
             </span>
           </label>
         )}
@@ -301,83 +398,89 @@ function SetupSide() {
 
       <section className="panel" data-k="play-options">
         <h2 className="panel__title">{t("옵션")}</h2>
-        <div className="panel__rows">
-          <OptRow label={t("규칙")}>
-            <Segmented<PlayRule>
-              label={t("규칙")}
-              value={setup.rule}
-              options={[
-                { value: "renju", label: t("렌주") },
-                { value: "taraguchi10", label: t("타라구치-10") },
-              ]}
-              onChange={(rule) => setSetup({ rule })}
-            />
-          </OptRow>
-          {setup.rule === "renju" ? (
-            <>
-              <OptRow label={t("내 색")}>
-                <Segmented<ColorChoice>
-                  label={t("내 색")}
-                  value={setup.color}
-                  options={[
-                    { value: "black", label: t("흑") },
-                    { value: "white", label: t("백") },
-                    { value: "random", label: t("무작위") },
-                  ]}
-                  onChange={(color) => setSetup({ color })}
-                />
-              </OptRow>
-              <OptRow label={t("개시")}>
-                <Segmented<RenjuOpening>
-                  label={t("개시")}
-                  value={setup.opening}
-                  options={[
-                    { value: "none", label: t("자유") },
-                    { value: "rif", label: t("RIF") },
-                    { value: "swapFirst", label: t("첫 수 교환") },
-                  ]}
-                  onChange={(opening) => setSetup({ opening })}
-                />
-              </OptRow>
-              {setup.opening === "none" && (
-                <p className="panel__hint" data-k="t10-advice">
-                  {t("자유 렌주는 흑이 유리한 규칙이에요(균형 대국은 타라구치-10 추천)")}
-                </p>
-              )}
-            </>
-          ) : (
-            <OptRow label={t("처음 흑")}>
-              <Segmented<FirstChoice>
-                label={t("처음 흑을 쥘 쪽")}
-                value={setup.first}
+        {reference ? (
+          <p className="panel__hint" data-k="reference-rules">
+            {t("렌주 · 균형 5수 개시 · 흑백 번갈아 · 도움 없음")}
+          </p>
+        ) : (
+          <div className="panel__rows">
+            <OptRow label={t("규칙")}>
+              <Segmented<PlayRule>
+                label={t("규칙")}
+                value={setup.rule}
                 options={[
-                  { value: "me", label: t("나") },
-                  { value: "bot", label: t("봇") },
-                  { value: "random", label: t("무작위") },
+                  { value: "renju", label: t("렌주") },
+                  { value: "taraguchi10", label: t("타라구치-10") },
                 ]}
-                onChange={(first) => setSetup({ first })}
+                onChange={(rule) => setSetup({ rule })}
               />
             </OptRow>
-          )}
-          <OptRow label={t("모드")}>
-            <Segmented<PlayMode>
-              label={t("모드")}
-              value={setup.mode}
-              options={[
-                { value: "challenge", label: t("도전") },
-                { value: "friendly", label: t("친선") },
-                { value: "custom", label: t("사용자 정의") },
-              ]}
-              onChange={(mode) => setSetup({ mode })}
-            />
-          </OptRow>
-          <p className="panel__hint">{t(MODE_NOTE[setup.mode])}</p>
-          {IS_DESKTOP && (
-            <OptRow label={t("대국 시계")}>
-              <ClockControl />
+            {setup.rule === "renju" ? (
+              <>
+                <OptRow label={t("내 색")}>
+                  <Segmented<ColorChoice>
+                    label={t("내 색")}
+                    value={setup.color}
+                    options={[
+                      { value: "black", label: t("흑") },
+                      { value: "white", label: t("백") },
+                      { value: "random", label: t("무작위") },
+                    ]}
+                    onChange={(color) => setSetup({ color })}
+                  />
+                </OptRow>
+                <OptRow label={t("개시")}>
+                  <Segmented<RenjuOpening>
+                    label={t("개시")}
+                    value={setup.opening}
+                    options={[
+                      { value: "none", label: t("자유") },
+                      { value: "rif", label: t("RIF") },
+                      { value: "swapFirst", label: t("첫 수 교환") },
+                    ]}
+                    onChange={(opening) => setSetup({ opening })}
+                  />
+                </OptRow>
+                {setup.opening === "none" && (
+                  <p className="panel__hint" data-k="t10-advice">
+                    {t("자유 렌주는 흑이 유리한 규칙이에요(균형 대국은 타라구치-10 추천)")}
+                  </p>
+                )}
+              </>
+            ) : (
+              <OptRow label={t("처음 흑")}>
+                <Segmented<FirstChoice>
+                  label={t("처음 흑을 쥘 쪽")}
+                  value={setup.first}
+                  options={[
+                    { value: "me", label: t("나") },
+                    { value: "bot", label: t("봇") },
+                    { value: "random", label: t("무작위") },
+                  ]}
+                  onChange={(first) => setSetup({ first })}
+                />
+              </OptRow>
+            )}
+            <OptRow label={t("모드")}>
+              <Segmented<PlayMode>
+                label={t("모드")}
+                value={setup.mode}
+                options={[
+                  { value: "challenge", label: t("도전") },
+                  { value: "friendly", label: t("친선") },
+                  { value: "custom", label: t("사용자 정의") },
+                ]}
+                onChange={(mode) => setSetup({ mode })}
+              />
             </OptRow>
-          )}
-        </div>
+            <p className="panel__hint">{t(MODE_NOTE[setup.mode])}</p>
+            {IS_DESKTOP && (
+              <OptRow label={t("대국 시계")}>
+                <ClockControl />
+              </OptRow>
+            )}
+          </div>
+        )}
         {busy && (
           <p className="panel__hint" data-k="play-busy">
             {busy === "review"
@@ -526,9 +629,17 @@ function GameSide({ game }: { game: PlayGame }) {
               {t("그만두기")}
             </button>
           </div>
-          {game.setup.mode !== "challenge" && (
+          {game.adaptive ? (
+            <p className="panel__hint">
+              {t("적응형 봇과 둔 판은 내 렌주 레이팅 추정에 넣지 않아요")}
+            </p>
+          ) : game.setup.mode === "custom" ? (
+            <p className="panel__hint">
+              {t("사용자 정의 모드 판은 내 렌주 레이팅 추정에 넣지 않아요")}
+            </p>
+          ) : game.setup.mode === "friendly" ? (
             <p className="panel__hint">{t("도움을 쓴 판은 내 렌주 레이팅 추정에 넣지 않아요")}</p>
-          )}
+          ) : null}
         </section>
       )}
       {confirm && (
@@ -666,6 +777,7 @@ function ResultCard({ game }: { game: PlayGame }) {
       <p className="panel__hint">
         {t(END_TEXT[r.end] ?? "")} · {t("{n}수", { n: game.moves.length })}
       </p>
+      <ResultRatingLine />
       <div className="panel__actions">
         <button type="button" className="button--primary" onClick={toReview}>
           {t("리뷰하기")}

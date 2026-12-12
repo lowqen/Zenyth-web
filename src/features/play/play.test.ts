@@ -8,12 +8,14 @@ import {
   DEFAULT_SETUP,
   chosenBot,
   nextSetup,
+  remaining,
   setPlayEnginePortForTest,
   setThinkScaleForTest,
   undoFloor,
   usePlayStore,
   type PlaySetup,
 } from "./playStore";
+import { useMyRatingStore } from "./myRatingStore";
 
 /**
  * 가짜 엔진 — 천원에서 가까운 빈칸을 후보로, 첫 후보의 값을 크게 준다(봇이 교환을 거의 안 한다: 바꾸면 얻는 색이
@@ -240,5 +242,49 @@ describe("봇과 대국 — 입문 · 스타일 (B4)", () => {
     expect(nextSetup({ ...DEFAULT_SETUP, level: 3 })!.level).toBe(4);
     // 없는 봇을 고르면 그 분류의 첫 봇.
     expect(chosenBot({ ...first, botId: "nobody" }).id).toBe(intro[0]!.id);
+  });
+});
+
+describe("봇과 대국 — 적응형 · 기준 대국 (B5)", () => {
+  it("적응형 봇: 엔진 단계를 빌려 두고, 봇 수마다 단계를 적는다", async () => {
+    startWith({ category: "adaptive", botId: "meari", color: "black", rule: "renju" });
+    const g = s().game!;
+    expect(g.botId).toBe("meari");
+    expect(g.adaptive).toBeDefined();
+    const lv = g.adaptive!.level;
+    expect(lv).toBeGreaterThanOrEqual(11);
+    expect(lv).toBeLessThanOrEqual(17);
+    s().tap({ x: 7, y: 7 });
+    await settle();
+    expect(s().game!.moves).toHaveLength(2);
+    expect(s().game!.adaptive!.path).toEqual([lv]);
+    expect(nextSetup({ ...DEFAULT_SETUP, category: "adaptive", botId: "meari" })!.botId).toBe(
+      "geurimja",
+    );
+  });
+
+  it("기준 대국: 공개 레이팅이 없으면 엔진 대국, 있으면 균형 개시 · 도움 없음 · 흑백 번갈아", async () => {
+    useMyRatingStore.getState().setProfile(null);
+    startWith({ category: "reference", level: 14 });
+    expect(s().game!.setup.category).toBe("engine");
+    expect(s().game!.moves).toHaveLength(0);
+    s().leave();
+
+    useMyRatingStore.getState().setProfile({ rating: 1850, uncertainty: 40, lastOfficial: null });
+    const round = useMyRatingStore.getState().round;
+    startWith({ category: "reference", level: 14, mode: "friendly", opening: "rif" });
+    const g = s().game!;
+    expect(g.setup.mode).toBe("reference");
+    expect(g.setup.opening).toBe("balanced");
+    expect(g.reference!.profile.rating).toBe(1850);
+    expect(g.moves.length).toBeGreaterThanOrEqual(4);
+    expect(g.humanBlack).toBe(round % 2 === 0);
+    expect(undoFloor(g)).toBe(5);
+    expect(remaining(g)).toEqual({ hints: 0, undos: 0 });
+    await settle();
+    s().resign();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(useMyRatingStore.getState().round).toBe(round + 1);
+    useMyRatingStore.getState().setProfile(null);
   });
 });

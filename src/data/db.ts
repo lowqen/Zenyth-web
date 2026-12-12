@@ -130,19 +130,29 @@ export interface BotGameRow {
   /** 봇 레이팅을 잰 엔진의 해시. */
   engineSha: string;
   rule: "renju" | "taraguchi10";
-  opening: "none" | "rif" | "swapFirst" | null;
+  /** 렌주의 개시. `balanced` 는 기준 대국의 균형 개시(B5). */
+  opening: "none" | "rif" | "swapFirst" | "balanced" | null;
   /** 끝났을 때 내 색. */
   humanColor: "black" | "white";
   /** 내 점수: 1 · 0.5 · 0. */
   score: number;
   end: "five" | "boardFull" | "resigned" | "noMove";
-  mode: "challenge" | "friendly" | "custom";
+  mode: "challenge" | "friendly" | "custom" | "reference";
   hints: number;
   undos: number;
   /** 교환이 있었던 수 번호(타라구치 · 첫 수 이후 교환). */
   swaps: number[];
   /** 수순 — moveKey. */
   moves: number[];
+  /** 기준 대국(B5, §4.6)이면 그때의 내 공개 레이팅과 개시 이름. */
+  reference?: {
+    rating: number;
+    uncertainty: number | null;
+    lastOfficial: string | null;
+    opening: string;
+  };
+  /** 적응형 봇이면 봇 수마다 둔 엔진 단계. */
+  adaptiveLevels?: number[];
 }
 
 export class RapfiDb extends Dexie {

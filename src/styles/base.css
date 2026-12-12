@@ -9959,6 +9959,79 @@ button.libopenings__row:hover:not(:disabled) {
   font: var(--type-body-small);
   color: var(--c-on-surface-variant);
 }
+/* 내 렌주 레이팅(§7.2) — 고르는 패널 위 카드와 «자세히». 숫자 하나가 주인공이라 크게, 나머지는 힌트 글씨. */
+.myrating__row {
+  display: flex;
+  gap: var(--space-l);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.myrating__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.myrating__main {
+  font: var(--type-title-large);
+  color: var(--c-on-surface-variant);
+}
+.myrating__main[data-confirmed] {
+  font: var(--type-headline-small);
+  color: var(--c-on-surface);
+}
+.myrating__facts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-xs) var(--space-l);
+  margin: var(--space-l) 0 0;
+  font: var(--type-body-small);
+  color: var(--c-on-surface-variant);
+}
+.myrating__facts dd {
+  margin: 0;
+  color: var(--c-on-surface);
+  text-align: right;
+}
+/* 레이팅 변화 그래프: 선 하나(2px)와 95% 범위의 옅은 띠, 흐린 눈금. 글씨는 글씨 색이다. */
+.ratingchart {
+  margin: var(--space-l) 0 0;
+}
+.ratingchart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+.ratingchart__grid {
+  stroke: var(--c-outline-variant);
+  stroke-width: 1;
+}
+.ratingchart__tick {
+  font: var(--type-label-small);
+  fill: var(--c-on-surface-variant);
+}
+.ratingchart__band {
+  fill: var(--c-primary);
+  opacity: 0.14;
+}
+.ratingchart__line {
+  fill: none;
+  stroke: var(--c-primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ratingchart__dot {
+  fill: var(--c-primary);
+  stroke: var(--c-surface-container);
+  stroke-width: 2;
+}
+.ratingchart__cross {
+  stroke: var(--c-on-surface-variant);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
 /* 검수 화면(/dev/bot-review)의 수 목록 — 개발용이라 단순하게. */
 .reviewlist {
   display: flex;

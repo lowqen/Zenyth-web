@@ -1,0 +1,13 @@
+{
+  "method": "docs/봇-대국-설계.md §4.6 추가 교정, scripts/arena/calibrate.ts",
+  "note": "기준 사람 대국으로 맞춘 영점이에요. 참가자가 없으면 shift 0 · slope 1 이라 1차 보정 그대로예요. 표시 = 레이팅 + shift + (slope − 1) × (레이팅 − pivot).",
+  "participants": 0,
+  "games": 0,
+  "effectiveGames": 0,
+  "shift": 0,
+  "shiftSe": null,
+  "slope": 1,
+  "slopeSe": null,
+  "pivot": 2056,
+  "loo": null
+}

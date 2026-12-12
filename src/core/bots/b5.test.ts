@@ -1,0 +1,325 @@
+import { describe, expect, it } from "vitest";
+import {
+  ADAPT,
+  ADAPTIVE,
+  adaptStep,
+  adaptiveDefinition,
+  adaptiveIssues,
+  newAdaptState,
+  nearestLevel,
+  nextRemembered,
+  startLevel,
+} from "./adaptive";
+import { ENGINE_LEVELS, levelOf, ratingOf, shownRating } from "./levels";
+import {
+  CONFIRM,
+  blackAdvantage,
+  calibrated,
+  estimate,
+  exclusionOf,
+  recommend,
+  weighGames,
+  whrFit,
+  type BotInfo,
+  type MyGame,
+} from "./my-rating";
+import {
+  REFERENCE_LEVELS,
+  REFERENCE_OPENINGS,
+  parseReferenceExport,
+  referenceRound,
+} from "./reference";
+import { RATED_BOTS, botInfo } from "./roster";
+import type { Threat } from "./shapes";
+import { EV_SCALE } from "./values";
+
+const DAY = 86_400_000;
+const SHA = "sha";
+const bot = (id: string, rating: number, family = id): BotInfo => ({
+  id,
+  version: 1,
+  rating,
+  ci95: 60,
+  family,
+});
+const BOTS = [bot("a", 1700), bot("b", 1800), bot("c", 1900), bot("d", 2000), bot("e", 2100)];
+const lookup = (id: string) => BOTS.find((b) => b.id === id);
+
+function game(over: Partial<MyGame> & { botId: string; score: number }, i = 0): MyGame {
+  return {
+    date: Date.UTC(2026, 5, 1) + i * DAY,
+    botVersion: 1,
+    engineSha: SHA,
+    rule: "taraguchi10",
+    opening: null,
+    humanColor: i % 2 ? "white" : "black",
+    mode: "challenge",
+    hints: 0,
+    undos: 0,
+    moves: [i],
+    ...over,
+  };
+}
+
+describe("내 렌주 레이팅 — WHR", () => {
+  it("1900 상대 반반이면 1900, 이기면 위 · 지면 아래", () => {
+    const even = whrFit(
+      weighGames(
+        Array.from({ length: 10 }, (_, i) => game({ botId: "c", score: i % 2 }, 0)),
+        lookup,
+        SHA,
+      ).counted,
+    );
+    expect(even).toHaveLength(1);
+    // 같은 봇과 거듭 둔 판은 무게가 줄어 앞의 패가 조금 더 무겁다.
+    expect(Math.abs(even[0]!.rating - 1900)).toBeLessThan(20);
+    const win = estimate(
+      Array.from({ length: 10 }, (_, i) => game({ botId: "c", score: i < 7 ? 1 : 0 }, i)),
+      lookup,
+      SHA,
+      Date.UTC(2026, 6, 1),
+    )!;
+    expect(win.rating).toBeGreaterThan(1900);
+    const lose = estimate(
+      Array.from({ length: 10 }, (_, i) => game({ botId: "c", score: i < 3 ? 1 : 0 }, i)),
+      lookup,
+      SHA,
+      Date.UTC(2026, 6, 1),
+    )!;
+    expect(lose.rating).toBeLessThan(1900);
+  });
+
+  it("하루 한 판, 위너 과정: 날마다 값이 있고 최근 판을 따라간다", () => {
+    const rows = [
+      ...Array.from({ length: 30 }, (_, i) => game({ botId: "a", score: i % 2 }, i)),
+      ...Array.from({ length: 30 }, (_, i) => game({ botId: "e", score: i % 2 }, 200 + i)),
+    ];
+    const days = whrFit(weighGames(rows, lookup, SHA).counted);
+    expect(days).toHaveLength(60);
+    expect(days[0]!.rating).toBeLessThan(days.at(-1)!.rating);
+    expect(days.at(-1)!.rating - days[0]!.rating).toBeGreaterThan(40);
+    for (const d of days) expect(d.sd).toBeGreaterThan(0);
+  });
+
+  it("오래 안 두면 오늘의 범위가 넓어진다", () => {
+    const rows = Array.from({ length: 20 }, (_, i) =>
+      game({ botId: BOTS[i % 5]!.id, score: i % 2 }, i),
+    );
+    const soon = estimate(rows, lookup, SHA, Date.UTC(2026, 5, 22))!;
+    const late = estimate(rows, lookup, SHA, Date.UTC(2027, 5, 22))!;
+    expect(late.parts.games).toBeGreaterThan(soon.parts.games + 20);
+    expect(late.rating).toBeCloseTo(soon.rating, 6);
+  });
+});
+
+describe("내 렌주 레이팅 — 넣는 판과 무게", () => {
+  it("도움 · 사용자 정의 · 적응형 · 판본 · 엔진이 다르면 뺀다", () => {
+    const b = lookup("c")!;
+    expect(exclusionOf(game({ botId: "c", score: 1 }), b, SHA)).toBeNull();
+    expect(exclusionOf(game({ botId: "c", score: 1, mode: "friendly" }), b, SHA)).toBeNull();
+    expect(exclusionOf(game({ botId: "c", score: 1, hints: 1, mode: "friendly" }), b, SHA)).toBe(
+      "help",
+    );
+    expect(exclusionOf(game({ botId: "c", score: 1, mode: "custom" }), b, SHA)).toBe("custom");
+    expect(exclusionOf(game({ botId: "c", score: 1, botVersion: 2 }), b, SHA)).toBe("version");
+    expect(exclusionOf(game({ botId: "c", score: 1, engineSha: "x" }), b, SHA)).toBe("engine");
+    expect(exclusionOf(game({ botId: "z", score: 1 }), undefined, SHA)).toBe("unknownBot");
+    expect(exclusionOf(game({ botId: "saessak", score: 1 }), botInfo("saessak"), SHA)).toBe(
+      "adaptive",
+    );
+  });
+
+  it("같은 봇은 갈수록 덜 세고, 같은 수순 되풀이는 크게 줄인다", () => {
+    const moves = Array.from({ length: 20 }, (_, k) => k);
+    const rows = Array.from({ length: 9 }, (_, i) => game({ botId: "c", score: 1, moves }, i));
+    const { counted } = weighGames(rows, lookup, SHA);
+    expect(counted[0]!.weight).toBe(1);
+    expect(counted[0]!.repeat).toBe(false);
+    expect(counted[1]!.repeat).toBe(true);
+    expect(counted[1]!.weight).toBeCloseTo((1 / (1 + 1 / 8)) * 0.2, 9);
+    const fresh = weighGames(
+      Array.from({ length: 9 }, (_, i) => game({ botId: "c", score: 1 }, i)),
+      lookup,
+      SHA,
+    ).counted;
+    expect(fresh[8]!.weight).toBeCloseTo(0.5, 9);
+  });
+
+  it("같은 계열의 다른 봇과 둔 판도 반만큼 줄인다", () => {
+    const fam = [bot("x", 1900, "intro"), bot("y", 1900, "intro")];
+    const look = (id: string) => fam.find((b) => b.id === id);
+    const rows = Array.from({ length: 16 }, (_, i) => game({ botId: "x", score: 1 }, i));
+    rows.push(game({ botId: "y", score: 1 }, 20));
+    expect(weighGames(rows, look, SHA).counted.at(-1)!.weight).toBeCloseTo(1 / 2, 9);
+  });
+
+  it("흑백 이점: 개시 규칙이 있으면 0, 자유 렌주 · 첫 수 교환은 아레나 값", () => {
+    expect(blackAdvantage({ rule: "taraguchi10", opening: null }, 2200)).toBe(0);
+    expect(blackAdvantage({ rule: "renju", opening: "rif" }, 2200)).toBe(0);
+    expect(blackAdvantage({ rule: "renju", opening: "balanced" }, 2200)).toBe(0);
+    expect(blackAdvantage({ rule: "renju", opening: "none" }, 2200)).toBe(336);
+    expect(blackAdvantage({ rule: "renju", opening: "swapFirst" }, 1700)).toBe(148);
+    const rows = [
+      game({ botId: "c", score: 1, rule: "renju", opening: "none", humanColor: "black" }),
+      game({ botId: "c", score: 1, rule: "renju", opening: "none", humanColor: "white" }, 1),
+    ];
+    const [b, w] = weighGames(rows, lookup, SHA).counted;
+    expect(b!.advantage).toBe(148);
+    expect(w!.advantage).toBe(-148);
+  });
+});
+
+describe("내 렌주 레이팅 — 확정 · 추천", () => {
+  it("판이 적거나 봇이 한 가지면 추정 중", () => {
+    const one = estimate(
+      Array.from({ length: 40 }, (_, i) => game({ botId: "c", score: i % 2 }, i)),
+      lookup,
+      SHA,
+      Date.UTC(2026, 9, 1),
+    )!;
+    expect(one.confirmed).toBe(false);
+    expect(one.distinctBots).toBe(1);
+    expect(one.needMore).toBeGreaterThanOrEqual(CONFIRM.distinctBots - 1);
+  });
+
+  it("다섯 봇과 흑백 고르게 많이 두면 숫자가 나온다", () => {
+    const rows = Array.from({ length: 150 }, (_, i) =>
+      game({ botId: BOTS[i % 5]!.id, score: (i * 7) % 3 === 0 ? 0 : i % 2 }, i),
+    );
+    const e = estimate(rows, lookup, SHA, Date.UTC(2026, 11, 1))!;
+    expect(e.confirmed).toBe(true);
+    expect(e.needMore).toBe(0);
+    expect(e.ci95).toBeLessThanOrEqual(CONFIRM.ci95);
+    expect(e.parts.scale).toBeGreaterThanOrEqual(150);
+  });
+
+  it("추천은 반반에 가깝고 덜 둔 봇부터", () => {
+    const r = recommend(1900, BOTS, [], 2);
+    expect(r[0]!.id).toBe("c");
+    const counted = weighGames(
+      Array.from({ length: 20 }, (_, i) => game({ botId: "c", score: 1 }, i)),
+      lookup,
+      SHA,
+    ).counted;
+    expect(recommend(1900, BOTS, counted, 1)[0]!.id).not.toBe("c");
+  });
+
+  it("앱의 봇 값: 엔진 단계 · 명단은 레이팅이 있고, 적응형은 빠진다", () => {
+    expect(RATED_BOTS).toHaveLength(ENGINE_LEVELS.length + 11);
+    for (const b of RATED_BOTS) {
+      expect(b.rating).toBeGreaterThan(0);
+      expect(b.ci95).toBeGreaterThan(0);
+    }
+    expect(botInfo("engine-14")?.family).toBe("engine:14");
+    expect(botInfo("kongi")?.family).toBe("intro");
+    for (const a of ADAPTIVE) expect(botInfo(a.id)?.adaptive).toBe(true);
+  });
+
+  it("교정이 없으면 표시 레이팅은 그대로다", () => {
+    expect(calibrated(1834)).toBe(1834);
+    for (const l of ENGINE_LEVELS) expect(shownRating(l.bot)).toBe(ratingOf(l.bot));
+  });
+});
+
+const four: Threat = { kind: "four", dir: 0, diagonal: false, split: false, points: [] };
+
+describe("적응형 봇", () => {
+  it("정의: 다섯, 범위가 단계 안, 문구에 대시 없음 · 영어에 한글 없음", () => {
+    expect(ADAPTIVE).toHaveLength(5);
+    for (const a of ADAPTIVE) {
+      expect(adaptiveIssues(a)).toEqual([]);
+      const lines = [a.blurb, ...Object.values(a.lines).flat()];
+      for (const l of lines) {
+        expect(l.ko + l.en).not.toMatch(/[-—–]/);
+        expect(l.en).not.toMatch(/[가-힣]/);
+      }
+    }
+  });
+
+  it("엔진 단계: 크게 이기면 느슨하게, 지면 세게, 틈과 범위를 지킨다", () => {
+    const b = ADAPTIVE.find((x) => x.id === "meari")!;
+    let st = newAdaptState(14);
+    const step = (ply: number, logit: number) =>
+      (st = adaptStep(b, st, { ply, value: logit * EV_SCALE, humanThreats: [], botThreats: [] }));
+    step(10, -2);
+    expect(st.level).toBe(15);
+    step(12, -2); // 틈 4 수 안
+    expect(st.level).toBe(15);
+    step(14, -2);
+    step(18, -2);
+    step(22, -2);
+    expect(st.level).toBe(14 + ADAPT.maxDrift);
+    step(26, 3);
+    expect(st.level).toBe(16);
+    step(30, 0.5);
+    expect(st.level).toBe(16);
+    expect(st.path).toHaveLength(7);
+    const def = adaptiveDefinition(b, st.level);
+    expect(def.skill).toEqual(levelOf(16).bot.skill);
+    expect(def.id).toBe("meari");
+    expect(def.category).toBe("adaptive");
+  });
+
+  it("모양 점수 단계: 상대의 강한 위협이 이어지면 세게", () => {
+    const b = ADAPTIVE[0]!;
+    let st = newAdaptState(3);
+    st = adaptStep(b, st, { ply: 8, value: 5, humanThreats: [four], botThreats: [] });
+    expect(st.level).toBe(3);
+    st = adaptStep(b, st, { ply: 10, value: 5, humanThreats: [four], botThreats: [] });
+    expect(st.level).toBe(4);
+  });
+
+  it("시작 단계: 추정 근처, 없으면 지난 판, 그것도 없으면 가운데", () => {
+    const b = ADAPTIVE.find((x) => x.id === "meari")!;
+    expect(startLevel(b, 1810, null)).toBe(nearestLevel(b, 1810));
+    expect(ratingOf(levelOf(startLevel(b, 1810, null)).bot)).toBeCloseTo(1815, -2);
+    expect(startLevel(b, 9999, null)).toBe(b.levels[1]);
+    expect(startLevel(b, null, 3)).toBe(b.levels[0]);
+    expect(startLevel(b, null, null)).toBe(14);
+    expect(nextRemembered(b, 14, 1)).toBe(15);
+    expect(nextRemembered(b, 14, 0)).toBe(13);
+    expect(nextRemembered(b, b.levels[1], 1)).toBe(b.levels[1]);
+  });
+});
+
+describe("기준 대국", () => {
+  it("단계는 사람 기보 범위, 개시는 균형 5수, 같은 개시를 흑백 바꿔 한 번씩", () => {
+    expect(REFERENCE_LEVELS.length).toBeGreaterThanOrEqual(10);
+    for (const n of REFERENCE_LEVELS) expect(ratingOf(levelOf(n).bot)).toBeGreaterThan(1350);
+    for (const o of REFERENCE_OPENINGS) expect([4, 5]).toContain(o.moves.length);
+    const [a, b, c] = [0, 1, 2].map(referenceRound);
+    expect(a!.opening.name).toBe(b!.opening.name);
+    expect(a!.humanBlack).not.toBe(b!.humanBlack);
+    expect(c!.opening.name).not.toBe(a!.opening.name);
+  });
+
+  it("파일은 이름 없이 공개 레이팅만, 모양이 틀리면 읽지 않는다", () => {
+    const file = {
+      kind: "zenyth-reference",
+      version: 1,
+      exportedAt: "2026-12-12",
+      participant: { rating: 2100, uncertainty: 50, lastOfficial: "2026-10-01" },
+      games: [
+        {
+          date: 1,
+          botId: "engine-17",
+          botVersion: 2,
+          arenaBot: "2055g",
+          engineSha: SHA,
+          opening: "x",
+          humanColor: "black",
+          score: 1,
+          moves: [],
+        },
+      ],
+    };
+    expect(parseReferenceExport(file).participant.rating).toBe(2100);
+    expect(() => parseReferenceExport({ ...file, kind: "other" })).toThrow();
+    expect(() =>
+      parseReferenceExport({
+        ...file,
+        participant: { rating: 20, uncertainty: null, lastOfficial: null },
+      }),
+    ).toThrow();
+  });
+});

@@ -1979,4 +1979,82 @@ export const EN: Readonly<Record<string, string>> = {
     "There are also five beginner bots and six style bots, each with its own character",
   "봇이 인사하고 대국 중에 가끔 말을 걸어요":
     "Bots greet you and sometimes speak up during the game",
+  "아직 넣은 판이 없어요": "No counted games yet",
+  "도전 모드로 봇과 두면 쌓여요": "Play bots in Challenge mode to build it up",
+  "추정 중": "Estimating",
+  "{n}판 더 두면 나와요 · 지금 {k}판": "About {n} more {n|game|games} to go · {k} so far",
+  "95% 범위 {lo} ~ {hi} · 봇 대국 {n}판": "95% range {lo} to {hi} · {n} bot {n|game|games}",
+  "레이팅이 공개된 선수 {n}명의 앱 대국으로 교정했어요":
+    "Calibrated with app games by {n} publicly rated {n|player|players}",
+  "RenjuNet 기보 통계 기반 1차 보정이에요. 대회 기보의 수의 질로 봇 척도를 맞춘 값이라, 앱에서 가볍게 둔 판이 많으면 실제보다 조금 낮게 나올 수 있어요":
+    "First calibration from RenjuNet game statistics. The bot scale is matched to the move quality of tournament games, so casual app games may come out a little low",
+  "내 렌주 레이팅": "My renju rating",
+  자세히: "Details",
+  "내 렌주 레이팅 추정 {r} (±{ci})": "My renju rating estimate {r} (±{ci})",
+  "내 렌주 레이팅 추정 중 · {n}판 더": "Estimating my renju rating · {n} more {n|game|games}",
+  "날짜별 내 렌주 레이팅 추정과 95% 범위": "My renju rating estimate by date, with the 95% range",
+  날짜: "Date",
+  추정: "Estimate",
+  "95% 범위": "95% range",
+  돌아가기: "Back",
+  "사람 기보({lo} ~ {hi}) 밖이라 늘인 추정이에요":
+    "Outside the human game range ({lo} to {hi}), so this is an extrapolated estimate",
+  "판수 몫": "From game count",
+  "봇 레이팅 몫": "From bot ratings",
+  "척도 몫": "From the scale",
+  "서로 다른 봇": "Different bots",
+  "비슷한 봇(±200)": "Bots nearby (±200)",
+  "흑 · 백": "Black · White",
+  "무게를 단 판수": "Weighted games",
+  "넣지 않은 판": "Not counted",
+  "힌트 · 무르기를 쓴 판": "games with hints or takebacks",
+  "사용자 정의 모드 판": "Custom mode games",
+  "적응형 봇과 둔 판": "games against adaptive bots",
+  "지금 없는 봇과 둔 판": "games against bots that no longer exist",
+  "그 뒤 다시 잰 봇과 둔 판": "games against bots measured again since",
+  "엔진이 바뀌기 전의 판": "games from before an engine change",
+  "다음 추천 봇": "Recommended next bots",
+  "이길 확률이 반반에 가까운 봇과 둘수록 적은 판으로 범위가 좁아져요. 훨씬 약한 봇을 이긴 판은 거의 반영되지 않아요":
+    "Bots you beat about half the time narrow the range fastest. Wins over much weaker bots barely count",
+  "이길 확률 {p}%": "{p}% to win",
+  "어떻게 계산하나요": "How it's calculated",
+  "rating.renju.net 과 같은 WHR 이에요. 하루마다의 레이팅이 천천히 변한다고 보고, 봇 레이팅을 아는 상대로 둔 판으로 내 레이팅만 풀어요. 오래전 판일수록 덜 반영돼요":
+    "The same WHR as rating.renju.net. Your rating is assumed to drift slowly day by day and is solved from games against bots with known ratings. Older games count less",
+  "도전 모드와 도움을 쓰지 않은 친선 모드 판만 넣어요. 같은 봇과 거듭 둔 판은 갈수록 덜 세고, 같은 수순을 되풀이한 판은 크게 줄여요":
+    "Only Challenge games and Friendly games without help are counted. Repeat games against the same bot count less and less, and repeated sequences count much less",
+  "서로 다른 봇 {a}개 이상, 추정 근처 봇 {b}개 이상, 흑백 모두, {c}판 이상이고 95% 범위가 ±{d} 안이면 숫자가 나와요":
+    "A number appears once you have {a} or more different bots, {b} or more bots near your estimate, both colors, {c} or more games, and a 95% range within ±{d}",
+  "기록 내보내기": "Export games",
+  "기록 가져오기": "Import games",
+  "{a}판을 가져왔어요 · 이미 있는 판 {b}": "Imported {a} {a|game|games} · {b} already there",
+  "봇 대국 기록 파일이 아니에요": "That isn't a bot games file",
+  "기준 대국": "Reference games",
+  "rating.renju.net 에 레이팅이 있다면 기준 대국으로 봇 척도의 영점을 맞추는 데 도움을 줄 수 있어요. 이름은 남기지 않고 공개 레이팅 숫자만 파일에 담겨요":
+    "If you have a rating on rating.renju.net, reference games help zero the bot scale. No name is kept; the file holds only your public rating number",
+  "공개 레이팅": "Public rating",
+  "± (모르면 0)": "± (0 if unknown)",
+  "마지막 공식 대국 날짜": "Last rated game date",
+  "자기 레이팅 근처의 서로 다른 엔진 단계 2개 이상과 10~20판을 권해요. 개시는 아레나와 같은 균형 5수이고, 흑백은 판마다 번갈아요":
+    "We suggest 10 to 20 games against two or more engine levels near your rating. Openings are the arena's balanced five-move set, and colors alternate each game",
+  "기준 대국 고르기": "Set up reference games",
+  "기준 대국 내보내기 ({n}판)": "Export reference games ({n})",
+  "판 흐름에 따라 세기가 바뀌어요. 지금 세기의 레이팅이에요":
+    "Strength changes with the game. This is the rating of its current strength",
+  적응형: "Adaptive",
+  "지고 있으면 세게, 이기고 있으면 느슨하게 둬요. 판이 끝나면 내 추정 레이팅에 맞춰 옮겨요":
+    "They play harder when behind and ease off when ahead. After each game they move toward your estimated rating",
+  "고정 앵커인 엔진 단계와 균형 개시로 흑백을 번갈아 둬요. 결과를 파일로 내보내 영점 교정에 보태 주세요":
+    "Play the fixed anchor engine levels from balanced openings, alternating colors. Export the results to help calibrate the scale",
+  "기준 대국 · 공개 레이팅 {r}": "Reference games · public rating {r}",
+  "기준 대국 그만두기": "Leave reference games",
+  "렌주 · 균형 5수 개시 · 흑백 번갈아 · 도움 없음":
+    "Renju · balanced five-move opening · alternating colors · no help",
+  "적응형 봇과 둔 판은 내 렌주 레이팅 추정에 넣지 않아요":
+    "Games against adaptive bots don't count toward my renju rating estimate",
+  "사용자 정의 모드 판은 내 렌주 레이팅 추정에 넣지 않아요":
+    "Custom mode games don't count toward my renju rating estimate",
+  "적응형 봇 다섯은 판 흐름과 내 실력에 맞춰 세기를 바꿔요":
+    "Five adaptive bots adjust their strength to the game and to your level",
+  "봇 대국 기록으로 내 렌주 레이팅을 오차 범위와 함께 추정해요":
+    "Your bot games estimate your renju rating, with an error range",
 };

@@ -1,4 +1,14 @@
 import { create } from "zustand";
+import {
+  ADAPTIVE,
+  adaptStep,
+  adaptiveBot,
+  adaptiveDefinition,
+  newAdaptState,
+  nextRemembered,
+  startLevel,
+  type AdaptState,
+} from "../../core/bots/adaptive";
 import type { BotDefinition, LineEvent } from "../../core/bots/definition";
 import {
   BOT_NODE_CAP,
@@ -24,6 +34,12 @@ import {
   newBotGameState,
   type BotGameState,
 } from "../../core/bots/policy";
+import {
+  REFERENCE_LEVELS,
+  clampReferenceLevel,
+  referenceRound,
+  type ReferenceProfile,
+} from "../../core/bots/reference";
 import { seededRng, type Rng } from "../../core/bots/rng";
 import { threatsAt } from "../../core/bots/shapes";
 import {
@@ -46,6 +62,7 @@ import { EngineUnavailableError, storeEnginePort } from "../../engine/bot-port";
 import { useEngineStore, type EngineOwner } from "../../engine/engine-state";
 import { getLang, t } from "../../i18n/i18n";
 import { useClockStore } from "../board/clockStore";
+import { useMyRatingStore } from "./myRatingStore";
 import { IS_DESKTOP } from "../../app/desktop/platform";
 
 /**
@@ -61,12 +78,14 @@ import { IS_DESKTOP } from "../../app/desktop/platform";
  */
 
 export type PlayRule = "renju" | "taraguchi10";
-export type RenjuOpening = "none" | "rif" | "swapFirst";
+/** `balanced` 는 기준 대국 전용(아레나의 균형 5수 개시, §4.6). 고르는 화면에는 없다. */
+export type RenjuOpening = "none" | "rif" | "swapFirst" | "balanced";
 export type ColorChoice = "black" | "white" | "random";
 export type FirstChoice = "me" | "bot" | "random";
-export type PlayMode = "challenge" | "friendly" | "custom";
-/** 고르는 화면의 분류(§6). 엔진은 슬라이더, 나머지는 목록이다. */
-export type PlayCategory = "intro" | "style" | "engine";
+/** `reference` 는 기준 대국(§4.6) — 도움 없이, 규칙 · 개시 · 색이 정해져 있다. */
+export type PlayMode = "challenge" | "friendly" | "custom" | "reference";
+/** 고르는 화면의 분류(§6). 엔진 · 기준 대국은 슬라이더, 나머지는 목록이다. 기준 대국은 레이팅 카드에서 연다. */
+export type PlayCategory = "intro" | "style" | "adaptive" | "engine" | "reference";
 
 export interface PlaySetup {
   category: PlayCategory;
@@ -99,6 +118,7 @@ export const MODE_LIMITS: Readonly<Record<PlayMode, { hints: number; undos: numb
   challenge: { hints: 0, undos: 0 },
   friendly: { hints: 3, undos: 3 },
   custom: { hints: Infinity, undos: Infinity },
+  reference: { hints: 0, undos: 0 },
 };
 
 export type PlayEnd = BotGameRow["end"];
@@ -131,6 +151,10 @@ export interface PlayGame {
   saved: boolean;
   /** 말풍선: 마지막으로 말한 수 번호와 지난 봇 수의 값(대국 중 말을 고른다, `core/bots/lines.ts`). */
   talk?: { lastPly: number; prevValue: number | null };
+  /** 적응형 봇이면 지금 단계(§6). */
+  adaptive?: AdaptState;
+  /** 기준 대국이면 그때의 공개 레이팅과 개시 이름(§4.6). */
+  reference?: { profile: ReferenceProfile; opening: string };
 }
 
 /** 사람에게 기다리는 판 바깥의 결정. */
@@ -188,17 +212,44 @@ interface PlayState {
 }
 
 const STORE_KEY = "zenyth.play.v1";
+/** 적응형 봇마다 다음 판의 시작 단계(내 추정이 아직 없을 때 쓴다). */
+const ADAPT_KEY = "zenyth.adaptive.v1";
 const BOARD = 15;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const colorOf = (n: number): StoneColor => (n % 2 === 0 ? "black" : "white");
 const humanColor = (g: PlayGame): StoneColor => (g.humanBlack ? "black" : "white");
 const humanToMove = (g: PlayGame): boolean => colorOf(g.moves.length) === humanColor(g);
-export const botOf = (g: PlayGame): BotDefinition => anyBot(g.botId) ?? levelOf(g.setup.level).bot;
+export function botOf(g: PlayGame): BotDefinition {
+  const a = g.adaptive && adaptiveBot(g.botId);
+  if (a) return adaptiveDefinition(a, g.adaptive!.level);
+  return anyBot(g.botId) ?? levelOf(g.setup.level).bot;
+}
 
-/** 고르는 화면에서 고른 봇(자유 렌주의 색 보정 전). 목록 분류인데 고른 봇이 없으면 그 분류의 첫 봇. */
+function rememberedLevels(): Record<string, number> {
+  try {
+    return (JSON.parse(localStorage.getItem(ADAPT_KEY) ?? "{}") as Record<string, number>) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** 적응형 봇의 이번 판 시작 단계 — 넣은 판이 셋 이상이면 내 추정 근처, 아니면 지난 판이 남긴 단계. */
+export function adaptiveStart(id: string): number {
+  const b = adaptiveBot(id) ?? ADAPTIVE[0]!;
+  const est = useMyRatingStore.getState().estimate;
+  const remembered = typeof localStorage === "undefined" ? undefined : rememberedLevels()[b.id];
+  return startLevel(b, est && est.counted >= 3 ? est.rating : null, remembered ?? null);
+}
+
+/** 고르는 화면에서 고른 봇. 목록 분류인데 고른 봇이 없으면 그 분류의 첫 봇. */
 export function chosenBot(s: PlaySetup): BotDefinition {
   if (s.category === "engine") return levelOf(s.level).bot;
+  if (s.category === "reference") return levelOf(clampReferenceLevel(s.level)).bot;
+  if (s.category === "adaptive") {
+    const a = ADAPTIVE.find((b) => b.id === s.botId) ?? ADAPTIVE[0]!;
+    return adaptiveDefinition(a, adaptiveStart(a.id));
+  }
   const list = botsIn(s.category);
   return list.find((b) => b.id === s.botId) ?? list[0] ?? levelOf(s.level).bot;
 }
@@ -207,6 +258,15 @@ export function chosenBot(s: PlaySetup): BotDefinition {
 export function nextSetup(s: PlaySetup): PlaySetup | null {
   if (s.category === "engine")
     return s.level < ENGINE_LEVELS.length ? { ...s, level: s.level + 1 } : null;
+  if (s.category === "reference") {
+    const lv = clampReferenceLevel(s.level);
+    return lv < REFERENCE_LEVELS.at(-1)! ? { ...s, level: lv + 1 } : null;
+  }
+  if (s.category === "adaptive") {
+    const i = ADAPTIVE.findIndex((b) => b.id === chosenBot(s).id);
+    const next = ADAPTIVE[i + 1];
+    return next ? { ...s, botId: next.id } : null;
+  }
   const list = botsIn(s.category);
   const i = list.findIndex((b) => b.id === chosenBot(s).id);
   const next = list[i + 1];
@@ -238,6 +298,7 @@ export const needsForbidden = (g: PlayGame): boolean =>
 export function undoFloor(g: PlayGame): number {
   if (g.setup.rule === "taraguchi10") return T10_DONE_PLY;
   if (g.setup.opening === "rif") return 3;
+  if (g.setup.opening === "balanced") return g.reference ? 5 : 0;
   if (g.setup.opening === "swapFirst") return 1;
   return 0;
 }
@@ -292,7 +353,12 @@ function loadSaved(): { setup: PlaySetup; game: PlayGame | null } {
       game?: PlayGame | null;
     } | null;
     const setup = { ...DEFAULT_SETUP, ...(x?.setup ?? {}) };
-    if (!["intro", "style", "engine"].includes(setup.category)) setup.category = "engine";
+    if (!["intro", "style", "adaptive", "engine", "reference"].includes(setup.category))
+      setup.category = "engine";
+    // 기준 대국 고르기는 남기지 않는다(공개 레이팅을 넣고 다시 연다).
+    if (setup.category === "reference") setup.category = "engine";
+    if (setup.opening === "balanced") setup.opening = "none";
+    if (setup.mode === "reference") setup.mode = "challenge";
     const game = x?.game && Array.isArray(x.game.moves) ? x.game : null;
     return { setup, game };
   } catch {
@@ -377,15 +443,14 @@ export const usePlayStore = create<PlayState>((set, get) => {
   };
 
   const record = async (g: PlayGame, bot: BotDefinition) => {
-    const d = db();
-    if (!d || !g.result || g.saved) return;
+    if (!g.result || g.saved) return;
     patchGame({ saved: true });
     const me = humanColor(g);
     const row: BotGameRow = {
       date: Date.now(),
       botId: bot.id,
       botVersion: bot.version,
-      chosenBotId: chosenBot(g.setup).id,
+      chosenBotId: bot.id,
       engineSha: LEVELS_ENGINE_SHA,
       rule: g.setup.rule,
       opening: g.setup.rule === "renju" ? g.setup.opening : null,
@@ -398,11 +463,38 @@ export const usePlayStore = create<PlayState>((set, get) => {
       swaps: g.swaps,
       moves: g.moves.map((m) => moveKey(m, BOARD)),
     };
+    if (g.reference)
+      row.reference = {
+        rating: g.reference.profile.rating,
+        uncertainty: g.reference.profile.uncertainty,
+        lastOfficial: g.reference.profile.lastOfficial,
+        opening: g.reference.opening,
+      };
+    if (g.adaptive) {
+      row.adaptiveLevels = g.adaptive.path;
+      const a = adaptiveBot(g.botId);
+      if (a)
+        try {
+          localStorage.setItem(
+            ADAPT_KEY,
+            JSON.stringify({
+              ...rememberedLevels(),
+              [a.id]: nextRemembered(a, g.adaptive.level, row.score),
+            }),
+          );
+        } catch {
+          /* 저장이 안 돼도 대국은 그대로 */
+        }
+    }
+    if (g.reference) useMyRatingStore.getState().nextRound();
+    const d = db();
+    if (!d) return;
     try {
       await d.botGames.add(row);
     } catch {
       /* 저장이 안 돼도 대국은 그대로 */
     }
+    await useMyRatingStore.getState().refresh();
   };
 
   /** 돌 하나를 둔다(누가 두든). 승패를 보고, 다음 차례로 넘긴다. */
@@ -520,6 +612,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
       let think = 0;
       let nextState: BotGameState | null = null;
       let said: string | null = null;
+      let nextAdapt: AdaptState | null = null;
       let talk = g0.talk ?? { lastPly: -LINE_GAP, prevValue: null };
       if (g0.setup.rule === "renju" && g0.setup.opening === "rif" && n === 0) {
         // RIF: 흑을 쥔 봇이 첫 세 수를 한꺼번에.
@@ -580,9 +673,18 @@ export const usePlayStore = create<PlayState>((set, get) => {
           if (said) talk = { ...talk, lastPly: n };
         }
         talk = { ...talk, prevValue: d.value };
+        const ab = g0.adaptive && adaptiveBot(g0.botId);
+        if (ab)
+          nextAdapt = adaptStep(ab, g0.adaptive!, {
+            ply: n,
+            value: d.value,
+            humanThreats,
+            botThreats: threatsAt(grid, d.move),
+          });
       }
       if (!(await waitThink(e, t0, think))) return;
       if (nextState) patchGame({ botState: nextState, talk });
+      if (nextAdapt) patchGame({ adaptive: nextAdapt });
       // 말이 없으면 지난 말풍선을 걷는다(인사 · 지난 말이 판 내내 남지 않게).
       if (nextState) set({ bubble: said });
       set({ thinking: false });
@@ -659,20 +761,40 @@ export const usePlayStore = create<PlayState>((set, get) => {
     void humanTurn();
   }
 
-  const newGame = (setup: PlaySetup): PlayGame => {
+  const newGame = (chosen: PlaySetup): PlayGame => {
+    const profile = useMyRatingStore.getState().profile;
+    // 기준 대국: 균형 개시 · 흑백 번갈아 · 도움 없음(§4.6). 공개 레이팅이 없으면 열지 않는다.
+    const reference = chosen.category === "reference" && profile;
+    const setup: PlaySetup = reference
+      ? {
+          ...chosen,
+          level: clampReferenceLevel(chosen.level),
+          rule: "renju",
+          opening: "balanced",
+          mode: "reference",
+        }
+      : chosen.category === "reference"
+        ? { ...chosen, category: "engine" }
+        : chosen;
     // 자유 렌주에서도 고른 봇 그대로 둔다 — 색마다 단계를 바꾸지 않는다(§4.5).
     const bot = chosenBot(setup);
     const rnd = Math.random() < 0.5;
-    const humanBlack =
-      setup.rule === "taraguchi10"
+    const round = reference ? referenceRound(useMyRatingStore.getState().round) : null;
+    const humanBlack = round
+      ? round.humanBlack
+      : setup.rule === "taraguchi10"
         ? setup.first === "me" || (setup.first === "random" && rnd)
         : setup.color === "black" || (setup.color === "random" && rnd);
+    const adaptive =
+      setup.category === "adaptive" ? newAdaptState(adaptiveStart(bot.id)) : undefined;
     return {
       setup,
       botId: bot.id,
       seed: (Math.random() * 2 ** 32) >>> 0,
-      moves: [],
+      moves: round ? [...round.opening.moves] : [],
       humanBlack,
+      ...(adaptive ? { adaptive } : {}),
+      ...(round && profile ? { reference: { profile, opening: round.opening.name } } : {}),
       t10: setup.rule === "taraguchi10" ? newT10() : null,
       swapFirstDone: false,
       swaps: [],
@@ -726,7 +848,14 @@ export const usePlayStore = create<PlayState>((set, get) => {
     setSetup: (patch) => {
       const setup = { ...get().setup, ...patch };
       setup.level = Math.max(1, Math.min(ENGINE_LEVELS.length, Math.round(setup.level)));
-      if (setup.category !== "engine" && !botsIn(setup.category).some((b) => b.id === setup.botId))
+      if (setup.category === "reference") setup.level = clampReferenceLevel(setup.level);
+      if (setup.category === "adaptive") {
+        if (!ADAPTIVE.some((b) => b.id === setup.botId)) setup.botId = ADAPTIVE[0]!.id;
+      } else if (
+        setup.category !== "engine" &&
+        setup.category !== "reference" &&
+        !botsIn(setup.category).some((b) => b.id === setup.botId)
+      )
         setup.botId = botsIn(setup.category)[0]?.id ?? null;
       set({ setup });
     },

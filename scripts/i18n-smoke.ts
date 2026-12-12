@@ -49,19 +49,27 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
       );
     },
   },
-  // 입문 · 스타일 목록(B4) — 분류 단추는 고르기 패널의 첫 라디오 묶음(입문 · 스타일 · 엔진).
-  ...[0, 1].map((nth) => ({
+  // 입문 · 스타일(B4) · 적응형(B5) 목록 — 분류 단추는 고르기 패널의 첫 라디오 묶음(입문 · 스타일 · 적응형 · 엔진).
+  ...[0, 1, 2].map((nth) => ({
     path: "/play",
     prepare: async (p: Page) => {
       await p.locator('[data-k="play-setup"] [role="radio"]').nth(nth).click();
       await p.locator('[data-k="bot-list"]').waitFor({ timeout: 5000 });
     },
   })),
+  // 내 렌주 레이팅 «자세히»(B5) — 근거 · 내보내기 · 기준 대국 입력.
+  {
+    path: "/play",
+    prepare: async (p) => {
+      await p.locator('[data-k="my-rating-open"]').click();
+      await p.locator('[data-k="my-rating-detail"]').waitFor({ timeout: 5000 });
+    },
+  },
   {
     path: "/play",
     prepare: async (p) => {
       // 엔진 분류로 되돌리고 시작한다(목록 장면이 고른 분류가 남아 있다).
-      await p.locator('[data-k="play-setup"] [role="radio"]').nth(2).click();
+      await p.locator('[data-k="play-setup"] [role="radio"]').nth(3).click();
       await p.locator('[data-k="play-start"]').click();
       await p.locator('[data-k="play-game"]').waitFor({ timeout: 5000 });
     },
