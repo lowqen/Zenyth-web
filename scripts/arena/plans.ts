@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { GameSpec } from "./game";
+import { LEVELS, MEASURED, nearestMeasured, toArena } from "./levels";
 
 const openings = (
   JSON.parse(
@@ -12,10 +13,13 @@ const openings = (
   ) as { openings: { name: string; moves: [number, number][] }[] }
 ).openings;
 
-/** 두 봇을 균형 개시에서 흑백 바꿔 `pairs` 쌍. 판 번호 2k · 2k+1 이 한 쌍이다. */
-function match(a: string, b: string, pairs: number, from: number): GameSpec[] {
+/** 자유 렌주: 흑 첫 수만 가운데(§4.5). */
+const FREE_OPENING = { name: "free", moves: [[7, 7]] as [number, number][] };
+
+/** 두 봇을 균형 개시(`free` 면 가운데 한 점)에서 흑백 바꿔 `pairs` 쌍. 판 번호 2k · 2k+1 이 한 쌍이다. */
+function match(a: string, b: string, pairs: number, from: number, free = false): GameSpec[] {
   return Array.from({ length: pairs }, (_, p) => {
-    const o = openings[p % openings.length]!;
+    const o = free ? FREE_OPENING : openings[p % openings.length]!;
     const spec = (id: number, black: string, white: string): GameSpec => ({
       id,
       black,
@@ -75,6 +79,49 @@ function ladder(names: readonly string[], reach: number, pairs: number, from: nu
   return out;
 }
 
+/** 단계 봇의 이웃을 고르는 데 쓰는 아레나 레이팅: 잰 값이 있으면 그것, 없으면 목표. */
+const guess = (bot: string, target: number | null) =>
+  MEASURED[bot] ?? (target === null ? MEASURED.max! : toArena(target));
+
+/**
+ * 경계 · 꼭대기에서 손잡이의 기울기를 보려고 단계 봇 옆에 함께 재는 봇과 그 상대. 단계가 목표에서 벗어나면 이 값으로
+ * 손잡이를 다시 정한다.
+ */
+export const LEVEL_PROBES: readonly [string, string[]][] = [
+  ["1400x16b0.25", ["1450L", "1400x16"]],
+  ["1400x16b1", ["1300L", "1450L"]],
+  ["2800x4s0.3", ["2800", "2800x4"]],
+  ["2800x2s0.15", ["2800x3", "2800x2"]],
+  ["2800x2s0.02", ["2800x2", "max"]],
+];
+
+/**
+ * 25단계 첫 측정(§4.2): 이웃 단계끼리, 그리고 단계마다 이미 잰 봇 가장 가까운 둘과 40쌍씩. 잰 봇이 이어 주어
+ * 지난 6,050판과 한 번에 맞출 수 있다.
+ */
+function levels(pairs: number, from: number): GameSpec[] {
+  const out: GameSpec[] = [];
+  const add = (a: string, b: string) => out.push(...match(a, b, pairs, from + out.length));
+  LEVELS.forEach((l, i) => {
+    const next = LEVELS[i + 1];
+    if (next) add(l.bot, next.bot);
+    for (const ref of nearestMeasured(guess(l.bot, l.target), 2, l.bot)) add(l.bot, ref);
+  });
+  for (const [bot, refs] of LEVEL_PROBES) for (const ref of refs) add(bot, ref);
+  return out;
+}
+
+/** 자유 렌주 흑 이점(§4.5): 사다리 봇마다 자기 자신과, 그리고 바로 위 봇과 가운데 한 점에서. */
+function free(pairs: number, from: number): GameSpec[] {
+  const out: GameSpec[] = [];
+  LADDER.forEach((a, i) => {
+    out.push(...match(a, a, pairs, from + out.length, true));
+    const b = LADDER[i + 1];
+    if (b) out.push(...match(a, b, pairs, from + out.length, true));
+  });
+  return out;
+}
+
 export function plan(name: string): GameSpec[] {
   switch (name) {
     case "ladder":
@@ -85,6 +132,10 @@ export function plan(name: string): GameSpec[] {
       return ladder(GAP_TOP, 2, 40, 410_000);
     case "scale":
       return ladder(SCALE, 1, 25, 500_000);
+    case "levels-1":
+      return levels(40, 600_000);
+    case "free":
+      return free(40, 700_000);
     case "smoke":
       return ladder(["700L", "1500", "2000", "max"], 1, 1, 900_000);
     default:

@@ -140,14 +140,41 @@ export function maxBot(): BotDefinition {
   });
 }
 
-/** 봇 이름 → 정의. `1700` · 후보 수를 바꾼 `2800x3` · 모양 점수 `700L` · `max`. */
+/**
+ * 모양 점수 봇과 엔진 봇 사이를 잇는 손잡이(§4.4 «경계 근처»). 모양 점수 봇은 1,140 근처에서 더 세지지 않고, 엔진 봇은
+ * 후보를 늘려도 1,585노드에서는 17개 넘게 나오지 않아 1,295 아래로 내려가지 않는다. 그래서 엔진 봇에 바로 보이는 3 과
+ * 간접 위협을 못 보는 실수를 `u`(0~1)만큼 더한다. 비율은 B1h 의 1600~1700 값(열린 3 2.8% · 띈 3 3.8% · 숨은 위협 약 50%)
+ * 을 아래로 늘인 눈대중이고, 세기는 아레나가 잰다.
+ */
+export function bridgeLapse(u: number): BotDefinition["skill"]["lapse"] {
+  return {
+    rates: { four: 0, openThree: 0.12 * u, splitThree: 0.18 * u, indirect: 0.18 + 0.42 * u },
+    diagonalFactor: 1.3,
+    multiFactor: 1.2,
+    nearFactor: 1,
+    scale: 1,
+    perGame: 1 + Math.round(2 * u),
+    swingThreshold: NO_LAPSE.swingThreshold,
+  };
+}
+
+/**
+ * 봇 이름 → 정의. `1700` · 모양 점수 `700L` · `max`, 엔진 봇 뒤에는 손잡이를 붙인다: 후보 수 `x3`, s `s0.2`,
+ * 경계 실수 `b0.5`(`bridgeLapse`). 예: `2800x2s0.05`, `1400x16b0.5`.
+ */
 export function arenaBot(name: string): BotDefinition {
   if (name === "max") return maxBot();
-  const m = /^(\d+)(?:(L)|x(\d+))?$/.exec(name);
+  const m = /^(\d+)(?:(L)|((?:[xsb]\d+(?:\.\d+)?)*))$/.exec(name);
   if (!m) throw new Error(`모르는 봇: ${name}`);
   if (m[2]) return shapeAnchor(Number(m[1]));
   const bot = anchor(Number(m[1]));
-  return m[3]
-    ? parseBot({ ...bot, id: `anchor-${name}`, skill: { ...bot.skill, nbest: Number(m[3]) } })
-    : bot;
+  if (!m[3]) return bot;
+  const skill = { ...bot.skill };
+  for (const [, k, v] of m[3].matchAll(/([xsb])(\d+(?:\.\d+)?)/g)) {
+    const x = Number(v);
+    if (k === "x") skill.nbest = x;
+    else if (k === "s") skill.s = x;
+    else skill.lapse = bridgeLapse(x);
+  }
+  return parseBot({ ...bot, id: `anchor-${name.toLowerCase().replace(/\./g, "-")}`, skill });
 }
