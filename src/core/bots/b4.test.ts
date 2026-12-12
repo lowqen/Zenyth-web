@@ -117,7 +117,7 @@ describe("오프닝 북", () => {
     expect([bookBand(1700), bookBand(1800), bookBand(2399), bookBand(2600)]).toEqual([0, 1, 2, 3]);
   });
 
-  it("북이 있는 봇은 엔진을 부르지 않고 북의 수를 두고, 위협을 맞으면 북을 떠난다", async () => {
+  it("북이 있는 봇은 북의 수를 두고(초반은 엔진에 한 번 확인), 위협을 맞으면 북을 떠난다", async () => {
     const e = new FakeEngine(() => [{ move: m(3, 3), ev: 0, mate: null }]);
     const b = bot({ book: { from: "renjunet", depth: 6 } });
     const d = await chooseMove({
@@ -128,7 +128,8 @@ describe("오프닝 북", () => {
       state: newBotGameState(),
     });
     expect(d.reason).toBe("book");
-    expect(e.searches).toBe(0);
+    // 초반 가드: 지금 판과 북 수 뒤를 한 번씩 읽는다(값이 같아 북 수를 그대로 둔다).
+    expect(e.searches).toBe(2);
     // 백이 열린 3 을 만든 뒤(흑 차례)에는 북을 쓰지 않는다.
     const threat = [m(7, 7), m(5, 5), m(9, 9), m(6, 5), m(13, 13), m(7, 5)];
     const d2 = await chooseMove({

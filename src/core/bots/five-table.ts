@@ -8,12 +8,15 @@ import { parseLine } from "./opening-data";
  * 등급은 흑 기준(+5 흑승 … 0 동등 … −5 백승)이고, 국면 키(8대칭)로 찾아 수순만 다른 같은 국면도 한 줄이 덮는다.
  *
  * 4수 국면의 등급은 «표에 실린 5수 가운데 흑에게 가장 좋은 것»이다. 표는 눈에 띄는 5수만 싣기도 하니 참고값이다.
+ * 4수 국면은 줄의 **앞 네 수**뿐이다. 표는 그 4수 뒤의 5수를 모아 싣는다 — 흑 돌 다른 하나를 뺀 국면은 표가 다루지
+ * 않는 4수(흑의 좋은 5수가 빠진 국면)라, 부모로 넣으면 엉뚱한 4수가 «동등»으로 잡힌다(2026-12 초반 착수 버그).
  */
 const ROWS = (tableJson as unknown as { rows: [string, number][] }).rows;
 const SIZE = 15;
 
 let five: Map<string, number> | null = null;
 let four: Map<string, number> | null = null;
+let balance: Map<string, number> | null = null;
 
 function index(): { five: Map<string, number>; four: Map<string, number> } {
   if (five && four) return { five, four };
@@ -24,16 +27,24 @@ function index(): { five: Map<string, number>; four: Map<string, number> } {
     const k = keyOf(m, SIZE);
     if (five.has(k)) continue;
     five.set(k, grade);
-    // 흑 돌(0 · 2 · 4번째) 하나를 빼면 그 5수의 4수 국면이다 — 수순이 아니라 돌 집합이라 셋 다 부모가 된다.
-    const blacks = [m[0]!, m[2]!, m[4]!];
-    const whites = [m[1]!, m[3]!];
-    for (let i = 0; i < 3; i++) {
-      const rest = blacks.filter((_, j) => j !== i);
-      const pk = keyOf([rest[0]!, whites[0]!, rest[1]!, whites[1]!], SIZE);
-      four.set(pk, Math.max(four.get(pk) ?? -99, grade));
-    }
+    const pk = keyOf(m.slice(0, 4), SIZE);
+    four.set(pk, Math.max(four.get(pk) ?? -99, grade));
   }
   return { five, four };
+}
+
+/** 표의 줄을 지나는 1 ~ 5수 국면 → 그 국면에서 닿는 가장 작은 |등급|(두 쪽 모두 동등을 찾을 때). */
+function balanceIndex(): Map<string, number> {
+  if (balance) return balance;
+  balance = new Map();
+  for (const [line, grade] of ROWS) {
+    const m = parseLine(line, SIZE);
+    for (let n = 1; n <= 5; n++) {
+      const k = keyOf(m.slice(0, n), SIZE);
+      balance.set(k, Math.min(balance.get(k) ?? 99, Math.abs(grade)));
+    }
+  }
+  return balance;
 }
 
 /** 다섯 수 국면의 등급. 표에 없으면 `null`. */
@@ -87,4 +98,39 @@ export function balancedMoves(
       if (empty(moves, m) && ok(m) && fourGrade([...moves, m]) === 0) out.push(m);
     }
   return out;
+}
+
+/**
+ * 표의 «동등 줄기»(§7.1 타라구치-10). 이 국면(1 ~ 5수)이 표의 어떤 줄 위에 있으면, 두 쪽 모두 동등을 찾을 때 닿는
+ * 가장 작은 |등급|(0 이면 동등 줄기 위). 표 밖이면 `null`.
+ */
+export function tableBalance(moves: readonly Move[]): number | null {
+  if (moves.length < 1 || moves.length > 5) return null;
+  return balanceIndex().get(keyOf(moves, SIZE)) ?? null;
+}
+
+/**
+ * 다음 수 중 표의 줄 위에 남는 것, 그중 `tableBalance` 가 가장 작은 것들(2 ~ 5수). 표 밖으로만 갈 수 있으면 빈 목록.
+ * `ok` 는 둘 수 있는 칸(영역 · 금수)을 거른다.
+ */
+export function tableMoves(
+  moves: readonly Move[],
+  ok: (m: Move) => boolean = () => true,
+): { moves: Move[]; balance: number } {
+  let best = 99;
+  let out: Move[] = [];
+  if (moves.length < 1 || moves.length > 4) return { moves: out, balance: best };
+  for (let y = 0; y < SIZE; y++)
+    for (let x = 0; x < SIZE; x++) {
+      const m = { x, y };
+      if (!empty(moves, m) || !ok(m)) continue;
+      const b = tableBalance([...moves, m]);
+      if (b === null || b > best) continue;
+      if (b < best) {
+        best = b;
+        out = [];
+      }
+      out.push(m);
+    }
+  return { moves: out, balance: best };
 }

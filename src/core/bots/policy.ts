@@ -32,6 +32,8 @@ import { guardLosses, valuesWithVision } from "./vision";
  * 북이 있는 봇은 2 와 3 사이에서, 상대의 마지막 수가 위협을 만들지 않았으면 북의 수를 둔다(§3.3 의 1). 그 앞에서
  * 엔진 봇(M · H)은 4 · 5수에 5수 유불리 표의 «정확히 동등»인 수를 먼저 본다(`five-table.ts`).
  *
+ * 초반 가드(`OPENING_GUARD`): 북 밖 1 ~ 8수에서 엔진 봇은 돌에서 동떨어진 수와 손실이 큰 수를 고르지 않는다.
+ *
  * 무작위는 모두 `rng` 하나에서 정해진 순서로 뽑는다. 같은 씨앗 + 같은 엔진 응답이면 같은 수다.
  * (WASM 엔진 응답 자체는 같은 노드에서도 갈릴 수 있다 — `scripts/joseki-facts.ts` 머리말의 측정.)
  */
@@ -53,6 +55,49 @@ export const newBotGameState = (): BotGameState => ({ lapsesUsed: 0, lastValue: 
  */
 const SWING_CLAMP = 1000;
 const clampEv = (v: number) => Math.max(-SWING_CLAMP, Math.min(SWING_CLAMP, v));
+
+/**
+ * 초반 가드. 북 밖 초반(봇이 두는 수가 `plies` 번째 이하)에서 엔진 봇(M · H)이 고를 수 있는 후보는 가장 가까운 돌에서
+ * 체비쇼프 거리 `maxDist` 안이고, 가장 좋은 후보보다 `maxLoss`(승률 로짓) 넘게 나쁘지 않은 것뿐이다.
+ * 빈 판 가까이에서는 Regan 잡음(낮은 단계의 큰 s)이 YXNBEST 의 먼 후보까지 고르게 골라, 2 · 4 · 6수가 엉뚱한 곳에
+ * 가곤 했다(아레나는 5수 뒤에서 시작해 1 ~ 4수가 재지지 않았다). 입문(L)과 드문 수를 일부러 고르는 북 봇
+ * (온도 음수, `미로`)은 빼고, 지각 실수 수도 건드리지 않는다.
+ *
+ * 북의 수(사람 기보)도 이 구간에서는 엔진에 한 번 물어, `bookMaxLoss` 넘게 잃으면 버리고 엔진 선택으로 간다. 나무는
+ * 개시 규칙(RIF · 타라구치)으로 둔 판이 대부분이라, 자유 렌주에서는 바로 지는 수가 섞여 있었다.
+ */
+export const OPENING_GUARD = { plies: 8, maxDist: 2, maxLoss: 1, bookMaxLoss: 2 } as const;
+
+export const openingGuardOn = (bot: BotDefinition, plies: number): boolean =>
+  plies < OPENING_GUARD.plies && bot.tier !== "L" && (bot.book?.temperature ?? 1) >= 0;
+
+/** 가드가 막는 후보(true). 모두 막히면 거리 안의 가장 좋은 후보를, 그것도 없으면 가장 좋은 후보를 푼다. */
+export function openingGuardBans(
+  moves: readonly Move[],
+  cands: readonly Candidate[],
+  values: readonly number[],
+): boolean[] {
+  const near = cands.map(
+    (c) =>
+      moves.length === 0 ||
+      moves.some(
+        (p) =>
+          Math.max(Math.abs(p.x - c.move.x), Math.abs(p.y - c.move.y)) <= OPENING_GUARD.maxDist,
+      ),
+  );
+  const best = Math.max(...values);
+  const ban = cands.map(
+    (_, k) => !near[k] || (best - values[k]!) / EV_SCALE > OPENING_GUARD.maxLoss,
+  );
+  if (ban.every(Boolean)) {
+    let pickK = -1;
+    for (let k = 0; k < cands.length; k++)
+      if (near[k] && (pickK < 0 || values[k]! > values[pickK]!)) pickK = k;
+    if (pickK < 0) pickK = values.indexOf(best);
+    ban[pickK] = false;
+  }
+  return ban;
+}
 
 export type DecisionReason = "win" | "block" | "lost" | "select" | "lapse" | "book";
 
@@ -229,22 +274,6 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
     }
   }
 
-  // 북: 상대가 위협을 만들지 않은 개시 국면.
-  if (bot.book && lapseClass === null && !dead && threats.length === 0) {
-    const ban = await forbidden();
-    const b = bookMove({
-      book: bot.book,
-      rating: bot.rating ?? bot.target,
-      moves,
-      rng,
-      blocked: (m) => isForbidden(m, ban),
-    });
-    if (b) {
-      state.lastValue = null;
-      return done({ move: b.move, reason: "book", lapse: null, value: null, considered: [] }, 0);
-    }
-  }
-
   // 3. 후보. 엔진 후보는 진짜 판에 대고 검증한다 — 버려진 YXBOARD 같은 사고로 엔진이 다른 판을 읽었으면
   // 돌이 있는 칸이 올 수 있다(한 번 다시 묻고, 그래도 없으면 모양 점수로).
   // 이미 진 판(`dead`)은 엔진에 묻지 않는다: 생각 없이 구석 칸 `0,0` 만 내고 값도 주지 않는다(네이티브 실측).
@@ -265,6 +294,37 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
     shapeOnly = true;
     return heuristicCandidates(grid, me, { forbidden: ban });
   };
+  /** 초반 북 확인에서 이미 읽은 진짜 후보(다시 묻지 않는다). */
+  let prefetched: Candidate[] | null = null;
+  // 북: 상대가 위협을 만들지 않은 개시 국면.
+  if (bot.book && lapseClass === null && !dead && threats.length === 0) {
+    const ban = await forbidden();
+    const b = bookMove({
+      book: bot.book,
+      rating: bot.rating ?? bot.target,
+      moves,
+      rng,
+      blocked: (m) => isForbidden(m, ban),
+    });
+    let ok = b !== null;
+    if (b && openingGuardOn(bot, moves.length)) {
+      prefetched = await realCandidates();
+      if (!shapeOnly && prefetched.length > 0) {
+        const best = Math.max(...prefetched.map(rawValue));
+        const r = await engine.search(placementsFor([...moves, b.move]), {
+          nodes: skill.nodes,
+          nbest: 1,
+        });
+        const reply = candidatesOf(r)[0];
+        if (reply && (best + rawValue(reply)) / EV_SCALE > OPENING_GUARD.bookMaxLoss) ok = false;
+      }
+    }
+    if (b && ok) {
+      state.lastValue = null;
+      return done({ move: b.move, reason: "book", lapse: null, value: null, considered: [] }, 0);
+    }
+  }
+
   const blindCandidates = async (real: readonly Candidate[] | null): Promise<Candidate[]> => {
     if (!last) return [];
     const ban = await forbidden();
@@ -285,7 +345,7 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
 
   let cands: Candidate[];
   if (lapseClass === null) {
-    cands = await realCandidates();
+    cands = prefetched ?? (await realCandidates());
     // 4. 지각 실수(4 가 아닌 위협).
     if (!dead && (bot.tier !== "L" || threats.length > 0)) {
       const bestRaw = cands.length > 0 ? Math.max(...cands.map(rawValue)) : null;
@@ -334,6 +394,16 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
   let banned: boolean[] | null = null;
   if (skill.lossGuard && bot.tier !== "L" && !shapeOnly)
     ({ values, banned } = guardLosses(cands, values, state.vision));
+  if (lapseClass === null && !shapeOnly && !dead && openingGuardOn(bot, moves.length)) {
+    const g = openingGuardBans(
+      moves,
+      cands,
+      values.map((v, k) => (banned?.[k] ? -Infinity : v)),
+    );
+    const both = g.map((b, k) => b || (banned?.[k] ?? false));
+    // 패배 가드가 푼 후보를 초반 가드가 모두 막으면(거의 없다) 패배 가드만 따른다.
+    if (!both.every(Boolean)) banned = both;
+  }
   let weights = reganWeights(values, skill.s, skill.c);
   const features = styleFeatures(grid, cands, me, rule);
   if (bot.style.trap !== 0 && me === WHITE) {

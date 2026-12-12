@@ -67,7 +67,8 @@ class FakeEngine implements EnginePort {
 }
 
 /** 위협 없는 중반 국면(여섯 수, 흩어진 돌). */
-const MID = [m(7, 7), m(8, 6), m(5, 9), m(10, 3), m(3, 11), m(12, 1)];
+/** 중반(8수, 초반 가드 밖). */
+const MID = [m(7, 7), m(8, 6), m(5, 9), m(10, 3), m(3, 11), m(12, 1), m(14, 14), m(14, 0)];
 const loss = (x: number, mate: number): Candidate => ({ move: m(x, 13), ev: null, mate });
 const plain = (x: number, ev: number): Candidate => ({ move: m(x, 13), ev, mate: null });
 

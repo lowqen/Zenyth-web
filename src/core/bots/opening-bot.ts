@@ -4,7 +4,7 @@ import { tf } from "../model/pos-key";
 import { COUNT, representative } from "../opening/opening26";
 import { BOT_NODE_CAP, candidatesOf, placementsFor, type EnginePort } from "./engine-port";
 import type { BotDefinition } from "./definition";
-import { balancedMoves, fifthOptions } from "./five-table";
+import { fifthOptions, fiveGrade, tableMoves } from "./five-table";
 import { Grid, colorToMove } from "./grid";
 import { heuristicCandidates } from "./heuristic";
 import { ratingOf } from "./levels";
@@ -41,6 +41,18 @@ export const humanBand = (rating: number): number => BAND_EDGES.filter((e) => ra
 const logit = (p: number) => Math.log(p / (1 - p));
 const logistic = (x: number) => 1 / (1 + Math.exp(-x));
 
+/**
+ * 유불리가 «누구나 알아보게» 벌어졌다고 보는 문턱(승률 로짓, 약 82%). 이보다 크면 교환과 후보 고르기는 레이팅과
+ * 무관하게 유리한 쪽을 고른다 — 사람의 교환 기울기(낮은 대는 거의 0)가 이런 판까지 동전으로 만들지 않게.
+ */
+export const CLEAR_GAIN = 1.5;
+
+/** 5수 국면의 표 값(흑 쪽 ev). 표에 없으면 null. */
+const tableValue = (five: readonly Move[]): number | null => {
+  const g = fiveGrade(five);
+  return g === null ? null : GRADE_EV[g + 5]!;
+};
+
 /** 개시 결정에 쓰는 노드. */
 export const OPENING_NODES = Math.round(BOT_NODE_CAP / 5);
 export const PICK_NODES = Math.round(BOT_NODE_CAP / 10);
@@ -70,11 +82,13 @@ export async function botWantsSwap(a: {
   const n = a.moves.length;
   const band = humanBand(ratingOf(a.bot));
   const base = T10_HUMAN.swapRate[Math.min(5, Math.max(1, n)) - 1]![band]!;
-  const v = await evaluate(a.engine, a.moves);
-  const gain = -v / EV_SCALE; // 바꾸면 얻는 색(방금 둔 색)의 이점
+  // 5수 뒤는 표 값을 먼저(흑 쪽 = 방금 둔 색), 없으면 엔진.
+  const table = n === 5 ? tableValue(a.moves) : null;
+  const gain = table !== null ? table / EV_SCALE : -(await evaluate(a.engine, a.moves)) / EV_SCALE; // 바꾸면 얻는 색(방금 둔 색)의 이점
   const slope = T10_HUMAN.slope[band]!;
-  // 엔진 평가가 크게 기울면 레이팅과 무관하게 따른다(누구나 알아보는 판).
-  const p = Math.abs(gain) >= 3 ? (gain > 0 ? 0.97 : 0.03) : logistic(logit(base) + slope * gain);
+  // 크게 기울면 레이팅과 무관하게 따른다(누구나 알아보는 판).
+  const p =
+    Math.abs(gain) >= CLEAR_GAIN ? (gain > 0 ? 0.97 : 0.03) : logistic(logit(base) + slope * gain);
   return a.rng.next() < p;
 }
 
@@ -91,7 +105,10 @@ function choose(values: readonly number[], bot: BotDefinition, rng: Rng): number
 }
 
 /**
- * 영역 안의 수(타라구치 2 ~ 5수). 엔진 후보 중 영역 안의 것만 남기고, 없으면 모양 점수로 영역 안 빈칸을 고른다.
+ * 영역 안의 수(타라구치 2 ~ 5수). 상대가 다음 수 뒤에 색을 바꿀 수 있으니 «동등»을 찾는다(§7.1):
+ *  1. 표 우선(엔진 봇): 5수 유불리 표의 줄 위에 남는 수 중 동등 줄기(`tableBalance`)에 가장 가까운 것.
+ *  2. 표 밖이면 영역 안 엔진 후보 중 |값|이 0 에 가장 가까운 것. 입문(L)만 Regan 무게로 약한 잡음을 둔다.
+ *  3. 엔진 후보가 없으면 모양 점수로 영역 안 빈칸.
  */
 export async function botZoneMove(a: {
   bot: BotDefinition;
@@ -104,9 +121,8 @@ export async function botZoneMove(a: {
   const n = a.moves.length + 1;
   const grid = Grid.fromMoves(a.moves, size);
   const free = (m: Move) => grid.isEmpty(m.x, m.y) && inZone(m, n, size);
-  // 4 · 5수는 5수 유불리 표의 «정확히 동등»인 수를 먼저(`policy.ts` 와 같다, 엔진 봇만).
   if (a.bot.tier !== "L") {
-    const eq = balancedMoves(a.moves, free);
+    const eq = tableMoves(a.moves, free).moves;
     if (eq.length > 0) return eq[Math.min(eq.length - 1, Math.floor(a.rng.next() * eq.length))]!;
   }
   const r = await a.engine.search(placementsFor(a.moves), { nodes: OPENING_NODES, nbest: 12 });
@@ -117,7 +133,9 @@ export async function botZoneMove(a: {
     );
   }
   if (cands.length === 0) return zoneCells(a.moves, n, size)[0]!;
-  return cands[choose(cands.map(rawValue), a.bot, a.rng)]!.move;
+  const level = cands.map((c) => -Math.abs(rawValue(c)));
+  if (a.bot.tier === "L") return cands[choose(level, a.bot, a.rng)]!.move;
+  return cands[level.indexOf(Math.max(...level))]!.move;
 }
 
 /** 5수 표 등급(흑 기준 −5 ~ +5)을 흑 쪽 ev 로. ±5 는 승패에 가까운 큰 값이다. */
@@ -217,7 +235,10 @@ export async function botOffer(a: {
   return out;
 }
 
-/** 후보 하나 고르기(봇이 백). 후보마다 국면을 읽어 백에게 가장 좋은 것을 — 낮은 봇은 Regan 무게로. */
+/**
+ * 후보 하나 고르기(봇이 백). 후보마다 값(백 쪽)을 매긴다 — 표에 있으면 표, 없으면 엔진. 가장 좋은 것보다
+ * `CLEAR_GAIN` 넘게 나쁜 후보는 고르지 않고, 백이 크게 유리한 후보가 있으면 그것을 둔다. 그 밖은 Regan 무게로.
+ */
 export async function botPick(a: {
   bot: BotDefinition;
   engine: EnginePort;
@@ -226,8 +247,17 @@ export async function botPick(a: {
   rng: Rng;
 }): Promise<Move> {
   const values: number[] = [];
-  for (const m of a.offers) values.push(await evaluate(a.engine, [...a.four, m], PICK_NODES));
-  return a.offers[choose(values, a.bot, a.rng)]!;
+  for (const m of a.offers) {
+    const t = tableValue([...a.four, m]);
+    values.push(t !== null ? -t : await evaluate(a.engine, [...a.four, m], PICK_NODES));
+  }
+  const best = Math.max(...values);
+  if (best / EV_SCALE >= CLEAR_GAIN) return a.offers[values.indexOf(best)]!;
+  const masked = values.map((v) => ((best - v) / EV_SCALE > CLEAR_GAIN ? -Infinity : v));
+  const w = reganWeights(masked, a.bot.skill.s, a.bot.skill.c).map((x, k) =>
+    masked[k] === -Infinity ? 0 : x,
+  );
+  return a.offers[sampleIndex(w, a.rng)]!;
 }
 
 /**
