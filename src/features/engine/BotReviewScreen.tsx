@@ -3,17 +3,9 @@ import { BoardCanvas } from "../../core/board/BoardCanvas";
 import type { BoardRender } from "../../core/board/board-renderer";
 import { awkwardMoves, type AwkwardKind } from "../../core/bots/awkward";
 import type { BotDefinition } from "../../core/bots/definition";
-import { Grid, colorToMove } from "../../core/bots/grid";
 import { ENGINE_LEVELS, ratingOf } from "../../core/bots/levels";
-import {
-  NoMoveError,
-  chooseMove,
-  newBotGameState,
-  type BotGameState,
-} from "../../core/bots/policy";
+import { playBotGame } from "../../core/bots/match";
 import { anyBot, ROSTER } from "../../core/bots/roster";
-import { seededRng } from "../../core/bots/rng";
-import { threatsAt } from "../../core/bots/shapes";
 import { tf } from "../../core/model/pos-key";
 import { COUNT, representative } from "../../core/opening/opening26";
 import { fromKey, label, moveKey, type Move } from "../../core/model/move";
@@ -128,45 +120,32 @@ export function BotReviewScreen() {
     setCursor(open.length);
     try {
       const s = useEngineStore.getState();
-      const engine = storeEnginePort({ botSearch: s.botSearch, botForbidden: s.botForbidden });
-      const rngs = [seededRng(seed * 2 + 1), seededRng(seed * 2 + 2)];
-      const states: BotGameState[] = [newBotGameState(), newBotGameState()];
-      const moves = [...open];
-      const grid = Grid.fromMoves(moves);
-      let score = 0.5;
-      while (moves.length < 225 && !stop.current) {
-        const k = moves.length % 2;
-        let d;
-        try {
-          d = await chooseMove({ moves, bot: k ? w : b, rng: rngs[k]!, engine, state: states[k]! });
-        } catch (e) {
-          if (e instanceof NoMoveError) break;
-          throw e;
-        }
-        states[k] = d.state;
-        const total = d.considered.reduce((s2, c) => s2 + c.weight, 0) || 1;
-        const top = [...d.considered]
-          .sort((x, y) => y.weight - x.weight)
-          .slice(0, 3)
-          .map(
-            (c) =>
-              `${label(c.move)} ${Math.round(c.value)} (${Math.round((100 * c.weight) / total)}%)`,
-          )
-          .join(", ");
-        grid.set(d.move.x, d.move.y, colorToMove(moves.length));
-        moves.push(d.move);
-        g.steps = [
-          ...g.steps,
-          { move: d.move, reason: d.reason, lapse: d.lapse, value: d.value, top },
-        ];
-        setGame({ ...g });
-        setCursor(moves.length);
-        if (threatsAt(grid, d.move).some((x) => x.kind === "five")) {
-          score = k === 0 ? 1 : 0;
-          break;
-        }
-      }
-      g.score = stop.current ? null : score;
+      const r = await playBotGame({
+        black: b,
+        white: w,
+        opening: open,
+        seeds: [seed * 2 + 1, seed * 2 + 2],
+        engine: storeEnginePort({ botSearch: s.botSearch, botForbidden: s.botForbidden }),
+        stopped: () => stop.current,
+        onMove: (d, ply) => {
+          const total = d.considered.reduce((n, c) => n + c.weight, 0) || 1;
+          const top = [...d.considered]
+            .sort((x, y) => y.weight - x.weight)
+            .slice(0, 3)
+            .map(
+              (c) =>
+                `${label(c.move)} ${Math.round(c.value)} (${Math.round((100 * c.weight) / total)}%)`,
+            )
+            .join(", ");
+          g.steps = [
+            ...g.steps,
+            { move: d.move, reason: d.reason, lapse: d.lapse, value: d.value, top },
+          ];
+          setGame({ ...g });
+          setCursor(ply + 1);
+        },
+      });
+      g.score = stop.current ? null : r.score;
       setGame({ ...g });
     } catch {
       setFailed(true);
