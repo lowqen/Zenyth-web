@@ -10,6 +10,11 @@
  *
  *   pnpm exec tsx scripts/arena/scale.ts --games work/arena/ladder2,work/arena/gap-low,work/arena/gap-top,work/arena/scale \
  *     --scores work/arena/scale [--boot 1000] [--out content/bots/arena-scale.json]
+ *
+ * 4단계(§8 «4단계: 판단 규칙» P2): `--final` 이면 앵커 후보가 `FINAL` 의 L · `max` 밖 봇이고, 오차 예산을 미리 정한
+ * 규칙대로 낸다 — √(부트스트랩² + 흩어짐² + 방법² + 무게² + 잣대²). 방법 몫은 앵커 수와 무관하게 √16 으로 나누고(앵커가
+ * 같은 계열이라), 무게 몫은 60수 앞만 쓴 식과의 차이의 절반, 잣대 몫은 `--cross <1σ>`(P3 결과). P3 전에는 95% 바닥
+ * ±150 을 두고, `--cross` 를 주면 바닥을 걷는다.
  */
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -20,7 +25,7 @@ import { fitElo, type Pairing } from "./elo";
 import type { GameResult } from "./game";
 import { HUMAN_PLY, centers, human, jointEstimator, plyBin } from "./human-loss";
 import { PHASES, emptyHist, moveLoss, phaseOf } from "./loss";
-import { SCALE, pairOf } from "./plans";
+import { FINAL, SCALE, pairOf } from "./plans";
 import type { ScoreRec } from "./run";
 
 const args = process.argv.slice(2);
@@ -88,7 +93,11 @@ const weightOf = new Map(
     return [bot, c.map((n, i) => (n ? ((filled[i]! / hz) * total) / n : 0))];
   }),
 );
-const scaleBots = SCALE.filter((b) => plyCount.has(b));
+const FINAL_MODE = args.includes("--final");
+const CROSS = opt("cross") ? Number(opt("cross")) : null;
+const scaleBots = (
+  FINAL_MODE ? FINAL.filter((b) => !b.endsWith("L") && b !== "max") : SCALE
+).filter((b) => plyCount.has(b));
 const est = jointEstimator(1000, 3300, 5);
 
 /**
@@ -357,15 +366,23 @@ const residVar = sum(resid.map((v) => v * v)) / dof;
 const scatter = Math.sqrt(Math.max(0, residVar - noise));
 const blk = human.validation.blocks.find((x) => x.games === 200)!.lossDistribution;
 /** B1h 방법 검증(떼어 둔 선수, 200판 묶음): 치우침과 한 사람의 오차를 앵커 수로 나눈 몫. */
-const method = Math.sqrt(blk.bias ** 2 + blk.rmse ** 2 / pts.length);
-const FLOOR = 150;
+const method = Math.sqrt(blk.bias ** 2 + blk.rmse ** 2 / (FINAL_MODE ? 16 : pts.length));
+const FLOOR = FINAL_MODE && CROSS !== null ? 0 : 150;
+/** 무게 몫(4단계): 사람 비율 무게로 맞춘 식과 60수 앞만 쓴 식의 차이의 절반. */
+const cutLine = line(
+  cut60.filter((x) => fitBots.includes(x.bot)).map((x) => ({ x: x.arena, y: x.human })),
+);
+const weightTerm = (x: number) => Math.abs(cutLine(x) - fitted(x)) / 2;
 const band = XS.map((x, i) => {
   const bs = sd(boot.map((r) => r.pred[chosen]![i]!));
-  const tot = Math.sqrt(bs ** 2 + method ** 2 + scatter ** 2 / pts.length);
+  const tot = FINAL_MODE
+    ? Math.sqrt(bs ** 2 + scatter ** 2 + method ** 2 + weightTerm(x) ** 2 + (CROSS ?? 0) ** 2)
+    : Math.sqrt(bs ** 2 + method ** 2 + scatter ** 2 / pts.length);
   return {
     arena: x,
     display: fitted(x),
     boot: bs,
+    weight: weightTerm(x),
     ci95: Math.max(FLOOR, 1.96 * tot),
     raw95: 1.96 * tot,
   };
@@ -500,10 +517,12 @@ if (opt("out"))
           neighbourRms: +rmse(pairErr).toFixed(1),
           neighbourNoise: +pairNoise.toFixed(1),
         },
+        ...(FINAL_MODE ? { budget: { method: "√(부트스트랩² + 흩어짐² + 방법² + 무게² + 잣대²)", cross: CROSS } } : {}),
         band: band.map((r) => ({
           arena: r.arena,
           display: Math.round(r.display),
           boot: Math.round(r.boot),
+          ...(FINAL_MODE ? { weight: Math.round(r.weight) } : {}),
           ci95: Math.round(r.ci95),
         })),
         sensitivity: sensitivity.map((r) => ({
