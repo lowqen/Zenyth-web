@@ -9,6 +9,9 @@
  * 2. 기준 엔진의 본 채점 후보 6개에 없는 수는 둔 뒤 국면을 채점한다(`run.ts` 채점과 같은 순서).
  *    `--prior` 의 채점에 있는 수는 다시 채점하지 않는다.
  * 끝난 국면은 한 줄씩 붙여 이어 돈다.
+ *
+ * `--mid`: 중반(16 ~ 60수) 팽팽한 국면(채점 승률 25 ~ 75%)만 — 중반 확인 읽기의 «터짐»을 봇이 실제로 닿는 국면에서
+ * 재려고(`fit-guard.ts --mid-in`, 2026-12-13).
  */
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -18,6 +21,7 @@ import { Engine } from "../../bench/sprt/engine.mjs";
 import { candidatesOf, placementsFor } from "../../src/core/bots/engine-port";
 import { Grid } from "../../src/core/bots/grid";
 import { fromKey, isPass, moveKey, sameMove } from "../../src/core/model/move";
+import { EV_SCALE } from "../../src/core/bots/values";
 import { type PosRec, type SearchRec } from "../b1h/common";
 import { querier } from "../b1h/query";
 import { nativePort } from "../bot-native-port";
@@ -38,6 +42,7 @@ const slots = Number(opt("engines") ?? 0) || availableParallelism();
 const nodes = Number(opt("score-nodes") ?? 3_000_000);
 const src = resolve(opt("in")!);
 const out = resolve(opt("out") ?? "work/arena/policy");
+const MID = args.includes("--mid");
 const exe = resolve(opt("score")!);
 mkdirSync(out, { recursive: true });
 
@@ -89,7 +94,15 @@ const games = new Map(read<GameResult>("games-", src, mine).map((g) => [g.id, g]
 const jobs: Job[] = [];
 for (const s of read<{ id: number; p: PosRec[] }>("scores-", src, mine)) {
   const g = games.get(s.id)!;
-  for (const p of s.p) if (bestValue(p) !== null) jobs.push({ id: s.id, p, moves: g.moves });
+  for (const p of s.p) {
+    const b = bestValue(p);
+    if (b === null) continue;
+    if (MID) {
+      const w = 1 / (1 + Math.exp(-b / EV_SCALE));
+      if (p.i < 16 || p.i >= 60 || w < 0.25 || w > 0.75) continue;
+    }
+    jobs.push({ id: s.id, p, moves: g.moves });
+  }
 }
 const askFile = join(out, `ask-${part}.jsonl`);
 const outFile = join(out, `policy-${part}.jsonl`);

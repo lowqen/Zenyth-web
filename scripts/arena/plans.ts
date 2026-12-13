@@ -438,7 +438,27 @@ function finalColor(kind: "free" | "swap" | "t10", from: number): GameSpec[] {
   return out;
 }
 
+/**
+ * 정책 수정 확인 표본(2026-12-13 중반 확인 읽기): 엔진 25단계가 바로 위 단계와, 명단 봇은 목표가 가장 가까운 단계와
+ * 균형 개시 30쌍씩. 모두 채점해 `blunder-diag.ts` 로 초반 · 중반 · 외길 표를 다시 낸다. 레이팅은 재지 않는다.
+ */
+function sample(from: number): GameSpec[] {
+  const out: GameSpec[] = [];
+  LEVELS.forEach((l, i) => {
+    const b = LEVELS[i + 1];
+    if (b) out.push(...match(l.bot, b.bot, 30, from + out.length));
+  });
+  for (const b of ROSTER) {
+    const ref = [...LEVELS].sort(
+      (x, y) => Math.abs((x.target ?? 3000) - b.target) - Math.abs((y.target ?? 3000) - b.target),
+    )[0]!;
+    out.push(...match(rosterName(b), ref.bot, 30, from + out.length));
+  }
+  return out;
+}
+
 export function plan(name: string): GameSpec[] {
+  if (name === "sample") return sample(3_000_000);
   if (name === "final-free") return finalColor("free", 1_100_000);
   if (name === "final-swap") return finalColor("swap", 1_200_000);
   if (name === "final-t10") return finalColor("t10", 1_300_000);
