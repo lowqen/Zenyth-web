@@ -9,7 +9,7 @@ import {
 import { parse, renderOver, type DesktopValues } from "../../core/settings/desktop-settings";
 import { useBoardStore } from "../board/boardStore";
 import { useGameStore } from "../board/gameStore";
-import { useClockStore } from "../board/clockStore";
+import { useClockStore } from "../play/clockStore";
 import { useDbStore } from "../database/dbStore";
 import { useProveStore } from "../research/prove/proveStore";
 import { useReviewStore } from "../research/review/reviewStore";

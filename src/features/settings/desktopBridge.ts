@@ -12,7 +12,7 @@ import {
 } from "../../core/settings/desktop-settings";
 import { useBoardStore } from "../board/boardStore";
 import { useGameStore } from "../board/gameStore";
-import { useClockStore } from "../board/clockStore";
+import { useClockStore } from "../play/clockStore";
 import { IS_DESKTOP } from "../../app/desktop/platform";
 import { useDbStore } from "../database/dbStore";
 import { useProveStore } from "../research/prove/proveStore";

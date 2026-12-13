@@ -1,4 +1,4 @@
-import { useSettingsStore } from "../features/settings/settingsStore";
+import { useSettingsStore } from "./settingsStore";
 
 /**
  * 고급 사용자 모드 — 앱 «고급 사용자 모드»(`pro.enabled`, 기본 꺼짐)와 같은 것.

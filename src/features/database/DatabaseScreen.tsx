@@ -25,7 +25,7 @@ import { DB_FILE, useDbStore } from "./dbStore";
 import { dbCellTag, dbValueText } from "./dbTags";
 import { msg, t } from "../../i18n/i18n";
 import { PageTitle } from "../../app/PageTitle";
-import { useProMode } from "../../app/proMode";
+import { useProMode } from "../settings/proMode";
 import { Link } from "react-router-dom";
 
 /**

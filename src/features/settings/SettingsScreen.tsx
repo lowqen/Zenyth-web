@@ -5,7 +5,7 @@ import { useGameStore } from "../board/gameStore";
 import { useBoardStore } from "../board/boardStore";
 import { useThemeStore, type ThemeMode } from "../../app/theme";
 import { PageTitle } from "../../app/PageTitle";
-import { useProMode } from "../../app/proMode";
+import { useProMode } from "./proMode";
 import { Icon } from "../../components/icons";
 import { ICON } from "../../components/icon-paths";
 import { MiniBoard } from "../../components/MiniBoard";

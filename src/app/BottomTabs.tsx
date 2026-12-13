@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { visibleRail } from "./destinations";
-import { useProMode } from "./proMode";
+import { useProMode } from "../features/settings/proMode";
 import { t } from "../i18n/i18n";
 
 /**

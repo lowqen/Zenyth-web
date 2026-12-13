@@ -41,7 +41,7 @@ import { db, type BotGameRow } from "../../data/db";
 import { EngineUnavailableError, storeEnginePort } from "../../engine/bot-port";
 import { useEngineStore, type EngineOwner } from "../../engine/engine-state";
 import { t } from "../../i18n/i18n";
-import { useClockStore } from "../board/clockStore";
+import { useClockStore } from "./clockStore";
 import { useMyRatingStore } from "./myRatingStore";
 import { IS_DESKTOP } from "../../app/desktop/platform";
 import { writeJsonPref } from "../../data/prefs";

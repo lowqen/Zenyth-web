@@ -3,7 +3,7 @@ import { isNativeVariant } from "../../engine/engine-variants";
 import { useSettingsStore } from "../settings/settingsStore";
 import { Disclosure } from "../../components/Disclosure";
 import { localized, msg, t } from "../../i18n/i18n";
-import { useProMode } from "../../app/proMode";
+import { useProMode } from "../settings/proMode";
 import { EngineConsole } from "./EngineConsole";
 
 /**

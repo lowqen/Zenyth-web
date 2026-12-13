@@ -4,7 +4,7 @@ import { msg, t } from "../../i18n/i18n";
 import { useGameStore, REVIEW_BUSY } from "../../features/board/gameStore";
 import { useBoardStore } from "../../features/board/boardStore";
 import { useBoardNotice } from "../../features/board/boardNotice";
-import { useClockStore } from "../../features/board/clockStore";
+import { useClockStore } from "../../features/play/clockStore";
 import { openGameFile, saveGameFile } from "../../features/board/gameFileActions";
 import {
   copyPositionString,

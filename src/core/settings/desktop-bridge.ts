@@ -15,7 +15,7 @@ import { msg, t } from "../../i18n/i18n";
  */
 
 /** 웹의 지금 값 — 데스크톱 칸에 대응하는 것만. */
-/** 대국 시계 — `features/board/clockStore` 의 설정과 같은 모양(데스크톱 Z4). */
+/** 대국 시계 — `features/play/clockStore` 의 설정과 같은 모양(데스크톱 Z4). */
 export interface ClockWebSettings {
   enabled: boolean;
   matchSec: number;
