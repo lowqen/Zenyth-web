@@ -29,7 +29,7 @@ finish() {
 setup() {
   set -ex
   apt-get update -q
-  apt-get install -yq git curl xz-utils ca-certificates
+  apt-get install -yq git curl xz-utils ca-certificates libatomic1
   if ! command -v node >/dev/null; then
     f=$(curl -fsSL https://nodejs.org/dist/latest-v26.x/SHASUMS256.txt | awk '/linux-x64.tar.xz$/{print $2}')
     curl -fsSL "https://nodejs.org/dist/latest-v26.x/$f" | tar xJ -C /usr/local --strip-components=1
@@ -55,9 +55,13 @@ setup() {
   echo "채점 엔진 $isa · $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)"
   touch "$W/ready-$COMMIT"
 }
-if [ ! -f "$W/ready-$COMMIT" ] && ! (setup); then
-  echo "setup-failed $(date -Is)" > "$OUT/DONE"
-  finish
+# `! (setup)` · `if (setup)` 처럼 결과를 검사하는 자리에서는 set -e 가 꺼진다 — 따로 부르고 $? 를 본다.
+if [ ! -f "$W/ready-$COMMIT" ]; then
+  (setup)
+  if [ $? -ne 0 ]; then
+    echo "setup-failed $(date -Is)" > "$OUT/DONE"
+    finish
+  fi
 fi
 
 cd "$REPO"

@@ -13,7 +13,13 @@ import { join } from "node:path";
 import { estimate, type BotInfo, type MyGame } from "../../src/core/bots/my-rating";
 import { RATED_BOTS } from "../../src/core/bots/roster";
 import { seededRng } from "../../src/core/bots/rng";
-import { SIM_SHA, simulatePlayer, summarize, type SimOutcome } from "./my-rating-check";
+import {
+  SIM_SHA,
+  simulatePlayer,
+  summarize,
+  type Scenario,
+  type SimOutcome,
+} from "./my-rating-check";
 import { ANCHOR_TABLE } from "./plans";
 import { SCALE_LINE, toDisplay } from "./levels";
 
@@ -41,6 +47,28 @@ for (const noScale of [false, true]) {
   );
   console.log("참값  판수  덮음  치우침  RMSE  범위±  확정  확정만 덮음");
   for (const r of summarize(rows))
+    console.log(
+      `${String(r.truth).padStart(4)}  ${String(r.games).padStart(4)}  ${pct(r.coverage).padStart(4)}  ` +
+        `${r.bias.toFixed(0).padStart(5)}  ${r.rmse.toFixed(0).padStart(4)}  ${r.meanCi95.toFixed(0).padStart(5)}  ${pct(r.confirmed).padStart(4)}  ${r.coverageConfirmed === null ? "   -" : pct(r.coverageConfirmed).padStart(4)}`,
+    );
+}
+
+// ── 모형 밖의 사람(4단계 P6) ────────────────────────────────────────
+const SCENARIOS: readonly Scenario[] = ["tau", "tier", "drift", "grind"];
+const tau = Number(opt("tau") ?? 75);
+for (const scenario of SCENARIOS) {
+  const rows: SimOutcome[] = [];
+  for (const truth of TRUTHS)
+    for (let k = 0; k < people; k++)
+      rows.push(...simulatePlayer({ truth, bots, checkpoints: [50, 100], rng, scenario, tau }));
+  const all = summarize(rows);
+  const conf = rows.filter((r) => r.confirmed);
+  const hit = conf.filter((r) => Math.abs(r.rating - r.truth) <= r.ci95).length;
+  console.log(
+    `\n시나리오 ${scenario}${scenario === "tau" || scenario === "tier" ? ` (σ ${tau})` : ""}: 확정만 덮음 ${pct(hit / Math.max(1, conf.length))} (${conf.length}건)`,
+  );
+  console.log("참값  판수  덮음  치우침  RMSE  범위±  확정  확정만 덮음");
+  for (const r of all)
     console.log(
       `${String(r.truth).padStart(4)}  ${String(r.games).padStart(4)}  ${pct(r.coverage).padStart(4)}  ` +
         `${r.bias.toFixed(0).padStart(5)}  ${r.rmse.toFixed(0).padStart(4)}  ${r.meanCi95.toFixed(0).padStart(5)}  ${pct(r.confirmed).padStart(4)}  ${r.coverageConfirmed === null ? "   -" : pct(r.coverageConfirmed).padStart(4)}`,

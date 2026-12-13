@@ -28,6 +28,8 @@ export function normal(rng: Rng): number {
 
 export interface SimOutcome {
   truth: number;
+  /** 묶음 이름으로 쓰는 처음 참값(`drift` 에서는 `truth` 와 다르다). */
+  base?: number;
   games: number;
   rating: number;
   ci95: number;
@@ -35,6 +37,15 @@ export interface SimOutcome {
   ci95NoScale: number;
   confirmed: boolean;
 }
+
+/**
+ * 모형 밖의 사람(4단계 P6, §8 «4단계: 판단 규칙»).
+ *  - `tau`: 앱 실력과 대회 실력의 차이 τ ~ N(0, `tau`). 앱에서는 참값 − τ 로 두고, 덮음은 참값(대회)으로 센다.
+ *  - `tier`: 봇 구간(L · M · H)마다 N(0, `tau`) 만큼 다르게 강하다(구간을 표시 레이팅 1000 · 2000 으로 나눈다).
+ *  - `drift`: 마지막 판까지 참값이 300 오른다(덮음은 그 시점의 참값으로).
+ *  - `grind`: 추천을 따르지 않고 처음 고른 봇 하나만 둔다.
+ */
+export type Scenario = "base" | "tau" | "tier" | "drift" | "grind";
 
 /**
  * 가상의 나 한 명. 처음 봇은 참값 ±300 안에서 아무거나, 그 뒤로는 다섯 판마다 추정을 다시 내 추천 셋 중 하나를 고른다.
@@ -48,8 +59,16 @@ export function simulatePlayer(a: {
   perDay?: number;
   /** 척도를 흔들지 않는다(척도 몫 없이 견줄 때). */
   noScale?: boolean;
+  scenario?: Scenario;
+  /** `tau` · `tier` 의 1σ. */
+  tau?: number;
 }): SimOutcome[] {
   const perDay = a.perDay ?? 3;
+  const sc = a.scenario ?? "base";
+  const tau = a.tau ?? 75;
+  const offset = sc === "tau" ? normal(a.rng) * tau : 0;
+  const tierOff = [0, 1, 2].map(() => (sc === "tier" ? normal(a.rng) * tau : 0));
+  const tierOf = (r: number) => (r < 1000 ? 0 : r < 2000 ? 1 : 2);
   const shift = a.noScale ? 0 : (normal(a.rng) * scaleCi95(a.truth)) / 1.96;
   const real = new Map(
     a.bots.map((b) => [b.id, b.rating + (normal(a.rng) * b.ci95) / 1.96 + shift]),
@@ -62,13 +81,16 @@ export function simulatePlayer(a: {
   const first = a.bots.filter((b) => Math.abs(b.rating - a.truth) <= 300);
   let pick = first[Math.floor(a.rng.next() * first.length)] ?? a.bots[0]!;
   let recs: BotInfo[] = [];
+  /** n 번째 판의 참값(대회 척도). */
+  const truthAt = (n: number) => a.truth + (sc === "drift" ? (300 * n) / last : 0);
   for (let n = 1; n <= last; n++) {
-    if (n > 1 && (n - 1) % 5 === 0) {
+    if (sc !== "grind" && n > 1 && (n - 1) % 5 === 0) {
       const e = estimate(games, lookup, SIM_SHA, start + n * DAY);
       if (e) recs = recommend(e.rating, a.bots, weighGames(games, lookup, SIM_SHA).counted);
     }
     if (recs.length) pick = recs[Math.floor(a.rng.next() * recs.length)]!;
-    const p = sig((a.truth - real.get(pick.id)!) * Q);
+    const app = truthAt(n) - offset + tierOff[tierOf(pick.rating)]!;
+    const p = sig((app - real.get(pick.id)!) * Q);
     const date = start + Math.floor((n - 1) / perDay) * DAY + (n % perDay) * 60_000;
     games.push({
       date,
@@ -89,7 +111,8 @@ export function simulatePlayer(a: {
       const e = estimate(games, lookup, SIM_SHA, now)!;
       const e0 = estimate(games, lookup, SIM_SHA, now, () => 0)!;
       out.push({
-        truth: a.truth,
+        truth: truthAt(n),
+        base: a.truth,
         games: n,
         rating: e.rating,
         ci95: a.noScale ? e0.ci95 : e.ci95,
@@ -115,13 +138,13 @@ export interface CoverageRow {
 }
 
 export function summarize(rows: readonly SimOutcome[]): CoverageRow[] {
-  const key = (r: SimOutcome) => `${r.truth}|${r.games}`;
+  const key = (r: SimOutcome) => `${r.base ?? r.truth}|${r.games}`;
   const groups = new Map<string, SimOutcome[]>();
   for (const r of rows) groups.set(key(r), [...(groups.get(key(r)) ?? []), r]);
   return [...groups.values()].map((g) => {
     const err = g.map((r) => r.rating - r.truth);
     return {
-      truth: g[0]!.truth,
+      truth: g[0]!.base ?? g[0]!.truth,
       games: g[0]!.games,
       n: g.length,
       coverage: g.filter((r) => Math.abs(r.rating - r.truth) <= r.ci95).length / g.length,
