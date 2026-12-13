@@ -11,7 +11,8 @@ COMMIT=$(M commit) BUCKET=$(M bucket) PREFIX=$(M prefix) PART=$(M part) PARTS=$(
 M job > /opt/job.sh
 W=/opt/arena
 REPO=$W/repo
-OUT=$W/out
+# 일(prefix)마다 따로: 같은 VM 에 다른 일을 맡겨도 지난 일의 DONE · 결과가 섞이지 않게.
+OUT=$W/out-$PREFIX
 DEST="gs://$BUCKET/$PREFIX/part-$PART"
 export PATH=/usr/local/bin:$PATH
 export PART PARTS OUT HOME=${HOME:-/root}
