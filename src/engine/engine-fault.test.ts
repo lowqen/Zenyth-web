@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { setLangForTest, t } from "../i18n/i18n";
+import { registerEnglish, setLangForTest, t } from "../i18n/i18n";
+import { EN } from "../i18n/en";
+
+registerEnglish(EN);
 import { EngineFault, fault, fillFault } from "./engine-fault";
 
 afterEach(() => setLangForTest("ko"));

@@ -2,7 +2,9 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { EN } from "./en";
-import { detectLang, getLang, setLangForTest, t } from "./i18n";
+import { detectLang, getLang, registerEnglish, setLangForTest, t } from "./i18n";
+
+registerEnglish(EN);
 
 /**
  * 다국어 사전의 완결성 — 소스의 모든 `t("…")` 열쇠를 훑는다.

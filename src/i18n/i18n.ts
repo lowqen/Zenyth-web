@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { EN } from "./en";
 import { readPref, writePref } from "../data/prefs";
 
 /**
@@ -36,7 +35,43 @@ function initial(): Lang {
   return detectLang(navigator.languages?.length ? navigator.languages : [navigator.language]);
 }
 
+/**
+ * 영어 사전(약 80KB). **영어일 때만 받는다**(3단계 C) — 예전에는 한국어 사용자도 첫 화면 번들에 실어 받았다.
+ * 영어로 뜨는 앱은 첫 그림을 사전이 온 뒤로 미룬다(`languageReady`, `main.tsx`). 문구는 모두 그릴 때 `t()` 로
+ * 만드므로(모듈 최상위의 `t()` 는 없다, 표는 `msg` · `localized`) 첫 그림부터 영어다. 받지 못하면(오프라인 ·
+ * 지워진 조각) 한국어로 뜬다. 워커도 이 모듈을 쓰지만 창이 없어 늘 한국어라 받지 않는다.
+ */
+let EN: Readonly<Record<string, string>> = {};
+let enLoaded = false;
+
+/** 영어 사전을 넣는다 — 앱은 `loadEnglish` 가, 시험은 사전을 직접 넣는다. */
+export function registerEnglish(table: Readonly<Record<string, string>>): void {
+  EN = table;
+  enLoaded = true;
+}
+
+async function loadEnglish(): Promise<boolean> {
+  if (enLoaded) return true;
+  try {
+    registerEnglish((await import("./en")).EN);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 let current: Lang = initial();
+
+/** 첫 그림 전에 기다릴 것 — 영어면 사전을 받는다(한국어면 곧바로 끝난다). */
+export const languageReady: Promise<void> =
+  current === "en"
+    ? loadEnglish().then((ok) => {
+        if (ok) return;
+        current = "ko";
+        applyDocument("ko");
+        useLang.setState({ lang: "ko" });
+      })
+    : Promise.resolve();
 
 export const getLang = (): Lang => current;
 
@@ -48,8 +83,18 @@ function applyDocument(l: Lang): void {
 }
 applyDocument(current);
 
+/** 받는 중인 영어 사전 뒤에 적용할 언어 — 받는 사이 다시 한국어를 고르면 영어로 되돌아가지 않게. */
+let wanted: Lang | null = null;
+
 export function setLang(l: Lang): void {
+  wanted = l;
   if (l === current) return;
+  if (l === "en" && !enLoaded) {
+    void loadEnglish().then((ok) => {
+      if (ok && wanted === "en") setLang("en");
+    });
+    return;
+  }
   current = l;
   writePref(KEY, l);
   applyDocument(l);

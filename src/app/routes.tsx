@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { AppShell } from "./AppShell";
+import { setAppRouter } from "./routerRef";
 import { BoardScreen } from "../features/board/BoardScreen";
 import { RenjuOnly } from "../features/board/RenjuOnly";
 import { EngineLogRedirect } from "../features/board/EngineLogRedirect";
@@ -141,3 +142,5 @@ export const router = createBrowserRouter(
   ],
   { basename },
 );
+
+setAppRouter(router);

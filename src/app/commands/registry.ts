@@ -1,3 +1,4 @@
+import { appRouter } from "../routerRef";
 import { visibleRail } from "../destinations";
 import { showEngineLog } from "../../features/board/inspectorPane";
 import { msg, t } from "../../i18n/i18n";
@@ -41,11 +42,12 @@ const game = () => useGameStore.getState();
 const engine = () => useEngineStore.getState();
 
 /**
- * 라우터는 부를 때 읽는다 — `routes` 는 `AppShell` 을 import 하고 `AppShell` 이 팔레트(→ 이 파일)를 그리므로,
- * 위에서 import 하면 모듈 순환에 걸린다.
+ * 라우터는 부를 때 읽는다(`routerRef`) — `routes` 는 `AppShell` 을 import 하고 `AppShell` 이 팔레트(→ 이 파일)를
+ * 그리므로, 위에서 import 하면 모듈 순환에 걸린다.
  */
 async function navigate(path: string) {
-  const { router } = await import("../routes");
+  const router = appRouter();
+  if (!router) return;
   if (path === "/board" && router.state.location.pathname.startsWith("/board")) return;
   await router.navigate(path);
 }
