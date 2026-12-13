@@ -26,7 +26,8 @@ const opt = (k: string, d = "") => {
   const i = args.indexOf(`--${k}`);
   return i >= 0 ? args[i + 1]! : d;
 };
-const MAX_PLY = 60;
+const MIN_PLY = Number(opt("from", "0"));
+const MAX_PLY = Number(opt("to", "60"));
 const LOST = -15_000;
 const SHORT = 4;
 const TH = [1, 1.5, 2] as const;
@@ -40,6 +41,11 @@ interface Tally {
   n: number;
   big: number[];
   kill: number;
+  /** 팽팽한 국면(승률 25~75%)에서 둔 수 · 그 수로 승률 5% 아래가 된 수(터짐). */
+  even: number;
+  burst: number;
+  /** δ ≥ 2 중 4 로짓 넘게 잃은 수. */
+  huge: number;
   killOfBig: number;
   bigForKill: number;
   loss: number;
@@ -51,6 +57,9 @@ const newTally = (): Tally => ({
   n: 0,
   big: TH.map(() => 0),
   kill: 0,
+  even: 0,
+  burst: 0,
+  huge: 0,
   killOfBig: 0,
   bigForKill: 0,
   loss: 0,
@@ -63,6 +72,12 @@ function add(t: Tally, d: number, own: number, best: number, quickNext: number |
   TH.forEach((x, k) => d >= x && t.big[k]!++);
   const killed = best > LOST && killMoves(own) <= SHORT;
   if (killed) t.kill++;
+  const pct = (v: number) => 1 / (1 + Math.exp(-clamp(v) / EV_SCALE));
+  if (pct(best) >= 0.25 && pct(best) <= 0.75) {
+    t.even++;
+    if (pct(own) <= 0.05) t.burst++;
+  }
+  if (d >= 4) t.huge++;
   if (d >= 1.5) {
     t.bigForKill++;
     if (killed) t.killOfBig++;
@@ -90,7 +105,7 @@ const line = (t: Tally) =>
     t.n
   ).toFixed(
     2,
-  )}   ${pc(t.kill, t.n)}   ${pc(t.killOfBig, t.bigForKill)}   ${pc(t.visible, t.visibleOf)}   ${(t.loss / t.n).toFixed(3)}`;
+  )}   ${pc(t.kill, t.n)}  ${pc(t.burst, t.even)}  ${pc(t.huge, t.big[2]!)}   ${pc(t.killOfBig, t.bigForKill)}   ${pc(t.visible, t.visibleOf)}   ${(t.loss / t.n).toFixed(3)}`;
 
 // ── 봇 ────────────────────────────────────────────────────────────────────────────────────
 const read = <T>(dir: string, re: RegExp): T[] =>
@@ -111,7 +126,7 @@ const botForced = new Map<string, Forced>();
 for (const s of scores) {
   const g = games.get(s.id)!;
   for (const p of s.p) {
-    if (p.i >= MAX_PLY) continue;
+    if (p.i < MIN_PLY || p.i >= MAX_PLY) continue;
     const played = g.moves[p.i]!;
     if (p.f && p.f.c.length >= 2) {
       const at0 = p.f.c.find((c) => c[0] === played);
@@ -151,7 +166,7 @@ const humans = EDGES.slice(1).map(newTally);
 const humanForced = EDGES.slice(1).map((): Forced => [0, 0, 0]);
 for (let i = 0; i < F.nPos; i++) {
   const n = P.nc[i]!;
-  if (n < 2 || P.ply[i]! >= MAX_PLY) continue;
+  if (n < 2 || P.ply[i]! < MIN_PLY || P.ply[i]! >= MAX_PLY) continue;
   const black = P.ply[i]! % 2 === 0;
   if ((black ? G.sb : G.sw)[P.game[i]!]! > 80) continue;
   let top = -Infinity;
@@ -191,7 +206,7 @@ for (let i = 0; i < F.nPos; i++) {
 }
 
 const head =
-  "                 국면    δ≥1.0  δ≥1.5  δ≥2.0  30수당δ≥2  한방   큰실수중한방  얕게보임  평균δ";
+  "                 국면    δ≥1.0  δ≥1.5  δ≥2.0  30수당δ≥2  한방   터짐  δ≥2중4+  큰실수중한방  얕게보임  평균δ";
 console.log("사람(B1h, 60수 앞)\n" + head);
 EDGES.slice(1).forEach((e, k) =>
   console.log(`${`${EDGES[k]}~${e === 9999 ? "" : e}`.padEnd(16)} ${line(humans[k]!)}`),
