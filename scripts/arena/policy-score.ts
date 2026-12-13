@@ -51,27 +51,43 @@ export interface PolicyRec {
   ch: Record<string, SearchRec>;
 }
 
-/** 아티팩트를 받은 그대로의 하위 폴더도 읽는다. */
-const read = <T>(prefix: string, from = src): T[] =>
+/** 이 파트가 맡는 판인가. */
+const mine = (id: number) => pairOf(id) % parts === part;
+const HEAD = /^\{"id":(\d+)[,}]/;
+
+/**
+ * 아티팩트를 받은 그대로의 하위 폴더도 읽는다. `keep` 이 있으면 줄 머리의 `{"id":N` 만 보고 거른 뒤에 푼다. 파트마다
+ * 모든 파트의 판 · 채점(국면마다의 탐색 기록)을 통째로 풀던 것이 메모리와 시간의 대부분이었다. 머리가 그 꼴이 아닌
+ * 줄은 풀어서 거른다(결과는 같다).
+ */
+const read = <T extends { id: number }>(
+  prefix: string,
+  from = src,
+  keep?: (id: number) => boolean,
+): T[] =>
   (readdirSync(from, { recursive: true }) as string[])
     .filter((f) => f.split(/[\\/]/).pop()!.startsWith(prefix) && f.endsWith(".jsonl"))
     .sort()
-    .flatMap((f) =>
-      readFileSync(join(from, f), "utf8")
-        .split("\n")
-        .filter(Boolean)
-        .map((l) => JSON.parse(l) as T),
-    );
+    .flatMap((f) => {
+      const out: T[] = [];
+      for (const l of readFileSync(join(from, f), "utf8").split("\n")) {
+        if (!l) continue;
+        const head = keep ? HEAD.exec(l) : null;
+        if (head && !keep!(Number(head[1]))) continue;
+        const r = JSON.parse(l) as T;
+        if (!keep || keep(r.id)) out.push(r);
+      }
+      return out;
+    });
 
 interface Job {
   id: number;
   p: PosRec;
   moves: number[];
 }
-const games = new Map(read<GameResult>("games-").map((g) => [g.id, g]));
+const games = new Map(read<GameResult>("games-", src, mine).map((g) => [g.id, g]));
 const jobs: Job[] = [];
-for (const s of read<{ id: number; p: PosRec[] }>("scores-")) {
-  if (pairOf(s.id) % parts !== part) continue;
+for (const s of read<{ id: number; p: PosRec[] }>("scores-", src, mine)) {
   const g = games.get(s.id)!;
   for (const p of s.p) if (bestValue(p) !== null) jobs.push({ id: s.id, p, moves: g.moves });
 }
@@ -116,7 +132,9 @@ console.log(`후보 ${jobs.length}국면 · ${minutes()}분`);
 
 const done = new Set(readLines<PolicyRec>(outFile).map(key));
 const prior = new Map(
-  opt("prior") ? read<PolicyRec>("policy-", resolve(opt("prior")!)).map((r) => [key(r), r.ch]) : [],
+  opt("prior")
+    ? read<PolicyRec>("policy-", resolve(opt("prior")!), mine).map((r) => [key(r), r.ch])
+    : [],
 );
 let children = 0;
 await pool(

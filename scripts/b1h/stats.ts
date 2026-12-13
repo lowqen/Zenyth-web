@@ -110,10 +110,17 @@ for (let i = 0; i < F.nPos; i++) {
     excluded.decided++;
     continue;
   }
-  const v = range(n)
-    .map((j) => clamp(P.v[i * NBEST + j]!))
-    .sort((a, b) => b - a);
-  if (n < 2 || (v[0]! - v[1]!) / EV_SCALE >= FORCED) excluded.forced++;
+  // 위 두 값만 본다(예전에는 국면마다 배열을 만들어 정렬했다 — 300만 번). 값은 정수(Int16)라 정렬과 같다.
+  let top = -Infinity;
+  let second = -Infinity;
+  for (let j = 0; j < n; j++) {
+    const x = clamp(P.v[i * NBEST + j]!);
+    if (x > top) {
+      second = top;
+      top = x;
+    } else if (x > second) second = x;
+  }
+  if (n < 2 || (top - second) / EV_SCALE >= FORCED) excluded.forced++;
   else if (sigmaAt(i) > MAX_SIGMA) excluded.sigma++;
   else if (Number.isNaN(loss[i]!)) excluded.noValue++;
   else sel.push(i);
@@ -303,8 +310,9 @@ interface Block {
   R: number;
   pos: number[];
 }
-const rowOfPos = new Map<number, number>();
-setPos.forEach((i, x) => rowOfPos.set(i, x));
+// 국면 번호 → 맞춤 자료의 줄(없으면 −1). 예전의 Map(약 110만 항목)보다 메모리가 훨씬 작다.
+const rowOfPos = new Int32Array(F.nPos).fill(-1);
+setPos.forEach((i, x) => (rowOfPos[i] = x));
 const perPlayer = new Map<number, number[]>();
 for (const i of S) {
   const q = perPlayer.get(playerAt(i));
@@ -355,7 +363,7 @@ for (let k = 0; k < FOLDS; k++) {
   );
   for (const bl of blocks) {
     if (fold(bl.pl) !== k) continue;
-    const xs = bl.pos.map((i) => rowOfPos.get(i)).filter((x) => x !== undefined);
+    const xs = bl.pos.map((i) => rowOfPos[i]!).filter((x) => x >= 0);
     const ll = fb.map((f) =>
       sum(xs.map((x) => logProb(set.delta, x * NBEST, NBEST, set.chosen[x]!, f.s, f.c))),
     );
@@ -570,19 +578,20 @@ const timeOf = (i: number) => {
 };
 // 같은 100점 구간 안에서 등급마다 손실 분포로 레이팅을 추정해 장고와의 차를 낸다. 오차는 선수 부트스트랩.
 const fullEst = estimator(lossCurve(avgRating, hist));
-const timeCounts = new Map<number, Map<string, Float64Array>>();
+// 열쇠는 `레이팅대 × 3 + 시간 등급`(예전의 `"대:시간"` 문자열과 같은 칸, 넣는 순서도 같다).
+const timeCounts = new Map<number, Map<number, Float64Array>>();
 S.forEach((i, r) => {
   const t = timeOf(i);
   if (t < 0) return;
   let q = timeCounts.get(playerAt(i));
   if (!q) timeCounts.set(playerAt(i), (q = new Map()));
-  const key = `${band[r]}:${t}`;
+  const key = band[r]! * 3 + t;
   let h = q.get(key);
   if (!h) q.set(key, (h = new Float64Array(LOSS_EDGES.length)));
   h[lossBin(loss[i]!)]!++;
 });
-function timeShift(list: Map<string, Float64Array>[]): number[] {
-  const tot = new Map<string, Float64Array>();
+function timeShift(list: Map<number, Float64Array>[]): number[] {
+  const tot = new Map<number, Float64Array>();
   for (const q of list)
     for (const [k, h] of q) {
       let a = tot.get(k);
@@ -593,8 +602,8 @@ function timeShift(list: Map<string, Float64Array>[]): number[] {
     let w = 0;
     let s = 0;
     for (let b = 0; b < NB; b++) {
-      const x = tot.get(`${b}:${t}`);
-      const y = tot.get(`${b}:2`);
+      const x = tot.get(b * 3 + t);
+      const y = tot.get(b * 3 + 2);
       if (!x || !y) continue;
       const n = 1 / (1 / sum(x) + 1 / sum(y));
       if (n < 300) continue;

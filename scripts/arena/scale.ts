@@ -114,13 +114,20 @@ function histsOf(pairs: readonly number[], variant: Variant): Map<string, Hist> 
 const pairing = (g: GameResult): Pairing => ({ ...g, pair: pairOf(g.id) });
 const allPairs = [...new Set(games.map((g) => pairOf(g.id)))];
 const gamesOfPair = new Map<number, GameResult[]>();
-for (const g of games) gamesOfPair.set(pairOf(g.id), [...(gamesOfPair.get(pairOf(g.id)) ?? []), g]);
+// 제자리에 덧붙인다(예전의 펼쳐 복사는 판 수의 제곱이었다). 순서는 같다.
+for (const g of games) {
+  const list = gamesOfPair.get(pairOf(g.id));
+  if (list) list.push(g);
+  else gamesOfPair.set(pairOf(g.id), [g]);
+}
 /** 대진(두 봇)마다 쌍 목록 — 부트스트랩은 대진 안에서 쌍을 다시 뽑아 대진표의 모양을 지킨다. */
 const strata = new Map<string, number[]>();
 for (const p of allPairs) {
   const g = gamesOfPair.get(p)![0]!;
   const k = [g.black, g.white].sort().join("|");
-  strata.set(k, [...(strata.get(k) ?? []), p]);
+  const list = strata.get(k);
+  if (list) list.push(p);
+  else strata.set(k, [p]);
 }
 
 function arena(pairs: readonly number[]) {

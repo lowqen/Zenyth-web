@@ -17,14 +17,14 @@ import { fromKey, fromLabel, type Move } from "../../src/core/model/move";
 import { keyOf } from "../../src/core/model/pos-key";
 import { candidatesOf, placementsFor } from "../../src/core/bots/engine-port";
 import { OFFER_C, offerPool, type OfferOption } from "../../src/core/bots/opening-bot";
-import { sampleIndex, seededRng } from "../../src/core/bots/rng";
-import { reganWeights } from "../../src/core/bots/select";
+import { seededRng } from "../../src/core/bots/rng";
 import { T10_OFFER } from "../../src/core/bots/taraguchi";
 import { EV_SCALE } from "../../src/core/bots/values";
 import { nativePort } from "../bot-native-port";
 import { pickRapfiEngine } from "../rapfi-engine";
 import { COARSE, bandLabel, bandOf, rnd } from "./bands";
-import { readFeatures } from "./features";
+import { readGameFeatures } from "./features";
+import { meanDrawLoss, meanLoss } from "./offer-draws";
 import { gameCells, loadRif } from "./rif-load";
 
 const args = process.argv.slice(2);
@@ -39,7 +39,8 @@ const S_GRID = [0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.7, 1, 1.4, 2, 3, 5,
 const DRAWS = 400;
 
 const rif = await loadRif(resolve(opt("rif", "../renjunet_v10_20261205.rif")), { extras: true });
-const F = readFeatures(resolve(opt("features", "work/b1h/agg")));
+// 판의 레이팅만 쓴다 — 국면 열(약 80MB)은 읽지 않는다.
+const F = readGameFeatures(resolve(opt("features", "work/b1h/agg")));
 const ratingOf = new Map<number, number>();
 for (let k = 0; k < F.nGames; k++) ratingOf.set(F.games.id[k]!, F.games.rb[k]!);
 const ex = rif.extras!;
@@ -93,10 +94,6 @@ async function blackLogit(five: Move[]): Promise<number> {
   cache.set(k, x);
   return x;
 }
-const meanLoss = (v: readonly number[]) => {
-  const best = Math.max(...v);
-  return v.reduce((s, x) => s + (best - x), 0) / v.length;
-};
 
 const human = COARSE.slice(0, -1).map(() => [] as number[]);
 const bot = COARSE.slice(0, -1).map(() => S_GRID.map(() => [] as number[]));
@@ -109,26 +106,9 @@ for (const [n, s] of samples.entries()) {
   const pv: number[] = [];
   for (const p of pool) pv.push(await blackLogit([...s.four, p.move]));
   const rng = seededRng(n + 1);
+  const values = pool.map((p) => p.value);
   S_GRID.forEach((sv, gi) => {
-    let acc = 0;
-    for (let d = 0; d < DRAWS; d++) {
-      const left = pool.map((p, k) => ({ v: p.value, x: pv[k]! }));
-      const got: number[] = [];
-      while (got.length < T10_OFFER && left.length > 0) {
-        const i = sampleIndex(
-          reganWeights(
-            left.map((p) => p.v),
-            sv,
-            OFFER_C,
-          ),
-          rng,
-        );
-        got.push(left[i]!.x);
-        left.splice(i, 1);
-      }
-      acc += meanLoss(got);
-    }
-    bot[s.band]![gi]!.push(acc / DRAWS);
+    bot[s.band]![gi]!.push(meanDrawLoss(values, pv, sv, OFFER_C, T10_OFFER, DRAWS, rng));
   });
   if ((n + 1) % 20 === 0)
     console.log(`${n + 1}/${samples.length} · ${((Date.now() - t0) / 60_000).toFixed(1)}분`);

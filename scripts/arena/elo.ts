@@ -22,6 +22,32 @@ export interface EloFit {
 
 const K = Math.LN10 / 400;
 
+/**
+ * 설계 행렬의 한 줄(판 하나). 0 이 아닌 칸이 셋뿐이라(흑 · 백 · 흑 이점) 그 칸만 **번호 순으로** 든다. 예전의 밀집
+ * 줄과 결과가 비트 단위로 같다: 빠진 칸은 0 이고, 0 을 곱한 항(±0)을 더해도 합이 바뀌지 않는다. 남은 항은 같은
+ * 순서로 더한다. 부트스트랩(1,000번 × 반복)에서 판마다 n 칸을 돌던 일이 세 칸이 된다.
+ */
+interface Row {
+  at: number[];
+  v: number[];
+}
+
+function sparse(entries: [number, number][]): Row {
+  entries.sort((a, b) => a[0] - b[0]);
+  return { at: entries.map((e) => e[0]), v: entries.map((e) => e[1]) };
+}
+
+/** 한 판이 기울기 · 헤시안에 보태는 몫(밀집 줄의 `if (!x[i]) continue` 고리와 같은 순서 · 같은 식). */
+function accumulate(x: Row, score: number, p: number, grad: number[], H: number[][]): void {
+  for (let a = 0; a < x.at.length; a++) {
+    const i = x.at[a]!;
+    const xi = x.v[a]!;
+    grad[i]! += (score - p) * xi;
+    const Hi = H[i]!;
+    for (let b = 0; b < x.at.length; b++) Hi[x.at[b]!]! += p * (1 - p) * xi * x.v[b]!;
+  }
+}
+
 /** 대칭 양의 정부호 행렬의 역. */
 function invert(A: number[][]): number[][] {
   const n = A.length;
@@ -46,17 +72,21 @@ export function fitElo(games: readonly Pairing[], anchor: string, at = 0): EloFi
   const names = [...new Set(games.flatMap((g) => [g.black, g.white]))].filter((x) => x !== anchor);
   const idx = new Map(names.map((x, i) => [x, i]));
   const n = names.length + 1; // 마지막은 흑 이점
-  const row = (g: Pairing) => {
-    const x = new Array<number>(n).fill(0);
-    if (g.black !== anchor) x[idx.get(g.black)!]! += K;
-    if (g.white !== anchor) x[idx.get(g.white)!]! -= K;
-    x[n - 1] = K;
-    return x;
+  const row = (g: Pairing): Row => {
+    const e: [number, number][] = [];
+    if (g.black !== anchor) e.push([idx.get(g.black)!, K]);
+    if (g.white !== anchor) e.push([idx.get(g.white)!, -K]);
+    e.push([n - 1, K]);
+    return sparse(e);
   };
   const X = games.map(row);
   const beta = new Array<number>(n).fill(0);
   let H: number[][] = [];
-  const prob = (x: number[]) => 1 / (1 + Math.exp(-x.reduce((s, v, i) => s + v * beta[i]!, 0)));
+  const prob = (x: Row) => {
+    let s = 0;
+    for (let a = 0; a < x.at.length; a++) s += x.v[a]! * beta[x.at[a]!]!;
+    return 1 / (1 + Math.exp(-s));
+  };
   for (let it = 0; it < 100; it++) {
     const grad = new Array<number>(n).fill(0);
     // 전승 · 전패에서도 끝나게 아주 약한 사전 분포(1σ 2000점)를 둔다.
@@ -64,12 +94,7 @@ export function fitElo(games: readonly Pairing[], anchor: string, at = 0): EloFi
     beta.forEach((b, i) => (grad[i] = -b / 2000 ** 2));
     games.forEach((g, r) => {
       const x = X[r]!;
-      const p = prob(x);
-      for (let i = 0; i < n; i++) {
-        if (!x[i]) continue;
-        grad[i]! += (g.score - p) * x[i]!;
-        for (let j = 0; j < n; j++) H[i]![j]! += p * (1 - p) * x[i]! * x[j]!;
-      }
+      accumulate(x, g.score, prob(x), grad, H);
     });
     const inv = invert(H);
     const step = inv.map((r) => r.reduce((s, v, j) => s + v * grad[j]!, 0));
@@ -81,8 +106,9 @@ export function fitElo(games: readonly Pairing[], anchor: string, at = 0): EloFi
   const by = new Map<number, number[]>();
   games.forEach((g, r) => {
     const u = by.get(g.pair) ?? new Array<number>(n).fill(0);
-    const e = g.score - prob(X[r]!);
-    X[r]!.forEach((v, i) => (u[i]! += e * v));
+    const x = X[r]!;
+    const e = g.score - prob(x);
+    for (let a = 0; a < x.at.length; a++) u[x.at[a]!]! += e * x.v[a]!;
     by.set(g.pair, u);
   });
   const varOf = (w: number[]) => {
@@ -132,25 +158,17 @@ export function fitEloFixed(
     const r = (x: string) => fixed.get(x) ?? beta[idx.get(x)!]!;
     return K * (r(g.black) - r(g.white) + blackAdvantage);
   };
-  const xOf = (g: Pairing) => {
-    const x = new Array<number>(n).fill(0);
-    if (!fixed.has(g.black)) x[idx.get(g.black)!]! += K;
-    if (!fixed.has(g.white)) x[idx.get(g.white)!]! -= K;
-    return x;
+  const xOf = (g: Pairing): Row => {
+    const e: [number, number][] = [];
+    if (!fixed.has(g.black)) e.push([idx.get(g.black)!, K]);
+    if (!fixed.has(g.white)) e.push([idx.get(g.white)!, -K]);
+    return sparse(e);
   };
   let H: number[][] = [];
   for (let it = 0; it < 200; it++) {
     const grad = beta.map((b) => -(b - 1500) / 2000 ** 2);
     H = beta.map((_, i) => beta.map((__, j) => (i === j ? 1 / 2000 ** 2 : 0)));
-    for (const g of used) {
-      const x = xOf(g);
-      const p = 1 / (1 + Math.exp(-eta(g)));
-      for (let i = 0; i < n; i++) {
-        if (!x[i]) continue;
-        grad[i]! += (g.score - p) * x[i]!;
-        for (let j = 0; j < n; j++) H[i]![j]! += p * (1 - p) * x[i]! * x[j]!;
-      }
-    }
+    for (const g of used) accumulate(xOf(g), g.score, 1 / (1 + Math.exp(-eta(g))), grad, H);
     const inv = invert(H);
     const step = inv.map((r) => r.reduce((s, v, j) => s + v * grad[j]!, 0));
     const cap = Math.min(1, 400 / Math.max(1e-9, ...step.map(Math.abs)));
@@ -162,7 +180,8 @@ export function fitEloFixed(
   for (const g of used) {
     const u = by.get(g.pair) ?? new Array<number>(n).fill(0);
     const e = g.score - 1 / (1 + Math.exp(-eta(g)));
-    xOf(g).forEach((v, i) => (u[i]! += e * v));
+    const x = xOf(g);
+    for (let a = 0; a < x.at.length; a++) u[x.at[a]!]! += e * x.v[a]!;
     by.set(g.pair, u);
   }
   const se = new Map<string, number>();

@@ -89,21 +89,41 @@ export function writeFeatures(dir: string, f: Features): void {
 }
 
 export function readFeatures(dir: string): Features {
+  const f = readGroups(dir, ["pos", "games"]);
+  return f as Features;
+}
+
+/**
+ * 판 열(`games`)만 읽는다. 국면 열(304만 국면 × 26바이트 ≈ 80MB)은 건너뛴다. 판의 레이팅만 쓰는 스크립트
+ * (`t10-offers.ts`)가 쓴다.
+ */
+export function readGameFeatures(dir: string): Omit<Features, "pos"> {
+  const f: Partial<Features> = readGroups(dir, ["games"]);
+  delete f.pos;
+  return f as Omit<Features, "pos">;
+}
+
+function readGroups(dir: string, want: readonly ("pos" | "games")[]) {
   const { cols, ...meta } = JSON.parse(readFileSync(join(dir, "features.json"), "utf8")) as Omit<
     Features,
     "pos" | "games"
   > & { cols: { group: "pos" | "games"; name: string; type: keyof typeof CTOR; n: number }[] };
   const fd = openSync(join(dir, "features.bin"), "r");
   const out = { pos: {}, games: {} } as Record<"pos" | "games", Record<string, Typed>>;
+  let offset = 0;
   for (const c of cols) {
-    const a = new CTOR[c.type](c.n);
-    const b = Buffer.from(a.buffer);
-    for (let at = 0; at < b.length;) {
-      const k = readSync(fd, b, at, b.length - at, null);
-      if (k === 0) throw new Error("features.bin 이 잘렸어요");
-      at += k;
+    const bytes = c.n * CTOR[c.type].BYTES_PER_ELEMENT;
+    if (want.includes(c.group)) {
+      const a = new CTOR[c.type](c.n);
+      const b = Buffer.from(a.buffer);
+      for (let at = 0; at < b.length;) {
+        const k = readSync(fd, b, at, b.length - at, offset + at);
+        if (k === 0) throw new Error("features.bin 이 잘렸어요");
+        at += k;
+      }
+      out[c.group][c.name] = a;
     }
-    out[c.group][c.name] = a;
+    offset += bytes;
   }
   closeSync(fd);
   return { ...meta, pos: out.pos as unknown as PosCols, games: out.games as unknown as GameCols };
