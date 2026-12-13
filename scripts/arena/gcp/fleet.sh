@@ -13,7 +13,7 @@ cmd=$1 name=$2
 here=$(cd "$(dirname "$0")" && pwd)
 # 윈도 Git Bash 의 gcloud 는 /tmp · /c 꼴 경로를 못 읽는다.
 win() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
-ZONES=(us-central1-a us-central1-b asia-northeast3-a asia-northeast1-a)
+ZONES=(us-central1-a us-central1-b asia-northeast3-a asia-northeast1-b)
 TYPE=${TYPE:-n2-highcpu-96}
 vm() { echo "$name-$1"; }
 case $cmd in

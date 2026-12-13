@@ -21,9 +21,16 @@ const openings = (
 const FREE_OPENING = { name: "free", moves: [[7, 7]] as [number, number][] };
 
 /** 두 봇을 균형 개시(`free` 면 가운데 한 점)에서 흑백 바꿔 `pairs` 쌍. 판 번호 2k · 2k+1 이 한 쌍이다. */
-function match(a: string, b: string, pairs: number, from: number, free = false): GameSpec[] {
+function match(
+  a: string,
+  b: string,
+  pairs: number,
+  from: number,
+  free: boolean | { name: string; moves: [number, number][] } = false,
+): GameSpec[] {
   return Array.from({ length: pairs }, (_, p) => {
-    const o = free ? FREE_OPENING : openings[p % openings.length]!;
+    const o =
+      typeof free === "object" ? free : free ? FREE_OPENING : openings[p % openings.length]!;
     const spec = (id: number, black: string, white: string): GameSpec => ({
       id,
       black,
@@ -409,7 +416,32 @@ function finalScore(pairs: number): GameSpec[] {
     .flatMap((m) => m.games.slice(0, 2 * pairs));
 }
 
+/**
+ * 4단계 P4 흑백 이점: 엔진 25단계가 자기 자신과 · 바로 위 단계와 40쌍씩. `free` 는 가운데 한 점, `swap` 은 첫 수 이후
+ * 교환에서 봇이 흑일 때의 첫 수(가장자리 h2, 백은 교환하지 않는다 — `swapAfterFirstMove`), `t10` 은 빈 판에서 협상부터.
+ * 첫 수 이후 교환에서 흑이 가운데 쪽에 두면 봇이 교환해 흑을 가져가니 그때는 자유 렌주(가운데 한 점)와 같다.
+ */
+function finalColor(kind: "free" | "swap" | "t10", from: number): GameSpec[] {
+  const o =
+    kind === "free"
+      ? FREE_OPENING
+      : kind === "swap"
+        ? { name: "swap-h2", moves: [[7, 1]] as [number, number][] }
+        : { name: "t10", moves: [] as [number, number][] };
+  const bots = LEVELS.map((l) => l.bot);
+  const out: GameSpec[] = [];
+  bots.forEach((a, i) => {
+    out.push(...match(a, a, 40, from + out.length, o));
+    const b = bots[i + 1];
+    if (b) out.push(...match(a, b, 40, from + out.length, o));
+  });
+  return out;
+}
+
 export function plan(name: string): GameSpec[] {
+  if (name === "final-free") return finalColor("free", 1_100_000);
+  if (name === "final-swap") return finalColor("swap", 1_200_000);
+  if (name === "final-t10") return finalColor("t10", 1_300_000);
   if (name === "final") return [...finalLadder().flatMap((m) => m.games), ...finalRoster()];
   if (name === "final-score") return finalScore(25);
   if (name === "roster-all") return roster(`roster:${ROSTER.map((b) => b.id).join(",")}`);
