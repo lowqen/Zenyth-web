@@ -19,7 +19,8 @@ describe("pthread 가드 — relaxed 번들", () => {
     g.onmessage = undefined;
 
     await import("./engine-worker-relaxed");
-    const mod = await import("./engine-worker");
+    await import("./engine-worker");
+    const mod = await import("./engine-pthreads");
 
     expect(mod.pthreadVariant()).toBe("multi-simd128-relaxed");
     expect(imported).toEqual([

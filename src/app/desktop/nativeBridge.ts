@@ -1,6 +1,6 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import type { NativeBridge, NativeEvent } from "../../engine/engine-transport";
-import type { NativeBuilds } from "../../engine/engine-client";
+import type { NativeBuilds } from "../../engine/engine-variants";
 import type { NativeEngineSpec } from "../../engine/engine-types";
 
 /**

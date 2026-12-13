@@ -2,17 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { inZone } from "../../core/bots/taraguchi";
 import { useEngineStore } from "../../engine/engine-state";
 import { anyBot, botsIn } from "../../core/bots/roster";
-import {
-  DEFAULT_SETUP,
-  chosenBot,
-  nextSetup,
-  remaining,
-  setPlayEnginePortForTest,
-  setThinkScaleForTest,
-  undoFloor,
-  usePlayStore,
-  type PlaySetup,
-} from "./playStore";
+import { DEFAULT_SETUP, type PlaySetup } from "./playTypes";
+import { chosenBot, nextSetup, remaining, undoFloor } from "./playRules";
+import { setPlayEnginePortForTest, setThinkScaleForTest, usePlayStore } from "./playStore";
 import { useMyRatingStore } from "./myRatingStore";
 import { centerPort, type CenterPort } from "../../test/fake-engine";
 

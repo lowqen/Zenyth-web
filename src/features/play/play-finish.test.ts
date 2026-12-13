@@ -1,16 +1,14 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../data/db";
+import { DEFAULT_SETUP, type PlaySetup } from "./playTypes";
+import { canUndo, forfeitOnQuit } from "./playRules";
+import { restoreGame } from "./playSaved";
 import {
-  DEFAULT_SETUP,
-  canUndo,
-  forfeitOnQuit,
-  restoreGame,
   setAskTimeoutForTest,
   setPlayEnginePortForTest,
   setThinkScaleForTest,
   usePlayStore,
-  type PlaySetup,
 } from "./playStore";
 import { centerPort, type CenterPort } from "../../test/fake-engine";
 

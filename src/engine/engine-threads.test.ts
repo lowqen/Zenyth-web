@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { detectCapabilities } from "./engine-client";
+import { detectCapabilities } from "./engine-variants";
 import { bootCommands, threadCap, threadCommand } from "./engine-state";
 import { firstOf } from "./testing/relaxed-runtime";
 

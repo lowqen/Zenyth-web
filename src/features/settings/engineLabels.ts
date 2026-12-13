@@ -1,4 +1,4 @@
-import type { EnginePreference, EngineVariant, NativeBuild } from "../../engine/engine-client";
+import type { EnginePreference, EngineVariant, NativeBuild } from "../../engine/engine-variants";
 import { localized, msg } from "../../i18n/i18n";
 
 export const VARIANT_LABEL: Readonly<Record<EngineVariant, string>> = localized({

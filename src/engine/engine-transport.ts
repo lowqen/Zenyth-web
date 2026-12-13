@@ -1,5 +1,5 @@
 import type { FromWorker, NativeEngineSpec, ToWorker } from "./engine-types";
-import type { NativeBuilds } from "./engine-client";
+import type { NativeBuilds } from "./engine-variants";
 import { t } from "../i18n/i18n";
 
 /**

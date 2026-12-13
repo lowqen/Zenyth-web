@@ -13,7 +13,7 @@ import {
   type Capabilities,
   type EnginePreference,
   type NativeBuilds,
-} from "../../engine/engine-client";
+} from "../../engine/engine-variants";
 import {
   AUTO_THREADS,
   THREAD_RELOAD_COST,

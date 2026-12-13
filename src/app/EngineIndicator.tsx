@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { msg, t } from "../i18n/i18n";
 import { useEngineStore } from "../engine/engine-state";
 import type { BootPhase, EngineStatus } from "../engine/engine-types";
-import { isMultiVariant, isNativeVariant, isRelaxedVariant } from "../engine/engine-client";
+import { isMultiVariant, isNativeVariant, isRelaxedVariant } from "../engine/engine-variants";
 import { VARIANT_LABEL } from "../features/settings/engineLabels";
 
 /**

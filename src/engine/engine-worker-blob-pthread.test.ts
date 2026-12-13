@@ -17,7 +17,8 @@ describe("데스크톱 blob 엔진 스레드", () => {
     g.__RAPFI_PTHREAD_SCRIPT__ = script;
     g.importScripts = (url: string) => imported.push(url);
 
-    const mod = await import("./engine-worker");
+    await import("./engine-worker");
+    const mod = await import("./engine-pthreads");
 
     expect(imported).toEqual([
       "https://tauri.localhost/engine/rapfi-multi-simd128.js?v=" + encodeURIComponent(manifest.tag),

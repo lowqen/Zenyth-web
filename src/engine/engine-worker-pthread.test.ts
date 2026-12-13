@@ -22,7 +22,8 @@ describe("pthread 가드", () => {
     g.importScripts = (url: string) => imported.push(url);
     g.onmessage = undefined;
 
-    const mod = await import("./engine-worker");
+    await import("./engine-worker");
+    const mod = await import("./engine-pthreads");
 
     expect(mod.IS_PTHREAD).toBe(true);
     expect(imported).toEqual([

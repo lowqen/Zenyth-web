@@ -34,7 +34,7 @@ import { resolveSource } from "../library/sources";
 import { TauriFolderSource } from "../library/tauriSource";
 import { CoordMapper } from "../../engine/engine-protocol";
 import { engineFs, onDbLine, onEngineBooted, useEngineStore } from "../../engine/engine-state";
-import { isNativeVariant } from "../../engine/engine-client";
+import { isNativeVariant } from "../../engine/engine-variants";
 import type { EngineCommand } from "../../engine/engine-types";
 import { t } from "../../i18n/i18n";
 import {

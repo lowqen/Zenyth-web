@@ -3,13 +3,11 @@ import {
   ADAPTIVE,
   adaptStep,
   adaptiveBot,
-  adaptiveDefinition,
   newAdaptState,
   nextRemembered,
-  startLevel,
   type AdaptState,
 } from "../../core/bots/adaptive";
-import type { BotDefinition, LineEvent } from "../../core/bots/definition";
+import type { BotDefinition } from "../../core/bots/definition";
 import {
   BOT_NODE_CAP,
   candidatesOf,
@@ -17,9 +15,9 @@ import {
   type EnginePort,
 } from "../../core/bots/engine-port";
 import { BLACK, Grid, WHITE } from "../../core/bots/grid";
-import { ENGINE_LEVELS, LEVELS_ENGINE_SHA, levelOf } from "../../core/bots/levels";
-import { LINE_CHANCE, LINE_GAP, lineEvent, pickLine } from "../../core/bots/lines";
-import { anyBot, botsIn } from "../../core/bots/roster";
+import { ENGINE_LEVELS, LEVELS_ENGINE_SHA } from "../../core/bots/levels";
+import { LINE_CHANCE, LINE_GAP, lineEvent } from "../../core/bots/lines";
+import { botsIn } from "../../core/bots/roster";
 import {
   botOffer,
   botOffersTen,
@@ -33,37 +31,55 @@ import {
   newBotGameState,
   type BotGameState,
 } from "../../core/bots/policy";
-import {
-  REFERENCE_LEVELS,
-  clampReferenceLevel,
-  referenceRound,
-  type ReferenceProfile,
-} from "../../core/bots/reference";
-import { seededRng, type Rng } from "../../core/bots/rng";
+import { clampReferenceLevel, referenceRound } from "../../core/bots/reference";
 import { threatsAt } from "../../core/bots/shapes";
-import {
-  T10_DONE_PLY,
-  T10_OFFER,
-  inZone,
-  newT10,
-  offerAllowed,
-  pendingStep,
-  zoneRadius,
-  type T10State,
-  type T10Step,
-} from "../../core/bots/taraguchi";
+import { T10_OFFER, inZone, newT10, offerAllowed } from "../../core/bots/taraguchi";
 import { EV_SCALE, rawValue } from "../../core/bots/values";
-import type { StoneColor } from "../../core/model/game";
 import { center, label, moveKey, sameMove, type Move } from "../../core/model/move";
 import { swapAfterFirstMove } from "../../core/model/referee";
 import { db, type BotGameRow } from "../../data/db";
 import { EngineUnavailableError, storeEnginePort } from "../../engine/bot-port";
 import { useEngineStore, type EngineOwner } from "../../engine/engine-state";
-import { getLang, msg, t } from "../../i18n/i18n";
+import { t } from "../../i18n/i18n";
 import { useClockStore } from "../board/clockStore";
 import { useMyRatingStore } from "./myRatingStore";
 import { IS_DESKTOP } from "../../app/desktop/platform";
-import { readJsonPref, writeJsonPref } from "../../data/prefs";
+import { writeJsonPref } from "../../data/prefs";
+import {
+  DEFAULT_SETUP,
+  MODE_LIMITS,
+  type PlaySetup,
+  type PlayResult,
+  type BotSnapshot,
+  type PlayGame,
+  type PlayAsk,
+  BOARD,
+} from "./playTypes";
+import {
+  colorOf,
+  humanColor,
+  botOf,
+  chosenBot,
+  nextSetup,
+  lineOf,
+  rngFor,
+  needsForbidden,
+  undoTarget,
+  canUndo,
+  forfeitOnQuit,
+  pending,
+  moverIsHuman,
+  zoneFor,
+  judge,
+} from "./playRules";
+import {
+  STORE_KEY,
+  adaptiveStart,
+  rememberAdaptiveLevel,
+  cleanSetup,
+  restoreGame,
+  loadSaved,
+} from "./playSaved";
 
 /**
  * «봇과 대국»(docs/봇-대국-설계.md §7) — 사람 대 봇 한 판의 상태 기계. 판은 보드 화면의 판과 따로다(분석 판을
@@ -76,113 +92,6 @@ import { readJsonPref, writeJsonPref } from "../../data/prefs";
  * **판정.** 5 는 봇의 모양 판별(`threatsAt`, 렌주: 흑은 정확히 다섯 · 백은 장목도 5)로 본다 — 아레나의 고리
  * (`match.ts`)와 같다. 흑의 금수는 엔진이 알려 준다(사람이 흑이면 `botForbidden`, 봇이면 정책 안에서).
  */
-
-export type PlayRule = "renju" | "taraguchi10";
-/**
- * `balanced` 는 기준 대국 전용(아레나의 균형 5수 개시, §4.6). 고르는 화면에는 없다. RIF 는 뺐다(설계 «마무리 2단계» —
- * 흑이 세 수를 놓기만 하고 교환 · 5수 제시가 없어 흑 필승 주형을 고를 수 있었다).
- */
-export type RenjuOpening = "none" | "swapFirst" | "balanced";
-export type ColorChoice = "black" | "white" | "random";
-export type FirstChoice = "me" | "bot" | "random";
-/** `reference` 는 기준 대국(§4.6) — 도움 없이, 규칙 · 개시 · 색이 정해져 있다. */
-export type PlayMode = "challenge" | "friendly" | "custom" | "reference";
-/** 고르는 화면의 분류(§6). 엔진 · 기준 대국은 슬라이더, 나머지는 목록이다. 기준 대국은 레이팅 카드에서 연다. */
-export type PlayCategory = "intro" | "style" | "adaptive" | "engine" | "reference";
-
-export interface PlaySetup {
-  category: PlayCategory;
-  /** 목록 분류에서 고른 봇. 엔진 분류면 쓰지 않는다. */
-  botId: string | null;
-  /** 고른 엔진 단계(1..25). */
-  level: number;
-  rule: PlayRule;
-  opening: RenjuOpening;
-  /** 렌주에서 내 색. */
-  color: ColorChoice;
-  /** 타라구치-10 에서 처음 흑을 쥘 쪽. */
-  first: FirstChoice;
-  mode: PlayMode;
-}
-
-export const DEFAULT_SETUP: PlaySetup = {
-  category: "engine",
-  botId: null,
-  level: 10,
-  rule: "renju",
-  opening: "none",
-  color: "black",
-  first: "random",
-  mode: "challenge",
-};
-
-/** 모드마다 쓸 수 있는 힌트 · 무르기 수(§7 «모드»). */
-export const MODE_LIMITS: Readonly<Record<PlayMode, { hints: number; undos: number }>> = {
-  challenge: { hints: 0, undos: 0 },
-  friendly: { hints: 3, undos: 3 },
-  custom: { hints: Infinity, undos: Infinity },
-  reference: { hints: 0, undos: 0 },
-};
-
-export type PlayEnd = BotGameRow["end"];
-
-export interface PlayResult {
-  /** 이긴 색, 비기면 null. */
-  winner: StoneColor | null;
-  end: PlayEnd;
-}
-
-/** 봇 수 하나를 두기 전의 봇 상태 — 무르기가 걷은 봇 수만큼 되돌린다. */
-export interface BotSnapshot {
-  /** 그 봇 수의 수 번호(0부터, 둔 뒤 `moves.length − 1`). */
-  ply: number;
-  botState: BotGameState;
-  talk: { lastPly: number; prevValue: number | null };
-  adaptive?: AdaptState;
-}
-
-export interface PlayGame {
-  setup: PlaySetup;
-  /** 실제로 두는 봇(자유 렌주 색 보정으로 고른 단계와 다를 수 있다). */
-  botId: string;
-  /** 판 하나의 이름 — 끝난 뒤 무르고 다시 끝난 판 · 다른 탭이 같이 기록한 판을 한 판으로 묶는다. */
-  gameId: string;
-  /** 판을 시작할 때 봇의 판본. 판 도중에 봇을 다시 재도 시작 때 값으로 기록한다(추정이 «판본»으로 거른다). */
-  botVersion: number;
-  seed: number;
-  moves: Move[];
-  /** 지금 사람이 흑을 쥐었는가(교환으로 바뀐다). */
-  humanBlack: boolean;
-  t10: T10State | null;
-  /** 첫 수 이후 교환의 결정을 마쳤는가. */
-  swapFirstDone: boolean;
-  /** 교환이 있었던 수 번호. */
-  swaps: number[];
-  botState: BotGameState;
-  hints: number;
-  undos: number;
-  result: PlayResult | null;
-  startedAt: number;
-  /** 지금의 끝을 기록에 넣었는가. */
-  saved: boolean;
-  /** 한 번 끝난 적이 있다 — 끝난 뒤 무르고 이어 둔 판. 다시 끝나면 «이어진 끝»으로 적고 첫 기록은 그대로 둔다. */
-  endedOnce?: boolean;
-  /** 봇 수마다 그 수를 두기 전의 봇 상태(`undo` 가 되돌린다). */
-  undoStack?: BotSnapshot[];
-  /** 말풍선: 마지막으로 말한 수 번호와 지난 봇 수의 값(대국 중 말을 고른다, `core/bots/lines.ts`). */
-  talk?: { lastPly: number; prevValue: number | null };
-  /** 적응형 봇이면 지금 단계(§6). */
-  adaptive?: AdaptState;
-  /** 기준 대국이면 그때의 공개 레이팅과 개시 이름(§4.6). */
-  reference?: { profile: ReferenceProfile; opening: string };
-}
-
-/** 사람에게 기다리는 판 바깥의 결정. */
-export type PlayAsk =
-  | { kind: "swap"; after: number }
-  | { kind: "t10choice" }
-  | { kind: "t10offer" }
-  | { kind: "t10pick" };
 
 interface PlayState {
   setup: PlaySetup;
@@ -241,290 +150,7 @@ interface PlayState {
   adoptSaved: (text: string | null) => void;
 }
 
-const STORE_KEY = "zenyth.play.v1";
-/** 적응형 봇마다 다음 판의 시작 단계(내 추정이 아직 없을 때 쓴다). */
-const ADAPT_KEY = "zenyth.adaptive.v1";
-const BOARD = 15;
-
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const colorOf = (n: number): StoneColor => (n % 2 === 0 ? "black" : "white");
-const humanColor = (g: PlayGame): StoneColor => (g.humanBlack ? "black" : "white");
-const humanToMove = (g: PlayGame): boolean => colorOf(g.moves.length) === humanColor(g);
-export function botOf(g: PlayGame): BotDefinition {
-  const a = g.adaptive && adaptiveBot(g.botId);
-  if (a) return adaptiveDefinition(a, g.adaptive!.level);
-  return anyBot(g.botId) ?? levelOf(g.setup.level).bot;
-}
-
-function rememberedLevels(): Record<string, number> {
-  try {
-    return (readJsonPref(ADAPT_KEY) ?? {}) as Record<string, number>;
-  } catch {
-    return {};
-  }
-}
-
-/**
- * 적응형 봇의 이번 판 시작 단계 — 내 추정이 확정이면 그 근처, 아니면 지난 판이 남긴 단계. «추정 중» 값은 판이 적어
- * 1900 사전값에 끌려 있어 시작 단계로 쓰지 않는다.
- */
-export function adaptiveStart(id: string): number {
-  const b = adaptiveBot(id) ?? ADAPTIVE[0]!;
-  const est = useMyRatingStore.getState().estimate;
-  const remembered = typeof localStorage === "undefined" ? undefined : rememberedLevels()[b.id];
-  return startLevel(b, est?.confirmed ? est.rating : null, remembered ?? null);
-}
-
-/** 고르는 화면에서 고른 봇. 목록 분류인데 고른 봇이 없으면 그 분류의 첫 봇. */
-export function chosenBot(s: PlaySetup): BotDefinition {
-  if (s.category === "engine") return levelOf(s.level).bot;
-  if (s.category === "reference") return levelOf(clampReferenceLevel(s.level)).bot;
-  if (s.category === "adaptive") {
-    const a = ADAPTIVE.find((b) => b.id === s.botId) ?? ADAPTIVE[0]!;
-    return adaptiveDefinition(a, adaptiveStart(a.id));
-  }
-  const list = botsIn(s.category);
-  return list.find((b) => b.id === s.botId) ?? list[0] ?? levelOf(s.level).bot;
-}
-
-/** 끝난 판 뒤 «다음 봇»: 같은 분류에서 레이팅이 바로 위인 봇. 없으면 null. */
-export function nextSetup(s: PlaySetup): PlaySetup | null {
-  if (s.category === "engine")
-    return s.level < ENGINE_LEVELS.length ? { ...s, level: s.level + 1 } : null;
-  if (s.category === "reference") {
-    const lv = clampReferenceLevel(s.level);
-    return lv < REFERENCE_LEVELS.at(-1)! ? { ...s, level: lv + 1 } : null;
-  }
-  if (s.category === "adaptive") {
-    const i = ADAPTIVE.findIndex((b) => b.id === chosenBot(s).id);
-    const next = ADAPTIVE[i + 1];
-    return next ? { ...s, botId: next.id } : null;
-  }
-  const list = botsIn(s.category);
-  const i = list.findIndex((b) => b.id === chosenBot(s).id);
-  const next = list[i + 1];
-  return next ? { ...s, botId: next.id } : null;
-}
-
-/** 봇의 말 한 줄 — 정의에 없으면 기본 문구. */
-function lineOf(
-  bot: BotDefinition,
-  ev: LineEvent,
-  rng: Rng,
-  fallback: string | null,
-): string | null {
-  return pickLine(bot, ev, getLang() === "en" ? "en" : "ko", rng) ?? fallback;
-}
-
-/** 판 번호 · 수 번호 · 쓰임마다 다른 씨앗 — 새로고침 뒤 이어 두어도 같은 판이면 같은 수가 나온다. */
-function rngFor(g: PlayGame, salt: number): Rng {
-  const s =
-    (g.seed ^ Math.imul(g.moves.length + 1, 0x9e3779b1) ^ Math.imul(salt + 1, 0x85ebca6b)) >>> 0;
-  return seededRng(s);
-}
-
-/** 사람이 흑으로 둘 차례이고 금수가 생길 수 있는 국면인가(흑 돌이 셋 이상). */
-export const needsForbidden = (g: PlayGame): boolean =>
-  g.humanBlack && colorOf(g.moves.length) === "black" && g.moves.length >= 6;
-
-/** 무르기 바닥 — 개시 협상까지는 무를 수 없다. 협상이 끝나는 수 번호이기도 하다. */
-export function undoFloor(g: PlayGame): number {
-  if (g.setup.rule === "taraguchi10") return T10_DONE_PLY;
-  if (g.setup.opening === "balanced") return g.reference ? 5 : 0;
-  if (g.setup.opening === "swapFirst") return 1;
-  return 0;
-}
-
-/**
- * 무르면 남는 수의 수 — 봇의 수를 걷고 내 마지막 수까지 걷는다(다시 내 차례가 되게). 걷을 **내 수**가 없으면 `null`:
- * 봇의 수만 걷으면 봇이 같은 수를 다시 두어 무르기 한 번만 날아간다(내가 백이고 판에 봇의 천원 하나뿐일 때).
- */
-export function undoTarget(g: PlayGame): number | null {
-  const floor = undoFloor(g);
-  const me = humanColor(g);
-  let n = g.moves.length;
-  if (n > floor && colorOf(n - 1) !== me) n--;
-  if (n > floor && colorOf(n - 1) === me) return n - 1;
-  return null;
-}
-
-/** 지금 무를 수 있는가 — 화면의 단추와 스토어가 같은 판단을 쓴다(물음 중에는 화면이 따로 막는다). */
-export function canUndo(g: PlayGame): boolean {
-  return g.undos < MODE_LIMITS[g.setup.mode].undos && undoTarget(g) !== null;
-}
-
-/** 개시 협상이 끝난 뒤 내가 둔 수. */
-export function humanMovesAfterOpening(g: PlayGame): number {
-  const me = humanColor(g);
-  let k = 0;
-  for (let i = undoFloor(g); i < g.moves.length; i++) if (colorOf(i) === me) k++;
-  return k;
-}
-
-/** 걷으면 기권으로 남는 내 수(협상 뒤). */
-export const FORFEIT_AFTER = 2;
-
-/**
- * 이 판을 걷으면(그만두기 · 새 판) 기권으로 기록하는가 — 도전 모드 · 기준 대국에서 협상이 끝난 뒤 내 수를
- * `FORFEIT_AFTER` 이상 둔 판(§7.2 «걷은 판»). 지는 판만 골라 걷어 추정을 부풀리지 못하게 한다. 새로고침 · 다른 화면으로
- * 옮김은 걷는 것이 아니다(판이 남아 돌아오면 잇는다).
- */
-export function forfeitOnQuit(g: PlayGame): boolean {
-  if (g.result) return false;
-  if (g.setup.mode !== "challenge" && g.setup.mode !== "reference") return false;
-  return pending(g) === null && humanMovesAfterOpening(g) >= FORFEIT_AFTER;
-}
-
-/** 이 국면에서 기다리는 결정과 그것을 할 쪽. */
-function pending(g: PlayGame): { step: T10Step | { kind: "swapFirst" }; byHuman: boolean } | null {
-  const n = g.moves.length;
-  const toMoveIsHuman = humanToMove(g);
-  if (g.setup.rule === "taraguchi10" && g.t10) {
-    const step = pendingStep(n, g.t10);
-    if (!step) return null;
-    // 고르기만 백을 쥔 쪽(둘 차례의 반대)이다.
-    return { step, byHuman: step.kind === "pick" ? !toMoveIsHuman : toMoveIsHuman };
-  }
-  if (g.setup.opening === "swapFirst" && n === 1 && !g.swapFirstDone)
-    return { step: { kind: "swapFirst" }, byHuman: toMoveIsHuman };
-  return null;
-}
-
-/** 다음 수를 사람이 두는가. */
-const moverIsHuman = humanToMove;
-
-/** n 번째 수(1부터)의 영역 — 타라구치 1 ~ 5수. */
-export function zoneFor(g: PlayGame): number | null {
-  const n = g.moves.length + 1;
-  if (g.setup.rule === "taraguchi10") {
-    if (g.t10?.option === 2 && n === 5) return null; // 후보 10개는 어디든
-    return zoneRadius(n);
-  }
-  return null;
-}
-
-function judge(moves: readonly Move[]): PlayResult | null {
-  const last = moves.at(-1);
-  if (!last) return null;
-  const grid = Grid.fromMoves(moves, BOARD);
-  if (threatsAt(grid, last).some((x) => x.kind === "five"))
-    return { winner: colorOf(moves.length - 1), end: "five" };
-  if (moves.length >= BOARD * BOARD) return { winner: null, end: "boardFull" };
-  return null;
-}
-
-const oneOf = <T extends string>(v: unknown, xs: readonly T[], d: T): T =>
-  xs.includes(v as T) ? (v as T) : d;
-const isInt = (v: unknown, lo: number, hi: number): v is number =>
-  Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
-const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
-
-/** 고르는 화면의 값 — 모르는 값은 기본값으로(옛 판본 · 손댄 저장소). */
-function cleanSetup(x: Partial<PlaySetup> | undefined): PlaySetup {
-  const s = x ?? {};
-  return {
-    // 기준 대국 고르기는 남기지 않는다(공개 레이팅을 넣고 다시 연다).
-    category: oneOf(s.category, ["intro", "style", "adaptive", "engine"] as const, "engine"),
-    botId: typeof s.botId === "string" ? s.botId : null,
-    level: isInt(s.level, 1, ENGINE_LEVELS.length) ? s.level : DEFAULT_SETUP.level,
-    rule: oneOf(s.rule, ["renju", "taraguchi10"] as const, "renju"),
-    // RIF(뺐다) · 균형(기준 대국 전용)은 자유로.
-    opening: oneOf(s.opening, ["none", "swapFirst"] as const, "none"),
-    color: oneOf(s.color, ["black", "white", "random"] as const, DEFAULT_SETUP.color),
-    first: oneOf(s.first, ["me", "bot", "random"] as const, DEFAULT_SETUP.first),
-    mode: oneOf(s.mode, ["challenge", "friendly", "custom"] as const, "challenge"),
-  };
-}
-
-const isMove = (m: unknown): m is Move =>
-  !!m && isInt((m as Move).x, 0, BOARD - 1) && isInt((m as Move).y, 0, BOARD - 1);
-const isMoves = (xs: unknown): xs is Move[] =>
-  Array.isArray(xs) &&
-  xs.every(isMove) &&
-  new Set(xs.map((m) => moveKey(m, BOARD))).size === xs.length;
-
-/**
- * 저장된 판을 다시 읽는다. 모양이 틀렸거나(옛 판본 · 손댄 저장소) 이어 둘 수 없는 판(뺀 RIF 개시 · 업데이트로 사라진
- * 봇)이면 걷고 그 까닭을 돌려준다 — 조용히 다른 봇으로 바뀌어 그 이름으로 기록되지 않게. 옛 판에 없던 칸은 채운다.
- */
-export function restoreGame(raw: unknown): { game: PlayGame | null; note: string | null } {
-  if (raw === null || raw === undefined) return { game: null, note: null };
-  const BAD = { game: null, note: msg("저장된 판을 이어 둘 수 없어 걷었어요") };
-  const g = raw as Partial<PlayGame> & { setup?: Partial<PlaySetup> };
-  const s = g.setup;
-  if (!s || typeof s !== "object") return BAD;
-  if ((s.opening as string) === "rif")
-    return { game: null, note: msg("RIF 개시를 뺀 판본이라 두던 RIF 판을 걷었어요") };
-  const modes = Object.keys(MODE_LIMITS) as PlayMode[];
-  const rules: PlayRule[] = ["renju", "taraguchi10"];
-  const openings: RenjuOpening[] = ["none", "swapFirst", "balanced"];
-  const cats: PlayCategory[] = ["intro", "style", "adaptive", "engine", "reference"];
-  if (
-    !modes.includes(s.mode as PlayMode) ||
-    !rules.includes(s.rule as PlayRule) ||
-    !openings.includes(s.opening as RenjuOpening) ||
-    !cats.includes(s.category as PlayCategory) ||
-    !isInt(s.level, 1, ENGINE_LEVELS.length) ||
-    typeof g.botId !== "string" ||
-    !isMoves(g.moves) ||
-    typeof g.humanBlack !== "boolean" ||
-    !Number.isFinite(g.seed) ||
-    !isCount(g.hints) ||
-    !isCount(g.undos)
-  )
-    return BAD;
-  if (
-    s.rule === "taraguchi10" &&
-    (!g.t10 || !Array.isArray(g.t10.offers) || !isMoves(g.t10.offers))
-  )
-    return BAD;
-  if (s.opening === "balanced" && !g.reference) return BAD;
-  const adaptive = adaptiveBot(g.botId);
-  const known = anyBot(g.botId) ?? adaptive;
-  if (!known) return { game: null, note: msg("두던 판의 봇이 이 판본에 없어 판을 걷었어요") };
-  if (adaptive && (!g.adaptive || !isInt(g.adaptive.level, 1, ENGINE_LEVELS.length))) return BAD;
-  const result =
-    g.result &&
-    (g.result.winner === null || g.result.winner === "black" || g.result.winner === "white") &&
-    typeof g.result.end === "string"
-      ? g.result
-      : null;
-  const setup: PlaySetup = {
-    ...DEFAULT_SETUP,
-    ...s,
-    color: oneOf(s.color, ["black", "white", "random"] as const, DEFAULT_SETUP.color),
-    first: oneOf(s.first, ["me", "bot", "random"] as const, DEFAULT_SETUP.first),
-    botId: typeof s.botId === "string" ? s.botId : null,
-  } as PlaySetup;
-  const startedAt = Number.isFinite(g.startedAt) ? g.startedAt! : Date.now();
-  const game: PlayGame = {
-    ...(g as PlayGame),
-    setup,
-    result,
-    startedAt,
-    gameId: typeof g.gameId === "string" ? g.gameId : `${startedAt}-${g.seed}`,
-    swapFirstDone: g.swapFirstDone === true,
-    swaps: Array.isArray(g.swaps) ? g.swaps.filter((n) => isCount(n)) : [],
-    botState: g.botState && isCount(g.botState.lapsesUsed) ? g.botState : newBotGameState(),
-    saved: g.saved === true,
-    undoStack: Array.isArray(g.undoStack) ? g.undoStack : [],
-  };
-  if (!Number.isFinite(g.botVersion))
-    game.botVersion = (adaptive ? adaptiveDefinition(adaptive, g.adaptive!.level) : known).version;
-  return { game, note: null };
-}
-
-function loadSaved(): { setup: PlaySetup; game: PlayGame | null; note: string | null } {
-  try {
-    const x = (readJsonPref(STORE_KEY) ?? null) as {
-      setup?: Partial<PlaySetup>;
-      game?: unknown;
-    } | null;
-    return { setup: cleanSetup(x?.setup), ...restoreGame(x?.game) };
-  } catch {
-    return { setup: DEFAULT_SETUP, game: null, note: null };
-  }
-}
 
 const engine = () => useEngineStore.getState();
 const clock = () => useClockStore.getState();
@@ -675,11 +301,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
     if (g.adaptive) {
       row.adaptiveLevels = g.adaptive.path;
       const a = adaptiveBot(g.botId);
-      if (a && first)
-        writeJsonPref(ADAPT_KEY, {
-          ...rememberedLevels(),
-          [a.id]: nextRemembered(a, g.adaptive.level, row.score),
-        });
+      if (a && first) rememberAdaptiveLevel(a.id, nextRemembered(a, g.adaptive.level, row.score));
     }
     if (g.reference && first) useMyRatingStore.getState().nextRound();
     if (!d) return;
@@ -1340,24 +962,6 @@ export const usePlayStore = create<PlayState>((set, get) => {
 
 /** 다른 탭에서 온 판을 받는 중 — 받은 것을 다시 써서 그 탭을 깨우지 않는다. */
 let adopting = false;
-
-export const botName = (b: BotDefinition): string => (getLang() === "en" ? b.name.en : b.name.ko);
-
-/** 이번 판에서 쓸 수 있는 힌트 · 무르기 남은 수(무한이면 Infinity). */
-export function remaining(g: PlayGame): { hints: number; undos: number } {
-  const l = MODE_LIMITS[g.setup.mode];
-  return { hints: l.hints - g.hints, undos: l.undos - g.undos };
-}
-
-/** 사람에게 보이는 봇의 위협(사용자 정의 모드) — 봇의 마지막 돌이 만든 4 · 3 의 자리. */
-export function threatCells(g: PlayGame): Move[] {
-  const last = g.moves.at(-1);
-  if (!last || colorOf(g.moves.length - 1) === humanColor(g)) return [];
-  const grid = Grid.fromMoves(g.moves, BOARD);
-  return threatsAt(grid, last).flatMap((x) =>
-    x.kind === "three" || x.kind === "four" || x.kind === "openFour" ? x.points : [],
-  );
-}
 
 // 대국과 고르기는 이 브라우저에 남긴다 — 새로고침해도 판이 이어진다. 다른 탭이 바꾸면 따라간다.
 if (typeof localStorage !== "undefined") {

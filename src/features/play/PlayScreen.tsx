@@ -21,6 +21,15 @@ import { useGameStore } from "../board/gameStore";
 import { MyRatingCard, MyRatingDetail, ResultRatingLine } from "./MyRating";
 import { useMyRatingStore } from "./myRatingStore";
 import {
+  type ColorChoice,
+  type FirstChoice,
+  type PlayCategory,
+  type PlayGame,
+  type PlayMode,
+  type PlayRule,
+  type RenjuOpening,
+} from "./playTypes";
+import {
   botName,
   botOf,
   canUndo,
@@ -30,16 +39,9 @@ import {
   nextSetup,
   remaining,
   threatCells,
-  usePlayStore,
   zoneFor,
-  type ColorChoice,
-  type FirstChoice,
-  type PlayCategory,
-  type PlayGame,
-  type PlayMode,
-  type PlayRule,
-  type RenjuOpening,
-} from "./playStore";
+} from "./playRules";
+import { usePlayStore } from "./playStore";
 
 /**
  * «봇과 대국»(`/play`, docs/봇-대국-설계.md §7). 왼쪽 판, 오른쪽 패널(좁은 화면에서는 판 아래). 대국 전에는 봇 ·

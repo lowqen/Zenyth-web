@@ -20,7 +20,8 @@ import {
   NotBotGamesError,
   useMyRatingStore,
 } from "./myRatingStore";
-import { botName, type PlaySetup } from "./playStore";
+import { type PlaySetup } from "./playTypes";
+import { botName } from "./playRules";
 
 /**
  * 내 렌주 레이팅 추정(docs/봇-대국-설계.md §7.2)의 화면: 고르는 패널 위의 작은 카드, «자세히»의 전체 보기(그래프 ·

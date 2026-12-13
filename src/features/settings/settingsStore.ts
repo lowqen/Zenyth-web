@@ -4,7 +4,7 @@ import {
   isEnginePreference,
   isNativePreference,
   type EnginePreference,
-} from "../../engine/engine-client";
+} from "../../engine/engine-variants";
 import type { EngineCommand } from "../../engine/engine-types";
 import { DEFAULT_SIZE } from "../../core/model/move";
 import { msg } from "../../i18n/i18n";

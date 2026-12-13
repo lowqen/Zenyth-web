@@ -10,7 +10,7 @@ import {
 import { result as refereeResult } from "../../core/model/referee";
 import { useBoardStore } from "./boardStore";
 import { onEngineBooted, onEngineForbid, useEngineStore } from "../../engine/engine-state";
-import { isNativeVariant } from "../../engine/engine-client";
+import { isNativeVariant } from "../../engine/engine-variants";
 import {
   RULE_ID,
   RULE_LABEL,

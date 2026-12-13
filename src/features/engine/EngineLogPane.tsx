@@ -1,5 +1,5 @@
 import { useEngineStore } from "../../engine/engine-state";
-import { isNativeVariant } from "../../engine/engine-client";
+import { isNativeVariant } from "../../engine/engine-variants";
 import { useSettingsStore } from "../settings/settingsStore";
 import { Disclosure } from "../../components/Disclosure";
 import { localized, msg, t } from "../../i18n/i18n";

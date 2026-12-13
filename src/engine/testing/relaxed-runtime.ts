@@ -1,4 +1,4 @@
-import { RELAXED_SIMD_PROBE, type EngineVariant } from "../engine-client";
+import { RELAXED_SIMD_PROBE, type EngineVariant } from "../engine-variants";
 
 /**
  * **시험 전용** — relaxed SIMD 지원을 런타임에서 읽어 기대 변형 순서를 만든다.

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BootAbortedError, EngineClient } from "./engine-client";
 import {
-  BootAbortedError,
-  EngineClient,
   ENGINE_PREFERENCES,
   NATIVE_BUILDS,
   desktopCapabilities,
@@ -13,7 +12,7 @@ import {
   planOrder,
   preferenceBlocker,
   type EngineVariant,
-} from "./engine-client";
+} from "./engine-variants";
 import type { FromWorker, ToWorker } from "./engine-types";
 
 /**

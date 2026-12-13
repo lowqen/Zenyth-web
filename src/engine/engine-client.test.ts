@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { EngineClient, type BootInfo } from "./engine-client";
 import {
-  EngineClient,
   RELAXED_SIMD_PROBE,
   detectCapabilities,
   planVariants,
   weightsSpec,
-  type BootInfo,
-} from "./engine-client";
+} from "./engine-variants";
 import manifest from "./engine-manifest.json";
 import type { FromWorker, ToWorker } from "./engine-types";
 import { RUNTIME_RELAXED, RUNTIME_RELAXED_MADD, chainOf, firstOf } from "./testing/relaxed-runtime";

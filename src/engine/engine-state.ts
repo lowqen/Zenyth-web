@@ -1,8 +1,7 @@
 import { create } from "zustand";
 import { DEFAULT_SIZE, positionKey, type Move } from "../core/model/move";
+import { BootAbortedError, EngineClient, type FsResult } from "./engine-client";
 import {
-  BootAbortedError,
-  EngineClient,
   detectCapabilities,
   isNativeVariant,
   isThreadedVariant,
@@ -12,9 +11,8 @@ import {
   type NativeBuilds,
   type EnginePreference,
   type EngineVariant,
-  type FsResult,
   type NativeTarget,
-} from "./engine-client";
+} from "./engine-variants";
 import {
   EMPTY_SNAPSHOT,
   type AnalysisSnapshot,
