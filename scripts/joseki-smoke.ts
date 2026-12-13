@@ -5,23 +5,14 @@
  *   pnpm build && pnpm exec tsx scripts/joseki-smoke.ts
  *   SMOKE_SHOT=out.png …   # 편집 화면 스크린숏
  */
-import { chromium, type Page } from "playwright";
-import { CURRICULUM_FIXTURE, serveDist } from "./serve-dist.ts";
-import { watchBrowser } from "./csp-watch.ts";
+import type { Page } from "playwright";
+import { CURRICULUM_FIXTURE } from "./serve-dist.ts";
 import { routeDrafts } from "./review-fixture.ts";
 import { readFileSync } from "node:fs";
+import { collectErrors, createReport, openSmoke } from "./smoke-harness.ts";
 
-const PORT = Number(process.env.SMOKE_PORT ?? 4184);
-const BASE = `http://localhost:${PORT}`;
-
-const failures: string[] = [];
-const fail = (m: string) => {
-  console.error(`  ✗ ${m}`);
-  failures.push(m);
-  process.exitCode = 1;
-};
-const ok = (m: string) => console.log(`  ✓ ${m}`);
-const check = (cond: boolean, good: string, bad: string) => (cond ? ok(good) : fail(bad));
+const report = createReport("정석 스모크");
+const { fail, ok, check } = report;
 
 /** 정석 판의 칸(열 x · 행 y, 위에서부터)을 누른다. */
 async function tap(page: Page, x: number, y: number) {
@@ -38,15 +29,13 @@ async function tap(page: Page, x: number, y: number) {
 const where = (page: Page) => page.locator('[data-k="joseki-where"]').innerText();
 
 // 공식 커리큘럼은 고정 자료로(serve-dist.ts 의 CURRICULUM_FIXTURE) — 관리자가 레슨을 고쳐도 이 스모크는 기능만 본다.
-const server = await serveDist(PORT, CURRICULUM_FIXTURE);
-const browser = watchBrowser(await chromium.launch());
+const { base: BASE, browser, close } = await openSmoke({ overrides: CURRICULUM_FIXTURE });
 const page = await browser.newPage({
   locale: "ko-KR", // 한국어 화면으로 고정(W10 — 그 밖의 언어면 영어로 뜬다)
   viewport: { width: 1280, height: 1000 },
   acceptDownloads: true,
 });
-const errors: string[] = [];
-page.on("pageerror", (e) => errors.push(String(e)));
+const errors = collectErrors(page);
 page.on("console", (m) => {
   if (m.type() === "error") errors.push(m.text());
 });
@@ -526,9 +515,8 @@ try {
   check(new URL(page.url()).search === "", "내 정석 탭으로 가면 레슨 링크를 걷는다", page.url());
 } catch (e) {
   fail(e instanceof Error ? e.message : String(e));
+} finally {
+  await close();
 }
-
 if (errors.length) fail(`페이지 오류: ${errors.join(" | ")}`);
-await browser.close();
-server.close();
-console.log(failures.length ? `실패 ${failures.length}건` : "정석 스모크 통과");
+report.summary();

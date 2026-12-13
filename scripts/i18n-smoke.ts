@@ -13,18 +13,12 @@
  *  6. 상단 바의 언어 단추로 바꾸면 곧바로 바뀌고 새로고침 뒤에도 남는다. 설정의 «언어» 줄도 같다.
  *  7. 보드는 Tab 으로 초점을 받고 방향키 · Enter 로 둘 수 있다.
  */
-import { chromium, type Browser, type Page } from "playwright";
-import { CURRICULUM_FIXTURE, serveDist } from "./serve-dist.ts";
-import { watchBrowser } from "./csp-watch.ts";
+import type { Browser, Page } from "playwright";
+import { CURRICULUM_FIXTURE } from "./serve-dist.ts";
+import { collectErrors, createReport, openSmoke, settle } from "./smoke-harness.ts";
 
-const PORT = Number(process.env.SMOKE_PORT ?? 4183);
-const BASE = `http://localhost:${PORT}`;
-
-let failures = 0;
-const fail = (m: string) => {
-  console.error(`i18n 스모크 실패: ${m}`);
-  failures++;
-};
+const report = createReport("i18n 스모크");
+const { fail } = report;
 
 /** 훑을 화면 — 경로와, 들어가서 더 펼칠 것(고급 사용자 모드 · 정석 편집기). */
 const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] = [
@@ -45,7 +39,7 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
       await p.waitForFunction(
         () => document.querySelectorAll('[data-k="play-options"] [role="radiogroup"]').length === 3,
         undefined,
-        { timeout: 5000 },
+        { timeout: 10_000 },
       );
     },
   },
@@ -54,7 +48,7 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
     path: "/play",
     prepare: async (p: Page) => {
       await p.locator('[data-k="play-setup"] [role="radio"]').nth(nth).click();
-      await p.locator('[data-k="bot-list"]').waitFor({ timeout: 5000 });
+      await p.locator('[data-k="bot-list"]').waitFor({ timeout: 10_000 });
     },
   })),
   // 내 렌주 레이팅 «자세히»(B5) — 근거 · 내보내기 · 기준 대국 입력.
@@ -62,7 +56,7 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
     path: "/play",
     prepare: async (p) => {
       await p.locator('[data-k="my-rating-open"]').click();
-      await p.locator('[data-k="my-rating-detail"]').waitFor({ timeout: 5000 });
+      await p.locator('[data-k="my-rating-detail"]').waitFor({ timeout: 10_000 });
     },
   },
   {
@@ -71,7 +65,7 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
       // 엔진 분류로 되돌리고 시작한다(목록 장면이 고른 분류가 남아 있다).
       await p.locator('[data-k="play-setup"] [role="radio"]').nth(3).click();
       await p.locator('[data-k="play-start"]').click();
-      await p.locator('[data-k="play-game"]').waitFor({ timeout: 5000 });
+      await p.locator('[data-k="play-game"]').waitFor({ timeout: 10_000 });
     },
   },
   { path: "/research/review" },
@@ -87,7 +81,7 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
     path: "/joseki",
     prepare: async (p) => {
       await p.locator('[data-tab="official"]').click();
-      await p.locator('[data-k="curriculum"]').waitFor({ timeout: 5000 });
+      await p.locator('[data-k="curriculum"]').waitFor({ timeout: 10_000 });
     },
   },
   {
@@ -95,7 +89,7 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
     prepare: async (p) => {
       await p.locator('[data-tab="official"]').click();
       await p.locator(".card[data-course]").first().click();
-      await p.locator('[data-k="course"]').waitFor({ timeout: 5000 });
+      await p.locator('[data-k="course"]').waitFor({ timeout: 10_000 });
     },
   },
   // 정석 홈의 다른 두 보기 — 주형 도감(한 주형을 고른 채) · 전체 코스.
@@ -103,14 +97,14 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
     path: "/joseki?view=openings&opening=D4",
     prepare: async (p) => {
       await p.locator('[data-tab="official"]').click();
-      await p.locator('[data-k="atlas"] .card[data-course]').first().waitFor({ timeout: 5000 });
+      await p.locator('[data-k="atlas"] .card[data-course]').first().waitFor({ timeout: 10_000 });
     },
   },
   {
     path: "/joseki?view=all",
     prepare: async (p) => {
       await p.locator('[data-tab="official"]').click();
-      await p.locator('[data-k="all-courses"]').waitFor({ timeout: 5000 });
+      await p.locator('[data-k="all-courses"]').waitFor({ timeout: 10_000 });
     },
   },
   {
@@ -119,7 +113,7 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
       await p.locator('[data-tab="official"]').click();
       await p.locator(".card[data-course]").first().click();
       await p.locator(".lessonlist__item").first().click();
-      await p.locator('[data-k="lesson"]').waitFor({ timeout: 5000 });
+      await p.locator('[data-k="lesson"]').waitFor({ timeout: 10_000 });
       await p.locator(".jtree__move").first().click();
     },
   },
@@ -130,7 +124,7 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
       await p.locator(".card[data-course]").first().click();
       await p.locator(".lessonlist__item").first().click();
       await p.locator('[role="tab"][data-mode="learn"]').click();
-      await p.locator('[data-k="quiz"]').waitFor({ timeout: 5000 });
+      await p.locator('[data-k="quiz"]').waitFor({ timeout: 10_000 });
     },
   },
   {
@@ -139,7 +133,7 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
     prepare: async (p) => {
       await p.locator('[data-tab="mine"]').click();
       await p.locator(".joseki .button--primary").first().click();
-      await p.locator(".joseki-editor").waitFor({ timeout: 5000 });
+      await p.locator(".joseki-editor").waitFor({ timeout: 10_000 });
     },
   },
   { path: "/settings" },
@@ -303,17 +297,27 @@ async function sweep(
     viewport: opts.viewport,
     colorScheme: opts.scheme,
     hasTouch: opts.viewport.width < 700,
+    // 색 · 배치를 재는 검사라 전환 · 등장 애니메이션 한가운데를 재면 안 된다(예전엔 150ms 를 쉬고 쟀는데, 그게
+    // 전환 길이(--motion-quick)와 같아 부하가 걸리면 중간 색을 «명암비 부족»으로 잡았다).
+    reducedMotion: "reduce",
   });
   await ctx.addInitScript(SEED);
   const page = await ctx.newPage();
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(String(e)));
+  const errors = collectErrors(page);
   for (const r of ROUTES) {
-    await page.goto(`${BASE}${r.path}`, { waitUntil: "networkidle" });
-    if (r.prepare) await r.prepare(page);
-    await page.waitForTimeout(150);
-    const a = await audit(page);
     const where = `${opts.label} ${r.path}${r.prepare ? " (펼침)" : ""}`;
+    let a: Audit;
+    try {
+      await page.goto(`${BASE}${r.path}`, { waitUntil: "networkidle" });
+      if (r.prepare) await r.prepare(page);
+      // 펼치려고 누른 자리에 마우스가 남으면 hover 색으로 잰다.
+      await page.mouse.move(0, 0);
+      await settle(page);
+      a = await audit(page);
+    } catch (e) {
+      fail(`${where}: ${e instanceof Error ? (e.message.split("\n")[0] ?? "") : String(e)}`);
+      continue;
+    }
     if (opts.checkLang && a.hangul.length)
       fail(
         `${where}: 영어 화면에 한글 ${a.hangul.length}곳 — ${uniq(a.hangul).slice(0, 8).join(" | ")}`,
@@ -333,8 +337,7 @@ async function sweep(
 }
 
 // 커리큘럼 화면은 고정 자료로 훑는다(serve-dist.ts) — 배포 파일의 영어 · 글은 curriculum.test.ts 가 본다.
-const server = await serveDist(PORT, CURRICULUM_FIXTURE);
-const browser = watchBrowser(await chromium.launch());
+const { base: BASE, browser, close } = await openSmoke({ overrides: CURRICULUM_FIXTURE });
 
 try {
   // 1. 영어 브라우저 → 영어 화면
@@ -356,8 +359,19 @@ try {
     await board.focus();
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("Enter");
-    await page.waitForTimeout(300);
-    const label = await page.locator(".board canvas[role=img]").first().getAttribute("aria-label");
+    const canvas = page.locator(".board canvas[role=img]").first();
+    // 돌이 놓여 이름이 바뀔 때까지(고정 대기 대신).
+    await page
+      .waitForFunction(
+        () =>
+          /\b1 stone\b/.test(
+            document.querySelector(".board canvas[role=img]")?.getAttribute("aria-label") ?? "",
+          ),
+        undefined,
+        { timeout: 10_000 },
+      )
+      .catch(() => undefined);
+    const label = await canvas.getAttribute("aria-label");
     // 영어는 단수 · 복수를 고른다 — 돌 하나면 «1 stone».
     if (!label || !/\b1 stone\b/.test(label)) fail(`키보드 착수가 돌을 놓지 않았습니다 (${label})`);
     const live = await page.locator(".board .sr-only[aria-live]").first().innerText();
@@ -380,7 +394,7 @@ try {
       .getByRole("radiogroup", { name: "언어" })
       .getByRole("radio", { name: "English" })
       .click();
-    await page.getByRole("heading", { name: "Language" }).waitFor({ timeout: 3000 });
+    await page.getByRole("heading", { name: "Language" }).waitFor({ timeout: 10_000 });
     await page.reload({ waitUntil: "networkidle" });
     if ((await page.evaluate("document.documentElement.lang")) !== "en")
       fail("새로고침 뒤 영어가 남지 않았습니다");
@@ -388,7 +402,7 @@ try {
       .getByRole("radiogroup", { name: "Language" })
       .getByRole("radio", { name: "한국어" })
       .click();
-    await page.getByRole("heading", { name: "언어" }).waitFor({ timeout: 3000 });
+    await page.getByRole("heading", { name: "언어" }).waitFor({ timeout: 10_000 });
     const stored = await page.evaluate("localStorage.getItem('rapfi.lang')");
     if (stored !== "ko") fail(`설정에서 고른 언어가 저장되지 않았습니다 (${stored})`);
     console.log("언어 전환: 설정 → English, 새로고침 유지, 설정 → 한국어 ✓");
@@ -465,13 +479,9 @@ try {
   for (let i = 0; i < sweeps.length; i += SWEEP_PARALLEL)
     await Promise.all(sweeps.slice(i, i + SWEEP_PARALLEL).map((o) => sweep(browser, o)));
   console.log(`화면 ${ROUTES.length}곳 × (영어 2테마 + 폭 ${VIEWPORTS.length}가지) 훑음`);
+} catch (e) {
+  report.crash(e);
 } finally {
-  await browser.close();
-  server.close();
+  await close();
 }
-
-if (failures) {
-  console.error(`i18n 스모크: 실패 ${failures}건`);
-  process.exit(1);
-}
-console.log("i18n 스모크 통과");
+report.summary();

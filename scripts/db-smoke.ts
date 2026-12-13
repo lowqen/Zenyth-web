@@ -8,27 +8,19 @@
  * 여는가, 고친 기록이 `DATABASE ONE` 으로 돌아오는가, 저장한 바이트가 IndexedDB 를 거쳐 새 엔진에
  * 다시 붙는가.
  */
-import { chromium, type Page } from "playwright";
-import { DIST, serveDist } from "./serve-dist.ts";
+import type { Page } from "playwright";
+import { DIST } from "./serve-dist.ts";
 import { hasEngine } from "./isolation.ts";
-import { watchBrowser } from "./csp-watch.ts";
 import { readFileSync } from "node:fs";
-
-const PORT = Number(process.env.SMOKE_PORT ?? 4183);
-const BASE = `http://localhost:${PORT}`;
+import { createReport, openSmoke } from "./smoke-harness.ts";
 
 if (!hasEngine(DIST)) {
   console.log("엔진 산출물이 없어 건너뜁니다 (dist/engine/).");
   process.exit(0);
 }
 
-const failures: string[] = [];
-const fail = (m: string) => {
-  console.error(`  ✗ ${m}`);
-  failures.push(m);
-  process.exitCode = 1;
-};
-const ok = (m: string) => console.log(`  ✓ ${m}`);
+const report = createReport("DB 스모크");
+const { fail, ok } = report;
 
 interface DbView {
   status: string;
@@ -125,8 +117,7 @@ async function tapDbBoard(page: Page, x: number, y: number) {
   await page.waitForTimeout(150);
 }
 
-const server = await serveDist(PORT);
-const browser = watchBrowser(await chromium.launch());
+const { base: BASE, browser, close } = await openSmoke();
 const context = await browser.newContext({
   // 화면 문구를 한국어로 고정한다 — 앱은 브라우저 언어가 한국어가 아니면 영어로 뜬다(W10).
   locale: "ko-KR",
@@ -329,10 +320,10 @@ try {
   } catch {
     /* 페이지가 없다 */
   }
+} finally {
+  await close();
 }
 
 const relevant = pageErrors.filter((e) => !/favicon/.test(e));
 if (relevant.length) fail(`페이지 오류 ${relevant.length}건:\n${relevant.join("\n")}`);
-await browser.close();
-server.close();
-console.log(failures.length ? `실패 ${failures.length}건` : "DB 스모크 통과");
+report.summary();

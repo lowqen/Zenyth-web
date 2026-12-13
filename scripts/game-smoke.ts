@@ -15,29 +15,19 @@
  * 검사(무제한 대기 · 착수 시간 직접 입력 · 탭 격리)는 걷었다. Rapfi 가 `yxswap2step*` · `yxsoosorvstep*` 를
  * 모른다는 옛 발견(W4)은 `docs/engineering-notes.md` §5 에 남아 있다.
  */
-import { chromium, type Page } from "playwright";
-import { DIST, serveDist } from "./serve-dist.ts";
+import type { Page } from "playwright";
+import { DIST } from "./serve-dist.ts";
 import { ISOLATE, expectedVariant, hasEngine } from "./isolation.ts";
-import { watchBrowser } from "./csp-watch.ts";
+import { REMOTE_BASE, createReport, openSmoke } from "./smoke-harness.ts";
 
-const PORT = Number(process.env.SMOKE_PORT ?? 4182);
-
-const REMOTE = process.env.SMOKE_BASE_URL?.replace(/\/$/, "") ?? "";
-const BASE = REMOTE || `http://localhost:${PORT}`;
-
-if (!REMOTE && !hasEngine(DIST)) {
+if (!REMOTE_BASE && !hasEngine(DIST)) {
   console.log("엔진 산출물이 없어 건너뜁니다 (dist/engine/).");
   process.exit(0);
 }
-if (REMOTE) console.log(`원격 검사: ${REMOTE}`);
+if (REMOTE_BASE) console.log(`원격 검사: ${REMOTE_BASE}`);
 
-const failures: string[] = [];
-const fail = (m: string) => {
-  console.error(`  ✗ ${m}`);
-  failures.push(m);
-  process.exitCode = 1;
-};
-const ok = (m: string) => console.log(`  ✓ ${m}`);
+const report = createReport("대국 스모크");
+const { fail, ok } = report;
 
 // ── 실패했을 때 «어디서 무엇을» ──────────────────────────────────────
 
@@ -94,8 +84,7 @@ const STOP_AND_READ_BEST = `(() => {
   return best;
 })()`;
 
-const server = REMOTE ? null : await serveDist(PORT);
-const browser = watchBrowser(await chromium.launch());
+const { base: BASE, browser, close } = await openSmoke({ remote: true });
 // 화면 문구를 한국어로 고정한다 — 앱은 브라우저 언어가 한국어가 아니면 영어로 뜬다(W10).
 const page: Page = await browser.newPage({
   viewport: { width: 1440, height: 1000 },
@@ -589,9 +578,7 @@ try {
   await dump(first, e);
   fail(`[${step}] ${first}`);
 } finally {
-  await browser.close();
-  server?.close();
+  await close();
 }
 
-if (failures.length) console.log(`\n대국 스모크 실패 ${failures.length}건`);
-else console.log("\n대국 스모크 통과");
+report.summary();

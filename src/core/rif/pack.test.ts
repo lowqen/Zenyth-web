@@ -179,7 +179,7 @@ describe("RIF 스트리밍 파서", () => {
       expect(got.players).toEqual(w.players);
       expect(got.skipped).toEqual(w.skipped);
     }
-  });
+  }, 30_000);
 
   it("조각을 어디서 끊어도 결과가 같다(요소가 경계에 걸쳐도)", () => {
     const whole = parseIn(xml, () => xml.length);
@@ -267,7 +267,7 @@ describe("팩 — 접두 국면 집계", () => {
         expect(fromPack).toEqual(e.next);
       }
     }
-  });
+  }, 30_000);
 
   it("minGames 아래 국면은 버리고, 다음 수는 판 수 내림차순이다", () => {
     const p2 = buildPack(rifInput(parsed, { name: "s", size: 1 }, 0), {

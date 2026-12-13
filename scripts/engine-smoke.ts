@@ -8,33 +8,26 @@
  * **건너뛴다** — 엔진이 아직 없는 상태에서 CI 를 빨갛게 만들 이유가 없고,
  * 「없어서 건너뛰었다」와 「있는데 실패했다」는 구별돼야 한다.
  */
-import { chromium } from "playwright";
-import { DIST, serveDist } from "./serve-dist.ts";
+import { DIST } from "./serve-dist.ts";
 import { ISOLATE, expectedVariant, hasEngine } from "./isolation.ts";
-import { watchBrowser } from "./csp-watch.ts";
-
-const PORT = Number(process.env.SMOKE_PORT ?? 4181);
+import { REMOTE_BASE, createReport, openSmoke } from "./smoke-harness.ts";
 
 /**
  * `SMOKE_BASE_URL` 을 주면 **이미 떠 있는 사이트**를 검사한다(배포 확인용).
  * 없으면 여기서 dist 를 띄워 검사한다(CI 기본).
  */
-const REMOTE = process.env.SMOKE_BASE_URL?.replace(/\/$/, "") ?? "";
-const BASE = REMOTE || `http://localhost:${PORT}`;
 
-if (!REMOTE && !hasEngine(DIST)) {
+if (!REMOTE_BASE && !hasEngine(DIST)) {
   console.log(
     "엔진 산출물이 없어 건너뜁니다 (dist/engine/rapfi.data · rapfi-single-simd128.{js,wasm}).",
   );
   console.log("  engine-release.yml 을 한 번 돌리면 채워집니다.");
   process.exit(0);
 }
-if (REMOTE) console.log(`원격 검사: ${REMOTE}`);
+if (REMOTE_BASE) console.log(`원격 검사: ${REMOTE_BASE}`);
 
-const fail = (m: string) => {
-  console.error(`엔진 스모크 실패: ${m}`);
-  process.exitCode = 1;
-};
+const report = createReport("엔진 스모크");
+const { fail } = report;
 
 /**
  * 화면의 BEST 를 읽고 **같은 순간에** 툴바의 ⏸(엔진 멈춤)를 누른다 — 페이지 안에서 한 번에.
@@ -53,8 +46,7 @@ const STOP_AND_READ_BEST = `(() => {
   return best;
 })()`;
 
-const server = REMOTE ? null : await serveDist(PORT);
-const browser = watchBrowser(await chromium.launch());
+const { base: BASE, browser, close } = await openSmoke({ remote: true });
 let page: import("playwright").Page | null = null;
 const pageErrors: string[] = [];
 
@@ -155,7 +147,7 @@ try {
   // 예열 탐색을 마친 뒤에 「대기」가 된다. 새로고침 뒤 다시 띄우면 **캐시에서** 읽어야 한다 —
   // 재방문·엔진 전환(멀티 → 단일 폴백 포함)에 20MB 를 다시 받지 않는다는 뜻이다.
   const firstWeights = `${engineInfo.weightsSource} ${engineInfo.weightsMs}ms`;
-  if (!REMOTE && engineInfo.weightsSource !== "network") {
+  if (!REMOTE_BASE && engineInfo.weightsSource !== "network") {
     fail(`첫 기동의 가중치가 내려받은 것이 아닙니다: ${firstWeights}`);
   }
   if (engineInfo.warmupMs === null) fail("예열 탐색이 돌지 않았습니다");
@@ -525,13 +517,12 @@ try {
   else console.log(`엔진 교체 → 자동(${back.variant})`);
 
   if (errors.length) fail(`콘솔 오류 ${errors.length}건:\n  ${errors.join("\n  ")}`);
-  if (!process.exitCode) console.log("엔진 스모크 통과");
 } catch (e) {
   // 예외로 죽어도 **엔진이 뭐라고 했는지**는 남긴다.
   const first = e instanceof Error ? (e.message.split("\n")[0] ?? "") : String(e);
   await dumpState(first, e);
   fail(first);
 } finally {
-  await browser.close();
-  server?.close();
+  await close();
 }
+report.summary();

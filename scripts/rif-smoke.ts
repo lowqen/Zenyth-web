@@ -8,21 +8,11 @@
  * `.rif`(2,000판 — 천원에서 번지는 판, 대칭 상 · 전치 섞음)를 이 스크립트가 만든다. 실제 파일과의
  * 국면별 대조(데스크톱 팩 116,191국면 전부 일치)는 `tools/w7/rif-crosscheck.ts` 가 로컬에서 한다.
  */
-import { chromium, type Page } from "playwright";
-import { serveDist } from "./serve-dist.ts";
-import { watchBrowser } from "./csp-watch.ts";
+import type { Page } from "playwright";
+import { collectErrors, createReport, openSmoke } from "./smoke-harness.ts";
 
-const PORT = Number(process.env.SMOKE_PORT ?? 4185);
-const BASE = `http://localhost:${PORT}`;
-
-const failures: string[] = [];
-const fail = (m: string) => {
-  console.error(`  ✗ ${m}`);
-  failures.push(m);
-  process.exitCode = 1;
-};
-const ok = (m: string) => console.log(`  ✓ ${m}`);
-const check = (cond: boolean, good: string, bad: string) => (cond ? ok(good) : fail(bad));
+const report = createReport("W7 스모크");
+const { fail, ok, check } = report;
 
 // ── 합성 .rif ─────────────────────────────────────────────────────────
 function rng(seed: number) {
@@ -119,11 +109,9 @@ type PackView = {
 };
 const packView = (page: Page) => page.evaluate("window.__rapfiPack()") as Promise<PackView>;
 
-const server = await serveDist(PORT);
-const browser = watchBrowser(await chromium.launch());
+const { base: BASE, browser, close } = await openSmoke();
 const page = await browser.newPage({ viewport: { width: 1280, height: 1000 }, locale: "ko-KR" });
-const pageErrors: string[] = [];
-page.on("pageerror", (e) => pageErrors.push(String(e)));
+const pageErrors = collectErrors(page);
 
 try {
   console.log("1. 빈 랭킹 — 실전 대국 데이터 안내(Z7)");
@@ -291,14 +279,13 @@ try {
 
   if (pageErrors.length) fail(`페이지 오류 ${pageErrors.length}건:\n  ${pageErrors.join("\n  ")}`);
 } catch (e) {
-  fail(e instanceof Error ? e.message.split("\n")[0]! : String(e));
+  report.crash(e);
   try {
     console.error(JSON.stringify(await packView(page)));
   } catch {
     /* 페이지가 없다 */
   }
 } finally {
-  await browser.close();
-  server.close();
+  await close();
 }
-console.log(failures.length ? `\nW7 스모크 실패 ${failures.length}건` : "\nW7 스모크 통과");
+report.summary();

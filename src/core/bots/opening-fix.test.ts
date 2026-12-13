@@ -3,7 +3,6 @@ import fiveJson from "../../../content/bots/five-table.json";
 import { fromLabel, type Move } from "../model/move";
 import { keyOf } from "../model/pos-key";
 import { NO_LAPSE, type BotDefinition } from "./definition";
-import type { BotPlacement, EnginePort } from "./engine-port";
 import { balancedMoves, fiveGrade, fourGrade, tableBalance, tableMoves } from "./five-table";
 import { levelOf } from "./levels";
 import { CLEAR_GAIN, GRADE_EV, botPick, botWantsSwap, botZoneMove } from "./opening-bot";
@@ -20,6 +19,7 @@ import { anyBot } from "./roster";
 import { seededRng } from "./rng";
 import { inZone } from "./taraguchi";
 import type { Candidate } from "./values";
+import { FakeEngine } from "../../test/fake-engine";
 
 /**
  * 초반 착수 버그(2026-12): 자유 렌주 2 · 4 · 6수가 돌과 동떨어지거나 크게 잃는 수였다. 원인 둘 —
@@ -30,24 +30,6 @@ import type { Candidate } from "./values";
 const m = (x: number, y: number): Move => ({ x, y });
 const L = (s: string) => s.split(" ").map((t) => fromLabel(t)!);
 const has = (list: readonly Move[], p: Move) => list.some((q) => q.x === p.x && q.y === p.y);
-
-class FakeEngine implements EnginePort {
-  searches = 0;
-  constructor(
-    private answer: (
-      stones: readonly BotPlacement[],
-      opts: { nodes: number; nbest: number },
-    ) => Candidate[],
-  ) {}
-  search(stones: readonly BotPlacement[], opts: { nodes: number; nbest: number }) {
-    this.searches++;
-    const candidates = this.answer(stones, opts);
-    return Promise.resolve({ candidates, best: candidates[0]?.move ?? null });
-  }
-  forbidden() {
-    return Promise.resolve([] as Move[]);
-  }
-}
 
 function bot(over: Partial<BotDefinition> = {}, skill: Partial<BotDefinition["skill"]> = {}) {
   const b: BotDefinition = {

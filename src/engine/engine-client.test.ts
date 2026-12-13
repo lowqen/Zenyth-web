@@ -10,6 +10,7 @@ import {
 import manifest from "./engine-manifest.json";
 import type { FromWorker, ToWorker } from "./engine-types";
 import { RUNTIME_RELAXED, RUNTIME_RELAXED_MADD, chainOf, firstOf } from "./testing/relaxed-runtime";
+import { bootedReply } from "../test/fake-worker";
 
 /**
  * 기대 변형은 **이 런타임의 relaxed 지원에서** 만든다(`testing/relaxed-runtime.ts`).
@@ -70,18 +71,7 @@ class FakeWorker {
       } else if (m.variant.startsWith("multi") && failMulti === "error") {
         this.onerror?.({ message: "SharedArrayBuffer is not defined" });
       } else {
-        this.onmessage?.({
-          data: {
-            type: "booted",
-            version: m.variant,
-            bootMs: 1,
-            about: {},
-            threaded: m.variant.startsWith("multi"),
-            maxThreads: 256,
-            weights: { source: "cache", ms: 3 },
-            warmupMs: m.warmupMs ?? null,
-          },
-        });
+        this.onmessage?.({ data: bootedReply(m, { weights: { source: "cache", ms: 3 } }) });
       }
     }, 5);
   }

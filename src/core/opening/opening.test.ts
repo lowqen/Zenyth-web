@@ -361,7 +361,7 @@ describe("흑 5수 유불리", () => {
       }
     }
     expect(checked).toBe(4013);
-  });
+  }, 30_000);
 
   it("환원 목록에는 언제나 자기 자신이 있다", () => {
     for (const r of evalGolden.slice(0, 500)) {

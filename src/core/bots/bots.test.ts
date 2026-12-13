@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PASS, type Move } from "../model/move";
 import { NO_LAPSE, botIssues, parseBot, type BotDefinition } from "./definition";
-import { blindPlacements, placementsFor, type BotPlacement, type EnginePort } from "./engine-port";
+import { blindPlacements, placementsFor, type EnginePort } from "./engine-port";
 import { BLACK, Grid, WHITE } from "./grid";
 import { heuristicCandidates } from "./heuristic";
 import { chooseMove, newBotGameState } from "./policy";
@@ -11,6 +11,7 @@ import { reganWeights } from "./select";
 import { fivePoints, threatsAt } from "./shapes";
 import { attackerMoves, mateSign, parseEval, rawValue, type Candidate } from "./values";
 import { valuesWithVision } from "./vision";
+import { FakeEngine } from "../../test/fake-engine";
 
 const m = (x: number, y: number): Move => ({ x, y });
 
@@ -43,23 +44,6 @@ function bot(
     lines: { greet: [{ ko: "안녕하세요", en: "Hello" }] },
     ...over,
   };
-}
-
-/** 엔진 흉내 — 받은 판을 적어 두고 정해 둔 후보를 돌려준다. */
-class FakeEngine implements EnginePort {
-  calls: BotPlacement[][] = [];
-  constructor(
-    private answer: (stones: readonly BotPlacement[]) => Candidate[],
-    private ban: Move[] = [],
-  ) {}
-  search(stones: readonly BotPlacement[]) {
-    this.calls.push([...stones]);
-    const candidates = this.answer(stones);
-    return Promise.resolve({ candidates, best: candidates[0]?.move ?? null });
-  }
-  forbidden() {
-    return Promise.resolve(this.ban);
-  }
 }
 
 describe("모양", () => {

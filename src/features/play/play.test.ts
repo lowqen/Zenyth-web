@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BotPlacement, EnginePort } from "../../core/bots/engine-port";
 import { inZone } from "../../core/bots/taraguchi";
-import type { Move } from "../../core/model/move";
 import { useEngineStore } from "../../engine/engine-state";
 import { anyBot, botsIn } from "../../core/bots/roster";
 import {
@@ -16,32 +14,7 @@ import {
   type PlaySetup,
 } from "./playStore";
 import { useMyRatingStore } from "./myRatingStore";
-
-/**
- * 가짜 엔진 — 천원에서 가까운 빈칸을 후보로, 첫 후보의 값을 크게 준다(봇이 교환을 거의 안 한다: 바꾸면 얻는 색이
- * 불리하다고 읽는다). 정책 · 협상 코드는 진짜다.
- */
-function fakePort(): EnginePort & { searches: number } {
-  const port = {
-    searches: 0,
-    async search(stones: readonly BotPlacement[], opts: { nodes: number; nbest: number }) {
-      port.searches++;
-      const taken = new Set(stones.map((s) => s.move.y * 15 + s.move.x));
-      const out: { move: Move; ev: number; mate: null }[] = [];
-      for (let r = 0; r < 8 && out.length < opts.nbest; r++)
-        for (let y = 7 - r; y <= 7 + r && out.length < opts.nbest; y++)
-          for (let x = 7 - r; x <= 7 + r && out.length < opts.nbest; x++) {
-            if (Math.max(Math.abs(x - 7), Math.abs(y - 7)) !== r || taken.has(y * 15 + x)) continue;
-            out.push({ move: { x, y }, ev: 900 - out.length * 40, mate: null });
-          }
-      return { candidates: out, best: out[0]?.move ?? null };
-    },
-    async forbidden() {
-      return [];
-    },
-  };
-  return port;
-}
+import { centerPort, type CenterPort } from "../../test/fake-engine";
 
 const s = () => usePlayStore.getState();
 /** 봇의 결정이 다 끝날 때까지(사람에게 차례 · 물음이 올 때까지). */
@@ -61,9 +34,9 @@ function startWith(patch: Partial<PlaySetup>) {
   s().start();
 }
 
-let port: ReturnType<typeof fakePort>;
+let port: CenterPort;
 beforeEach(() => {
-  port = fakePort();
+  port = centerPort();
   setPlayEnginePortForTest(() => port);
   setThinkScaleForTest(0);
   vi.spyOn(Math, "random").mockReturnValue(0.25);

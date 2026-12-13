@@ -11,23 +11,16 @@
  *
  * 합성 자료는 RenjuNet 기보가 아니다(라이선스) — 대표 수 + 결정적인 무작위 수.
  */
-import { chromium, type Page } from "playwright";
+import type { Page } from "playwright";
 import { compareYxdbKeys, metaRecord, YxdbWriter } from "../src/core/database/yxdbfile.ts";
 import { keyOfMoves, keyToHex } from "../src/core/database/yxdbkey.ts";
 import { countSplit } from "../src/core/database/yxdbsplit.ts";
 import { NONSTD, representative } from "../src/core/opening/opening26.ts";
 import { move, type Move } from "../src/core/model/move.ts";
-import { watchBrowser } from "./csp-watch.ts";
-import { serveDist } from "./serve-dist.ts";
+import { collectErrors, createReport, openSmoke } from "./smoke-harness.ts";
 
-const PORT = Number(process.env.SMOKE_PORT ?? 4186);
-const BASE = `http://localhost:${PORT}`;
-let failures = 0;
-const fail = (m: string) => {
-  console.error(`라이브러리 스모크 실패: ${m}`);
-  failures++;
-};
-const ok = (m: string) => console.log(`  ✓ ${m}`);
+const report = createReport("라이브러리 스모크");
+const { fail, ok } = report;
 
 // ── 합성 DB ──
 function synth(): Uint8Array {
@@ -102,14 +95,12 @@ async function positionsOf(page: Page, title: string): Promise<number | null> {
   return m ? Number(m[1]!.replace(/,/g, "")) : null;
 }
 
-const server = await serveDist(PORT);
-const browser = watchBrowser(await chromium.launch());
+const { base: BASE, browser, close } = await openSmoke();
 try {
   const ctx = await browser.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 900 } });
   await ctx.addInitScript(() => localStorage.setItem("rapfi.dataPrompt.sheet", "1"));
   const page = await ctx.newPage();
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(String(e)));
+  const errors = collectErrors(page);
   await page.goto(`${BASE}/library?autoboot=0`, { waitUntil: "networkidle" });
 
   console.log("1. 가져오기");
@@ -206,13 +197,8 @@ try {
   if (errors.length) fail(`페이지 오류: ${errors.join(" / ")}`);
   await ctx.close();
 } catch (e) {
-  fail(String(e));
+  report.crash(e);
 } finally {
-  await browser.close();
-  server.close();
+  await close();
 }
-if (failures) {
-  console.error(`라이브러리 스모크: 실패 ${failures}건`);
-  process.exit(1);
-}
-console.log("라이브러리 스모크 통과");
+report.summary();

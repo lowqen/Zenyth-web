@@ -16,16 +16,16 @@
  * 애니메이션 · 전환 · 캐럿을 끄고, 언어 · 시간대 · 배율을 고정한다. 장면마다 새 브라우저 문맥이라
  * IndexedDB · localStorage 는 늘 처음 온 사람의 것이다.
  */
-import { chromium, type Browser, type Page } from "playwright";
+import type { Browser, Page } from "playwright";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
-import { CURRICULUM_FIXTURE, serveDist } from "./serve-dist.ts";
+import { CURRICULUM_FIXTURE } from "./serve-dist.ts";
 import { SEEN_INTRO } from "./csp-watch.ts";
 import { routeDrafts } from "./review-fixture.ts";
+import { openSmoke, settle } from "./smoke-harness.ts";
 
-const PORT = Number(process.env.SMOKE_PORT ?? 4183);
 const MODE = process.argv[2] === "record" ? "record" : "verify";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../shots");
 const GOLDEN = join(ROOT, "golden");
@@ -138,7 +138,7 @@ interface Variant {
   amoled?: boolean;
   /**
    * 데스크톱 배치(데스크톱 Z5) — zenyth-desktop 셸이 첫 프레임 전에 붙이는 `:root[data-desktop]` 을 일반 브라우저에서
-   * 붙여 찍는다(`theme-init.js` 끝에 한 줄을 덧대어 내려보낸다). 셸 API(타이틀바 · 파일 · 네이티브 엔진)는 없고 배치만
+   * 붙여 찍는다(`theme-init.js` 의 로컬 미리 보기 — sessionStorage `zenyth.desktopPreview`). 셸 API(타이틀바 · 파일 · 네이티브 엔진)는 없고 배치만
    * 같다 — 화면 위쪽 타이틀바 자리(40px)는 비어 있다.
    */
   desktop?: boolean;
@@ -192,7 +192,7 @@ async function stableShot(page: Page): Promise<Buffer> {
   return prev;
 }
 
-async function shootVariant(browser: Browser, v: Variant) {
+async function shootVariant(browser: Browser, base: string, v: Variant) {
   const out: Array<{ name: string; png: Buffer; errors: string[] }> = [];
   for (const scene of scenes.filter((s) => !v.scenes || v.scenes.includes(s.name))) {
     const context = await browser.newContext({
@@ -205,12 +205,10 @@ async function shootVariant(browser: Browser, v: Variant) {
     });
     // 저장된 선택은 첫 프레임 전에 읽힌다(theme-init.js) — 그보다 먼저 심는다.
     if (v.amoled) await context.addInitScript(() => localStorage.setItem("rapfi.amoled", "1"));
+    // 예전에는 theme-init.js 를 가로채 한 줄을 덧댔는데(route.fetch), 서버가 keep-alive 소켓을 닫는 순간과 겹치면
+    // ECONNRESET 이 처리되지 않은 채 실행 전체가 죽었다(2026-12-13 CI). 로컬 미리 보기 표시로 같은 배치를 켠다.
     if (v.desktop)
-      await context.route("**/theme-init.js", async (route) => {
-        const res = await route.fetch();
-        const body = `${await res.text()};document.documentElement.dataset.desktop = "";`;
-        await route.fulfill({ response: res, body });
-      });
+      await context.addInitScript(() => sessionStorage.setItem("zenyth.desktopPreview", "1"));
     // 처음 열 때 한 번 뜨는 것들 — 데이터 시트(Z7) · 새로워진 점(Z8) — 은 본 것으로 두고 화면 자체를 찍는다.
     await context.addInitScript(() => localStorage.setItem("rapfi.dataPrompt.sheet", "1"));
     await context.addInitScript(SEEN_INTRO);
@@ -224,35 +222,22 @@ async function shootVariant(browser: Browser, v: Variant) {
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await page.goto(
-      `http://localhost:${PORT}${scene.path}${scene.path.includes("?") ? "&" : "?"}autoboot=0`,
-      {
-        waitUntil: "networkidle",
-      },
-    );
-    if (!(v.desktop && scene.path === "/settings"))
-      await page
-        .waitForURL(`**${scene.lands ?? scene.path}`, { timeout: 5_000 })
-        .catch(() => undefined);
-    if (scene.prepare) await scene.prepare(page);
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-      // 세그먼트의 선택 알약이 자리를 잡을 때까지(useSlidingPill — 한 프레임 뒤 data-pill="ready").
-      // 잡기 전에는 칸이 자기 배경으로, 잡은 뒤에는 ::before 가 같은 모양을 그리는데 둥근 모서리의
-      // 계단 픽셀이 조금 달라 장면이 흔들렸다(Z3 board-wide-amoled, 채널 최대 6).
-      for (let i = 0; i < 60; i++) {
-        const pending = document.querySelectorAll('.pilltrack:not([data-pill="ready"])');
-        const unplaced = Array.from(pending).some((el) =>
-          el.querySelector(
-            ':scope > [aria-selected="true"], :scope > [aria-checked="true"], :scope > [aria-current="page"]',
-          ),
-        );
-        if (!unplaced) break;
-        await new Promise((r) => requestAnimationFrame(r));
-      }
-      // 두 프레임 — 글꼴이 들어온 뒤의 배치가 칠해질 때까지.
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await page.goto(`${base}${scene.path}${scene.path.includes("?") ? "&" : "?"}autoboot=0`, {
+      waitUntil: "networkidle",
     });
+    // 경로만 본다 — 주소에는 `?autoboot=0` 이 붙어 있어, 예전의 글롭(`**/board`)은 맞지 않고 장면마다 5초를
+    // 헛기다렸다(맞는 것은 주소를 바꿔 쿼리를 떨군 board-log 하나뿐이었다).
+    const lands = scene.lands ?? scene.path.split("?")[0]!;
+    if (!(v.desktop && scene.path === "/settings"))
+      await page.waitForURL((u) => u.pathname === lands, { timeout: 5_000 }).catch(() => undefined);
+    if (scene.prepare) await scene.prepare(page);
+    // 좁은 폭의 보드 시트는 크기를 재고(ResizeObserver) 한 프레임 뒤에 자리를 잡는다(data-ready) — 그 전에 찍으면
+    // 시트가 한 칸 어긋난 판이 두 번 같게 찍혀 «안정»으로 통과했다(board-log-narrow-light, 2026-12-12).
+    await page
+      .locator(".boardsheet:not([data-ready])")
+      .waitFor({ state: "detached", timeout: 5_000 })
+      .catch(() => undefined);
+    await settle(page);
     const png = await stableShot(page);
     out.push({ name: shotName(scene.name, v), png, errors });
     await context.close();
@@ -324,11 +309,11 @@ rmSync(DIFF, { recursive: true, force: true });
 mkdirSync(ACTUAL, { recursive: true });
 mkdirSync(DIFF, { recursive: true });
 
-const server = await serveDist(PORT, CURRICULUM_FIXTURE);
-const browser = await chromium.launch();
+// 화면만 본다 — CSP 감시는 스모크가 한다.
+const { base, browser, close } = await openSmoke({ overrides: CURRICULUM_FIXTURE, watch: false });
 let failed = 0;
 try {
-  const shots = (await Promise.all(VARIANTS.map((v) => shootVariant(browser, v)))).flat();
+  const shots = (await Promise.all(VARIANTS.map((v) => shootVariant(browser, base, v)))).flat();
   for (const s of shots) {
     if (s.errors.length) {
       failed++;
@@ -354,7 +339,6 @@ try {
       : `대조 ${shots.length}장 · 다름 ${failed}장`,
   );
 } finally {
-  await browser.close();
-  server.close();
+  await close();
 }
 if (failed) process.exitCode = 1;

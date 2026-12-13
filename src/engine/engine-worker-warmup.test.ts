@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import manifest from "./engine-manifest.json";
 import type { FromWorker, ToWorker, WeightsSpec } from "./engine-types";
 import { sha256Hex } from "./weights-cache";
+import { until } from "../test/wait";
 
 /**
  * 기동 단계 — **공유 가중치 선적재**와 **예열 탐색** (단일 변형, 동기 가짜 엔진).
@@ -57,14 +58,6 @@ beforeAll(async () => {
 });
 
 const send = (m: ToWorker) => (g.onmessage as Handler)({ data: m });
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-async function until(cond: () => boolean, timeoutMs = 3000) {
-  const t0 = Date.now();
-  while (!cond()) {
-    if (Date.now() - t0 > timeoutMs) throw new Error("기다리다 시간이 다 됐습니다");
-    await sleep(5);
-  }
-}
 const of = <T extends FromWorker["type"]>(type: T) =>
   posted.filter((m): m is Extract<FromWorker, { type: T }> => m.type === type);
 

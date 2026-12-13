@@ -1,5 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { FromWorker, ToWorker } from "./engine-types";
+import { until } from "../test/wait";
+/** 이 파일의 기다림 한도(기동이 느린 엔진). */
+const WAIT_MS = 8000;
 
 /**
  * 멀티 변형의 예열 — 비동기 가짜 엔진. 예열도 탐색이라 멀티의 규칙을 그대로 지켜야 한다:
@@ -53,14 +56,6 @@ beforeAll(async () => {
 });
 
 const send = (m: ToWorker) => (g.onmessage as Handler)({ data: m });
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-async function until(cond: () => boolean, timeoutMs = 8000) {
-  const t0 = Date.now();
-  while (!cond()) {
-    if (Date.now() - t0 > timeoutMs) throw new Error("기다리다 시간이 다 됐습니다");
-    await sleep(5);
-  }
-}
 const of = <T extends FromWorker["type"]>(type: T) =>
   posted.filter((m): m is Extract<FromWorker, { type: T }> => m.type === type);
 const boot: ToWorker = {
@@ -80,7 +75,7 @@ const boot: ToWorker = {
 describe("멀티 변형의 예열", () => {
   it("좌표를 기다리고, 동기화 답 뒤에 해시를 비우고, 그다음에 「떴다」", async () => {
     send(boot);
-    await until(() => of("booted").length > 0);
+    await until(() => of("booted").length > 0, WAIT_MS);
     const b = of("booted")[0]!;
     expect(b.threaded).toBe(true);
     expect(b.warmupMs).toBeGreaterThanOrEqual(60);
@@ -112,7 +107,7 @@ describe("멀티 변형의 예열", () => {
     posted.length = 0;
     fake.swallow = true;
     send(boot);
-    await until(() => of("fatal").length > 0);
+    await until(() => of("fatal").length > 0, WAIT_MS);
     expect(of("fatal")[0]!.message).toContain("예열");
     expect(of("booted")).toHaveLength(0);
   }, 12_000);

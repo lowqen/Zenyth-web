@@ -56,7 +56,7 @@ export default defineConfig(({ command }) => ({
   },
   test: {
     environment: "node",
-    // scripts/ 는 헤더 정책 시험(headers.test.ts) — 스모크 스크립트 자체는 시험 파일이 아니다.
+    // scripts/ 의 시험은 헤더 정책(headers.test.ts) · 아레나 · B1H 통계다 — 스모크 스크립트 자체는 시험 파일이 아니다.
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
   },
 }));

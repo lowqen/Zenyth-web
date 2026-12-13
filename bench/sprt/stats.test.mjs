@@ -1,6 +1,6 @@
 /**
- * stats.mjs 검사 —  node --test bench/sprt/
- * (vitest 는 src/ 만 본다 — vite.config.ts 의 test.include)
+ * stats.mjs 검사 —  pnpm test:bench (node --test bench/sprt/, CI 는 web.yml 정적 검사)
+ * (vitest 는 src/ · scripts/ 만 본다 — vite.config.ts 의 test.include)
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";

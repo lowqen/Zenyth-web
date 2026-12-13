@@ -24,6 +24,10 @@ export default tseslint.config(
       "src/styles/tokens.css",
       // 데스크톱 셸 — 자기 package.json · 대조 시험(desktop/tests)을 따로 돈다.
       "desktop",
+      // 로컬 작업 폴더(.gitignore) — 아레나 · B1H 측정의 사본과 남의 번들(nv.d3.js)이 있다. ESLint 는
+      // .gitignore 를 따르지 않아, 빼지 않으면 CI 는 통과하고 로컬 `pnpm lint` 만 1,600건 넘게 실패한다.
+      "work",
+      "shots",
     ],
   },
   js.configs.recommended,

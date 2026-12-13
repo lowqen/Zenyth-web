@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { Move } from "../model/move";
 import { BOOK_PLIES, bookBand, bookMove, bookOptions } from "./book";
 import { NO_LAPSE, botIssues, strengthHash, type BotDefinition } from "./definition";
-import type { BotPlacement, EnginePort } from "./engine-port";
 import { Grid } from "./grid";
 import { ENGINE_LEVELS } from "./levels";
 import { lineEvent, pickLine } from "./lines";
@@ -11,6 +10,7 @@ import { ROSTER, anyBot, botsIn } from "./roster";
 import { seededRng } from "./rng";
 import { RENJU } from "./shapes";
 import type { Candidate } from "./values";
+import { FakeEngine } from "../../test/fake-engine";
 
 const m = (x: number, y: number): Move => ({ x, y });
 const key = (p: Move) => `${p.x},${p.y}`;
@@ -42,24 +42,6 @@ function bot(over: Partial<BotDefinition> = {}): BotDefinition {
     lines: {},
     ...over,
   };
-}
-
-class FakeEngine implements EnginePort {
-  searches = 0;
-  forbiddenCalls: Move[][] = [];
-  constructor(
-    private answer: (stones: readonly BotPlacement[]) => Candidate[],
-    private ban: (moves: readonly Move[]) => Move[] = () => [],
-  ) {}
-  search(stones: readonly BotPlacement[]) {
-    this.searches++;
-    const candidates = this.answer(stones);
-    return Promise.resolve({ candidates, best: candidates[0]?.move ?? null });
-  }
-  forbidden(moves: readonly Move[]) {
-    this.forbiddenCalls.push([...moves]);
-    return Promise.resolve(this.ban(moves));
-  }
 }
 
 describe("오프닝 북", () => {

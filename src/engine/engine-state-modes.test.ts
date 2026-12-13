@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { EngineCommand, FromWorker, Placement, ToWorker } from "./engine-types";
+import type { FromWorker, Placement } from "./engine-types";
 import { move } from "../core/model/move";
+import { FakeWorker, workers } from "../test/fake-worker";
+import { tick } from "../test/wait";
 
 /**
  * 엔진 스토어의 **모드 격리**와 **엔진 전환** — 스토어 → 클라이언트 → 워커 메시지만 본다.
@@ -11,56 +13,9 @@ import { move } from "../core/model/move";
  *   - 스냅샷에는 그 탐색 국면의 키가 붙는다(`snapshotKey`)
  */
 
-const workers: FakeWorker[] = [];
-
-class FakeWorker {
-  posted: ToWorker[] = [];
-  onmessage: ((ev: { data: FromWorker }) => void) | null = null;
-  onerror: (() => void) | null = null;
-  onmessageerror: (() => void) | null = null;
-  terminated = false;
-  constructor() {
-    workers.push(this);
-  }
-  postMessage(m: ToWorker) {
-    this.posted.push(m);
-    if (m.type !== "boot") return;
-    setTimeout(() => {
-      this.onmessage?.({
-        data: {
-          type: "booted",
-          version: m.variant,
-          bootMs: 1,
-          about: {},
-          threaded: m.variant.startsWith("multi"),
-          maxThreads: 256,
-          weights: { source: "cache", ms: 0 },
-          warmupMs: null,
-        },
-      });
-    }, 5);
-  }
-  terminate() {
-    this.terminated = true;
-  }
-  /** 마지막 탐색 요청을 끝낸다(대기로). */
-  finish(mode: "analyze" | "move") {
-    const id = this.posted.filter((m) => m.type === "search" || m.type === "move").length;
-    this.onmessage?.({
-      data: { type: "searchDone", id, mode, reason: "stopped", elapsedMs: 1 },
-    });
-  }
-  infos(): EngineCommand[] {
-    return this.posted
-      .flatMap((m) => (m.type === "send" ? m.commands : []))
-      .filter((c) => c.kind === "info");
-  }
-}
-
 let store: typeof import("./engine-state").useEngineStore;
 let handlers: typeof import("./engine-state").setGameHandlers;
 
-const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 const stones: Placement[] = [
   { move: move(7, 7), own: false },
   { move: move(8, 8), own: true },

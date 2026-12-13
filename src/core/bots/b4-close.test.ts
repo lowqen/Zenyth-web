@@ -8,7 +8,6 @@ import { fromLabel, type Move } from "../model/move";
 import { keyOf, tf } from "../model/pos-key";
 import { bookMove, josekiNext } from "./book";
 import { NO_LAPSE, botIssues, type BotDefinition } from "./definition";
-import type { BotPlacement, EnginePort } from "./engine-port";
 import { balancedMoves, fifthOptions, fiveGrade, fourGrade } from "./five-table";
 import { fiveRowsFrom, josekiLinesFrom, parseLine } from "./opening-data";
 import { GRADE_EV, OFFER_S, offerPool, pickOffers } from "./opening-bot";
@@ -18,6 +17,7 @@ import { seededRng } from "./rng";
 import { T10_OFFER, offerAllowed } from "./taraguchi";
 import type { Candidate } from "./values";
 import { LOSS_PLY_EV, SHORT_LOSS, guardLosses, valuesWithVision } from "./vision";
+import { FakeEngine } from "../../test/fake-engine";
 
 /** B4 마감(docs/봇-대국-설계.md §8 «B4 마감»): 패배 가드 · 5수 표 · 정석 북 · 타라구치 10개 제시. */
 
@@ -51,19 +51,6 @@ function bot(over: Partial<BotDefinition> = {}, skill: Partial<BotDefinition["sk
     ...over,
   };
   return b;
-}
-
-class FakeEngine implements EnginePort {
-  searches = 0;
-  constructor(private answer: (stones: readonly BotPlacement[]) => Candidate[]) {}
-  search(stones: readonly BotPlacement[]) {
-    this.searches++;
-    const candidates = this.answer(stones);
-    return Promise.resolve({ candidates, best: candidates[0]?.move ?? null });
-  }
-  forbidden() {
-    return Promise.resolve([] as Move[]);
-  }
 }
 
 /** 위협 없는 중반 국면(여섯 수, 흩어진 돌). */

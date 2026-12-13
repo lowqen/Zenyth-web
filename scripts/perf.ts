@@ -23,14 +23,12 @@
  * 엔진 산출물(dist/engine)이 없으면 3 · 4 는 건너뛴다. 숫자는 기기마다 다르다 — 목표 검사는 CI 러너
  * (web.yml «성능» 묶음) 기준이고, 개발 기기(Celeron N4500)에서는 `PERF_BUDGET=off` 로 본다.
  */
-import { chromium, type BrowserContext, type Page } from "playwright";
+import type { BrowserContext, Page } from "playwright";
 import { writeFileSync } from "node:fs";
-import { DIST, serveDist } from "./serve-dist.ts";
+import { DIST } from "./serve-dist.ts";
 import { hasEngine } from "./isolation.ts";
-import { watchBrowser } from "./csp-watch.ts";
+import { openSmoke } from "./smoke-harness.ts";
 
-const PORT = Number(process.env.SMOKE_PORT ?? 4185);
-const BASE = `http://localhost:${PORT}`;
 const BUDGET = process.env.PERF_BUDGET !== "off";
 const VIEWPORT = { width: 1440, height: 900 };
 const ANALYZE_MS = Number(process.env.PERF_ANALYZE_MS ?? 10_000);
@@ -445,8 +443,7 @@ async function memory(page: Page, cdp: Awaited<ReturnType<BrowserContext["newCDP
 
 // ── 실행 ───────────────────────────────────────────────────────────
 
-const server = await serveDist(PORT);
-const browser = watchBrowser(await chromium.launch());
+const { base: BASE, browser, close } = await openSmoke();
 const newCtx = async () => {
   const ctx = await browser.newContext({ viewport: VIEWPORT, locale: "ko-KR" });
   await desktopContext(ctx);
@@ -497,8 +494,7 @@ try {
     console.log("3 · 4 건너뜀 — 엔진 산출물이 없습니다 (dist/engine/).");
   }
 } finally {
-  await browser.close();
-  server.close();
+  await close();
 }
 
 if (process.env.PERF_OUT) writeFileSync(process.env.PERF_OUT, JSON.stringify(result, null, 2));

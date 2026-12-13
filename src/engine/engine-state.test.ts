@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { EngineCommand, FromWorker, ToWorker } from "./engine-types";
+import type { EngineCommand } from "./engine-types";
+import { FakeWorker, workers } from "../test/fake-worker";
 
 /**
  * 기동 순서(docs/engineering-notes.md §2 P1-1) — 스토어 → 클라이언트 → 워커 메시지만 본다.
@@ -9,37 +10,6 @@ import type { EngineCommand, FromWorker, ToWorker } from "./engine-types";
  * 그것을 다시 풀었다(T1: 0.73~0.85초). 이제 설정은 기동 메시지에 실려 예열 전에 들어가고,
  * 기동 뒤에는 **바뀐 것만** 나가야 한다.
  */
-
-const workers: FakeWorker[] = [];
-
-class FakeWorker {
-  posted: ToWorker[] = [];
-  onmessage: ((ev: { data: FromWorker }) => void) | null = null;
-  onerror: (() => void) | null = null;
-  onmessageerror: (() => void) | null = null;
-  constructor() {
-    workers.push(this);
-  }
-  postMessage(m: ToWorker) {
-    this.posted.push(m);
-    if (m.type !== "boot") return;
-    setTimeout(() => {
-      this.onmessage?.({
-        data: {
-          type: "booted",
-          version: m.variant,
-          bootMs: 1,
-          about: {},
-          threaded: m.variant.startsWith("multi"),
-          maxThreads: 256,
-          weights: { source: "glue", ms: 0 },
-          warmupMs: m.warmupMs ?? null,
-        },
-      });
-    }, 5);
-  }
-  terminate() {}
-}
 
 /** 기동 뒤 `send` 로 나간 INFO 명령들. */
 const sentInfo = (w: FakeWorker): EngineCommand[] =>

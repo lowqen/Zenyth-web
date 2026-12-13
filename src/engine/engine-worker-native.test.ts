@@ -2,6 +2,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { FromWorker, ToWorker } from "./engine-types";
+import { sleep, until } from "../test/wait";
+/** 이 파일의 기다림 한도(기동이 느린 엔진). */
+const WAIT_MS = 5000;
 
 /**
  * 데스크톱 Z3 완료 조건 — **Z0 골든 녹취를 네이티브 경로로 재생해도 응답 해석과 화면 값이 같다.**
@@ -15,17 +18,8 @@ import type { FromWorker, ToWorker } from "./engine-types";
 
 type Handler = (ev: { data: ToWorker }) => void;
 const g = globalThis as unknown as Record<string, unknown>;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** 워커의 콘솔 배치 간격(100ms)보다 조금 길게. */
 const CONSOLE_FLUSH_GAP_MS = 120;
-async function until(cond: () => boolean, timeoutMs = 5000) {
-  const t0 = Date.now();
-  while (!cond()) {
-    if (Date.now() - t0 > timeoutMs) throw new Error("기다리다 시간이 다 됐습니다");
-    await sleep(5);
-  }
-}
-
 const GOLDEN = join(__dirname, "../../tools/yixin-golden/golden");
 const goldenFiles = readdirSync(GOLDEN).filter((f) => f.endsWith(".jsonl"));
 
@@ -104,7 +98,7 @@ async function run(mode: "wasm" | "native", lines: readonly string[], seed: numb
     handshakeMs: 2_000,
     ...(mode === "native" ? { native: true } : {}),
   } as ToWorker);
-  await until(() => posted.some((m) => m.type === "booted" || m.type === "fatal"));
+  await until(() => posted.some((m) => m.type === "booted" || m.type === "fatal"), WAIT_MS);
   expect(posted.find((m) => m.type === "fatal")).toBeUndefined();
   await sleep(150); // 기동 콘솔 줄을 비워 둔다
   const mark = posted.length;
@@ -199,7 +193,7 @@ describe("네이티브 DB 저장(데스크톱 Z4)", () => {
       native: true,
       rule: 1,
     } as ToWorker);
-    await until(() => posted.some((m) => m.type === "booted" || m.type === "fatal"));
+    await until(() => posted.some((m) => m.type === "booted" || m.type === "fatal"), WAIT_MS);
     expect(posted.find((m) => m.type === "fatal")).toBeUndefined();
     // 네이티브는 고른 규칙으로 뜬다 — START 보다 먼저(데스크톱 Z4).
     expect(wrote.indexOf("INFO RULE 1")).toBeGreaterThanOrEqual(0);
@@ -208,7 +202,7 @@ describe("네이티브 DB 저장(데스크톱 Z4)", () => {
     );
 
     send({ type: "fs", id: 7, op: "compact", path: "rapfi.db" } as ToWorker);
-    await until(() => posted.some((m) => m.type === "fs"));
+    await until(() => posted.some((m) => m.type === "fs"), WAIT_MS);
 
     expect(posted.find((m) => m.type === "fs")).toEqual({
       type: "fs",
@@ -222,7 +216,7 @@ describe("네이티브 DB 저장(데스크톱 Z4)", () => {
 
     // 메모리 FS 가 필요한 동작은 여전히 정중히 거절한다.
     send({ type: "fs", id: 8, op: "read", path: "rapfi.csv" } as ToWorker);
-    await until(() => posted.filter((m) => m.type === "fs").length === 2);
+    await until(() => posted.filter((m) => m.type === "fs").length === 2, WAIT_MS);
     expect(posted.filter((m) => m.type === "fs")[1]).toMatchObject({ id: 8, ok: false });
   });
 });

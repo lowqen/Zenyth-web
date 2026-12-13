@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { FromWorker, ToWorker } from "./engine-types";
+import { sleep, until } from "../test/wait";
 
 /**
  * 워커의 탐색 루프 — **진짜 워커 모듈**을 가짜 엔진에 물려 돌린다.
@@ -40,16 +41,6 @@ beforeAll(async () => {
 });
 
 const send = (m: ToWorker) => (g.onmessage as Handler)({ data: m });
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function until(cond: () => boolean, timeoutMs = 3000) {
-  const t0 = Date.now();
-  while (!cond()) {
-    if (Date.now() - t0 > timeoutMs) throw new Error("기다리다 시간이 다 됐습니다");
-    await sleep(10);
-  }
-}
 
 const done = (id: number) =>
   posted.find(

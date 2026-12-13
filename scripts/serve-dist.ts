@@ -67,6 +67,9 @@ export async function serveDist(
       res.writeHead(404).end("not found");
     }
   });
+  // 노드의 기본 keep-alive(5초)는 브라우저 · Playwright 요청이 다시 쓰려는 소켓을 그 순간 닫아 ECONNRESET 이 났다
+  // (2026-12-13 screenshots CI). 스모크 하나가 끝날 때까지 열어 두고, 끝에 `closeAllConnections()` 로 닫는다.
+  server.keepAliveTimeout = 120_000;
   await new Promise<void>((r) => server.listen(port, r));
   return server;
 }

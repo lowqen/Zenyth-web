@@ -1,9 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BotPlacement, EnginePort } from "../../core/bots/engine-port";
-import type { Move } from "../../core/model/move";
 import { db } from "../../data/db";
-import { EngineUnavailableError } from "../../engine/bot-port";
 import {
   DEFAULT_SETUP,
   canUndo,
@@ -15,43 +12,7 @@ import {
   usePlayStore,
   type PlaySetup,
 } from "./playStore";
-
-/**
- * 봇 대국 마무리 2단계(docs/봇-대국-설계.md «마무리 2단계») — 무르기 되돌림 · 끝난 판 무르기 · 걷은 판 기권 · 엔진 멈춤 ·
- * 저장된 판 복원 · 다른 탭. 가짜 엔진은 play.test.ts 와 같다(천원에서 가까운 빈칸, 첫 후보가 크게 좋다).
- */
-interface Fake extends EnginePort {
-  searches: number;
-  /** 다음 탐색을 이렇게 한다(없으면 정상). */
-  mode: "ok" | "gone" | "hang";
-  forbidGone: boolean;
-}
-function fakePort(): Fake {
-  const port: Fake = {
-    searches: 0,
-    mode: "ok",
-    forbidGone: false,
-    async search(stones: readonly BotPlacement[], opts: { nodes: number; nbest: number }) {
-      port.searches++;
-      if (port.mode === "gone") throw new EngineUnavailableError();
-      if (port.mode === "hang") return new Promise(() => {});
-      const taken = new Set(stones.map((s) => s.move.y * 15 + s.move.x));
-      const out: { move: Move; ev: number; mate: null }[] = [];
-      for (let r = 0; r < 8 && out.length < opts.nbest; r++)
-        for (let y = 7 - r; y <= 7 + r && out.length < opts.nbest; y++)
-          for (let x = 7 - r; x <= 7 + r && out.length < opts.nbest; x++) {
-            if (Math.max(Math.abs(x - 7), Math.abs(y - 7)) !== r || taken.has(y * 15 + x)) continue;
-            out.push({ move: { x, y }, ev: 900 - out.length * 40 - stones.length * 7, mate: null });
-          }
-      return { candidates: out, best: out[0]?.move ?? null };
-    },
-    async forbidden() {
-      if (port.forbidGone) throw new EngineUnavailableError();
-      return [];
-    },
-  };
-  return port;
-}
+import { centerPort, type CenterPort } from "../../test/fake-engine";
 
 const s = () => usePlayStore.getState();
 async function settle() {
@@ -81,10 +42,10 @@ function playAny() {
 }
 const rows = async () => (await db()!.botGames.toArray()).sort((a, b) => a.id! - b.id!);
 
-let port: Fake;
+let port: CenterPort;
 beforeEach(async () => {
   await db()!.botGames.clear();
-  port = fakePort();
+  port = centerPort({ perStone: 7 });
   setPlayEnginePortForTest(() => port);
   setThinkScaleForTest(0);
   setAskTimeoutForTest(90_000);

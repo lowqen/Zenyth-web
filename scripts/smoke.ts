@@ -8,25 +8,19 @@
  * 지금은 W1 이라 확인하는 것도 W1 만큼이다: 레일 항목, 상단 바 제목,
  * 라우팅 이동, 다크 토큰이 실제로 적용되는지.
  */
-import { chromium } from "playwright";
-import { DIST, serveDist } from "./serve-dist.ts";
+import { DIST } from "./serve-dist.ts";
 import { ISOLATE, hasEngine } from "./isolation.ts";
-import { watchBrowser } from "./csp-watch.ts";
 import { readFileSync } from "node:fs";
 import {
   DESKTOP_DEFAULTS,
   render as renderDesktop,
 } from "../src/core/settings/desktop-settings.ts";
+import { createReport, openSmoke } from "./smoke-harness.ts";
 
-const PORT = Number(process.env.SMOKE_PORT ?? 4179);
+const report = createReport("스모크");
+const { fail } = report;
 
-const fail = (m: string) => {
-  console.error(`스모크 실패: ${m}`);
-  process.exitCode = 1;
-};
-
-const server = await serveDist(PORT);
-const browser = watchBrowser(await chromium.launch());
+const { base: BASE, browser, close } = await openSmoke();
 
 try {
   // 한국어 화면으로 고정한다 — 앱은 브라우저 언어가 한국어가 아니면 영어로 뜬다(W10).
@@ -37,7 +31,7 @@ try {
     if (m.type() === "error") errors.push(m.text());
   });
 
-  await page.goto(`http://localhost:${PORT}/`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
 
   // 0. **자동 기동.** 앱이 뜨면 엔진이 뒤에서 기동한다 — 산출물이 있으면 「준비」, 없으면
   // (CI 의 첫 스모크는 엔진 조립 전이다) 「오류」로 **조용히** 끝나야 한다: 페이지 오류 없이,
@@ -127,7 +121,7 @@ try {
   // ── 8. 보드 (W2) ────────────────────────────────────────────────
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
-  await page.goto(`http://localhost:${PORT}/board`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/board`, { waitUntil: "networkidle" });
 
   const layers = await page.locator(".board__layer").count();
   if (layers !== 2) fail(`보드 캔버스가 2장이 아닙니다: ${layers}`);
@@ -542,7 +536,7 @@ try {
 
   // ── 9b. 봇과 대국(B3) — 고르기 패널이 서고, 단계 슬라이더 · 규칙 · 모드 · [플레이] 가 있다 ─────────
   // 대국 자체(진짜 엔진과 한 판)는 game-smoke.ts 가 본다. 여기서는 엔진 없이도 화면이 서는지만.
-  await page.goto(`http://localhost:${PORT}/play`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/play`, { waitUntil: "networkidle" });
   await page
     .locator('[data-k="play-setup"]')
     .waitFor({ timeout: 5_000 })
@@ -563,7 +557,7 @@ try {
   // 레일에 엔진이 없고, 옛 /engine 주소는 보드로 넘어가 옆 칸을 «로그»로 편다.
   if ((await page.locator(".rail__link", { hasText: "엔진" }).count()) !== 0)
     fail("레일에 엔진 탭이 남아 있습니다 — 보드 «로그» 칸으로 옮겼습니다");
-  await page.goto(`http://localhost:${PORT}/engine`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/engine`, { waitUntil: "networkidle" });
   await page.waitForURL("**/board", { timeout: 5_000 }).catch(() => undefined);
   if (!page.url().endsWith("/board")) fail(`/engine 이 보드로 넘어가지 않았습니다: ${page.url()}`);
   const logPane = page.locator(".inspector__log .enginelog");
@@ -619,7 +613,7 @@ try {
     });
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errors.push(String(e)));
-    const at = (path: string) => `http://localhost:${PORT}${path}?firstvisit=1`;
+    const at = (path: string) => `${BASE}${path}?firstvisit=1`;
     await p.goto(at("/board"), { waitUntil: "networkidle" });
     if ((await p.locator('[role="dialog"][aria-modal="true"], dialog[open]').count()) !== 0)
       fail("처음 온 사람에게 화면을 덮는 창이 떴습니다");
@@ -674,6 +668,5 @@ try {
     );
   }
 } finally {
-  await browser.close();
-  server.close();
+  await close();
 }

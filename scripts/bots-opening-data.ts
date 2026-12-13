@@ -3,7 +3,7 @@
  * 원본(`public/joseki/curriculum.json` · `src/core/opening/data/opening_evals.txt`)을 고친 뒤에 돌린다 — 안 돌리면
  * `src/core/bots/b4.test.ts` 가 어긋남을 잡는다.
  *
- *   pnpm exec tsx scripts/bots-opening-data.ts
+ *   pnpm bots:opening-data
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
