@@ -282,7 +282,136 @@ function roster(spec: string, pairs = 40): GameSpec[] {
   return out;
 }
 
+/**
+ * 4단계 최종 아레나(§8 «4단계: 판단 규칙»)의 단계 · 앵커 40개. 엔진 25단계와 환산식 앵커(`SCALE`)를 합쳐, 4단계를
+ * 시작할 때의 앵커 표(`arena-anchors.json`) 값 순서로 얼려 둔다 — 표를 새로 써도 대진표가 바뀌지 않는다.
+ */
+export const FINAL: readonly string[] = [
+  "457L",
+  "595L",
+  "720L",
+  "868L",
+  "976L",
+  "1102L",
+  "1240L",
+  "1400x16b0.7",
+  "1400x16",
+  "1400",
+  "1500g",
+  "1500",
+  "1556g",
+  "1600",
+  "1640g",
+  "1700",
+  "1749g",
+  "1800",
+  "1851g",
+  "1900",
+  "1957g",
+  "2000",
+  "2055g",
+  "2100",
+  "2189g",
+  "2200",
+  "2300",
+  "2355g",
+  "2400",
+  "2500",
+  "2552g",
+  "2600",
+  "2700",
+  "2734g",
+  "2800x4s0.2g",
+  "2800x4",
+  "2800x3g",
+  "2800x2",
+  "2800x2s0.05g",
+  "max",
+];
+
+/** 4단계를 시작할 때 `FINAL` 봇의 아레나 값(명단 봇의 상대를 고르는 데만 쓴다). */
+const FINAL_GUESS: Readonly<Record<string, number>> = {
+  "457L": 359,
+  "595L": 457,
+  "720L": 591,
+  "868L": 757,
+  "976L": 888,
+  "1102L": 1029,
+  "1240L": 1126,
+  "1400x16b0.7": 1215,
+  "1400x16": 1318,
+  "1400": 1382,
+  "1500g": 1487,
+  "1500": 1491,
+  "1556g": 1591,
+  "1600": 1636,
+  "1640g": 1680,
+  "1700": 1728,
+  "1749g": 1776,
+  "1800": 1820,
+  "1851g": 1867,
+  "1900": 1901,
+  "1957g": 1948,
+  "2000": 2000,
+  "2055g": 2045,
+  "2100": 2104,
+  "2189g": 2128,
+  "2200": 2139,
+  "2300": 2163,
+  "2355g": 2254,
+  "2400": 2268,
+  "2500": 2276,
+  "2552g": 2308,
+  "2600": 2332,
+  "2700": 2369,
+  "2734g": 2391,
+  "2800x4s0.2g": 2500,
+  "2800x4": 2536,
+  "2800x3g": 2567,
+  "2800x2": 2636,
+  "2800x2s0.05g": 2670,
+  max: 2719,
+};
+
+/** 4단계 최종 사다리: 앞뒤 3칸까지 150쌍씩. 대진마다 판 묶음을 돌려준다(채점 몫을 고를 때 쓴다). */
+function finalLadder(): { a: string; b: string; games: GameSpec[] }[] {
+  const out: { a: string; b: string; games: GameSpec[] }[] = [];
+  let from = 1_000_000;
+  FINAL.forEach((a, i) => {
+    for (let j = i + 1; j <= Math.min(FINAL.length - 1, i + 3); j++) {
+      out.push({ a, b: FINAL[j]!, games: match(a, FINAL[j]!, 150, from) });
+      from += 300;
+    }
+  });
+  return out;
+}
+
+/** 4단계 명단 봇: 시작 때의 측정값에 가장 가까운 `FINAL` 봇 셋과 80쌍씩. */
+function finalRoster(): GameSpec[] {
+  const out: GameSpec[] = [];
+  ROSTER.forEach((b, i) => {
+    const guess = b.measured?.arena ?? toArena(b.target);
+    const refs = [...FINAL]
+      .sort((x, y) => Math.abs(FINAL_GUESS[x]! - guess) - Math.abs(FINAL_GUESS[y]! - guess))
+      .slice(0, 3);
+    refs.forEach((ref, k) =>
+      out.push(...match(rosterName(b), ref, 80, 2_000_000 + i * 1000 + k * 200)),
+    );
+  });
+  return out;
+}
+
+/** 채점 몫(P2): 두 봇 모두 L 도 `max` 도 아닌 대진의 앞 `pairs` 쌍. */
+function finalScore(pairs: number): GameSpec[] {
+  const plain = (n: string) => !n.endsWith("L") && n !== "max";
+  return finalLadder()
+    .filter((m) => plain(m.a) && plain(m.b))
+    .flatMap((m) => m.games.slice(0, 2 * pairs));
+}
+
 export function plan(name: string): GameSpec[] {
+  if (name === "final") return [...finalLadder().flatMap((m) => m.games), ...finalRoster()];
+  if (name === "final-score") return finalScore(25);
   if (name === "roster-all") return roster(`roster:${ROSTER.map((b) => b.id).join(",")}`);
   if (name.startsWith("roster")) return roster(name);
   switch (name) {

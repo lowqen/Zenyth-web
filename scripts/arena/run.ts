@@ -3,6 +3,7 @@
  *
  *   pnpm exec tsx scripts/arena/run.ts --plan ladder --part 0/8 --engines 4 --out work/arena/ladder
  *   … --score <네이티브 pbrain 1387d113> [--score-nodes 3000000]     채점만 더(판은 파일에서 읽는다)
+ *   … --score <pbrain> --games-from work/arena/final                   다른 대진표가 둔 판에서 이 대진표의 판만 골라 채점
  *   … --native <pbrain>                                             WASM 대신 네이티브로(개발 PC 에서 흐름만 볼 때)
  *
  * 대국 엔진은 앱이 쓰는 배포 WASM(`public/engine`, single-simd128)이다. 배포 글루가 Node 에서도 그대로 떠서
@@ -12,7 +13,7 @@
  * 채점은 B1h 와 같은 잣대 · 순서(1차 훑기 → 본 채점 후보 6 → 후보 밖이면 둔 뒤 국면)라 사람 통계와 바로 견줄 수 있다.
  * 끝난 판은 한 줄씩 붙여, 멈춰도 이어서 돈다.
  */
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -78,7 +79,14 @@ if (!scoreExe) {
 } else {
   const exe = resolve(scoreExe);
   const P = { ...DEFAULT_PARAMS, nodes: Number(opt("score-nodes") ?? 3_000_000) };
-  const games = readLines<GameResult>(gamesFile);
+  const from = opt("games-from");
+  const want = new Set(specs.map((g) => g.id));
+  const games = from
+    ? (readdirSync(resolve(from), { recursive: true }) as string[])
+        .filter((f) => /(^|[\\/])games-\d+\.jsonl$/.test(f))
+        .flatMap((f) => readLines<GameResult>(join(resolve(from), f)))
+        .filter((g) => want.has(g.id))
+    : readLines<GameResult>(gamesFile);
   if (games.length < specs.length)
     throw new Error(`판이 모자라요: ${games.length}/${specs.length}`);
   const done = new Set(readLines<ScoreRec>(scoresFile).map((g) => g.id));
