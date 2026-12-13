@@ -74,8 +74,6 @@ export function startClock(c: GameClock, side: ClockSide): GameClock {
       };
 }
 
-export const stopClock = (c: GameClock): GameClock => ({ ...c, running: null });
-
 export function tickClock(c: GameClock, deltaMs: number): GameClock {
   if (c.running === "computer") return { ...c, computerTurnMs: c.computerTurnMs + deltaMs };
   if (c.running === "human") return { ...c, humanTurnMs: c.humanTurnMs + deltaMs };
@@ -102,13 +100,6 @@ export function leftMatchMs(c: GameClock, side: ClockSide): number {
 
 export const leftTurnMs = (c: GameClock, side: ClockSide): number =>
   Math.max(0, Math.min(c.turnLimitMs - usedTurnMs(c, side), leftMatchMs(c, side)));
-
-/**
- * 엔진 차례마다 데스크톱이 보내는 `INFO time_left` — 대국 한도에서 엔진이 **끝낸** 차례들을 빼고 번 증분을
- * 더한다. 진행 중인 차례는 일부러 빼지 않는다(main.c:2742).
- */
-export const engineTimeLeftMs = (c: GameClock): number =>
-  Math.max(0, c.matchLimitMs - c.computerMatchMs + c.computerIncrementMs);
 
 /** 데스크톱은 **사람의** 시계만 경고한다 — 사람 라벨을 계산한 뒤에 시간 초과를 본다(main.c:11866). */
 export const playerTimedOut = (c: GameClock): boolean =>

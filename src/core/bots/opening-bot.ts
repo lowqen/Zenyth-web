@@ -1,5 +1,5 @@
 import offersJson from "../../../content/bots/t10-offers.json";
-import { sameMove, type Move } from "../model/move";
+import type { Move } from "../model/move";
 import { BOT_NODE_CAP, candidatesOf, placementsFor, type EnginePort } from "./engine-port";
 import type { BotDefinition } from "./definition";
 import { fifthOptions, fiveGrade, tableMoves } from "./five-table";
@@ -257,6 +257,3 @@ export async function botPick(a: {
   );
   return a.offers[sampleIndex(w, a.rng)]!;
 }
-
-export const isOffered = (offers: readonly Move[], m: Move): boolean =>
-  offers.some((o) => sameMove(o, m));

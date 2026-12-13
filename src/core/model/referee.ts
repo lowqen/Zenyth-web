@@ -96,23 +96,6 @@ export function winningLine(moves: readonly Move[], size: number, allowOverline:
 }
 
 /**
- * 손으로 놓는 개시(RIF)가 첫 세 수에 요구하는 영역: 1수는 천원, 2수는 그 한 점
- * 이내, 3수는 두 점 이내 — 데스크톱이 `yxsoosorvstep2` 앞에서 하는 바운딩 박스
- * 검사다(main.c:2786).
- *
- * 데스크톱·앱은 이 검사를 Soosorv-8 에만 걸었지만, 이 빌드에는 Soosorv 가 없고
- * RIF 도 같은 영역을 요구하므로 RIF 에 건다(`gameStore.afterHumanMove`).
- */
-export function openingAreaOk(moves: readonly Move[], size: number): boolean {
-  if (moves.length < 3) return true;
-  const c = Math.floor(size / 2);
-  const [m1, m2, m3] = moves as [Move, Move, Move];
-  const within = (m: Move, d: number) =>
-    m.x >= c - d && m.x <= c + d && m.y >= c - d && m.y <= c + d;
-  return m1.x === c && m1.y === c && within(m2, 1) && within(m3, 2);
-}
-
-/**
  * 「첫 수 이후 교환」에서 엔진이 넘겨받는가. 데스크톱은 이것을 엔진에게 묻지 않고
  * 스스로 정한다(main.c:2771): 수를 좌상 사분면으로 접고, 먼 개시에서 교환하며,
  * 경계에 걸친 둘은 동전 던지기다.

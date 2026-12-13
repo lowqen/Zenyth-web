@@ -17,9 +17,6 @@ export const ROSTER: readonly BotDefinition[] = (rosterJson as unknown as Roster
   (b) => parseBot(b),
 );
 
-/** 고르는 화면의 분류 순서. 엔진은 슬라이더라 따로 그린다. */
-export const LISTED_CATEGORIES: readonly BotCategory[] = ["intro", "style"];
-
 /** 분류의 봇을 레이팅 순으로. */
 export const botsIn = (c: BotCategory): BotDefinition[] =>
   ROSTER.filter((b) => b.category === c).sort((a, b) => ratingOf(a) - ratingOf(b));

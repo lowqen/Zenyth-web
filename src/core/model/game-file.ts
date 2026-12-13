@@ -8,21 +8,17 @@ import { inBoard, move, sameMove, type Move } from "./move";
  * 크기는 읽기만 하고 쓰지 않는다(`fscanf("%*d")`). 여기서도 같고, 판 밖의 수에서 수순을
  * 끊는다.
  */
+/**
+ * - `psq` Piskvork: 머리 줄, 그다음 `열,행,시간`(1부터), `-1` 로 끝.
+ * - `sav` Yixin: 크기, 크기, 수, 그다음 줄마다 `행 열`.
+ * - `pos` Yixin 이진: 수 1바이트, 그다음 수마다 1바이트(`열 * 15 + 행`).
+ */
 export type GameFileFormat = "psq" | "sav" | "pos";
 
 export const GAME_FILE_FORMATS: readonly GameFileFormat[] = ["psq", "sav", "pos"];
 
 /** 열 수 있는 파일 — `<input accept>` 에 그대로 쓴다. */
 export const GAME_FILE_ACCEPT = GAME_FILE_FORMATS.map((f) => `.${f}`).join(",");
-
-export const GAME_FILE_LABEL: Record<GameFileFormat, string> = {
-  /** Piskvork: 머리 줄, 그다음 `열,행,시간`(1부터), `-1` 로 끝. */
-  psq: "Piskvork 기보",
-  /** Yixin: 크기, 크기, 수, 그다음 줄마다 `행 열`. */
-  sav: "Yixin 저장 국면",
-  /** Yixin 이진: 수 1바이트, 그다음 수마다 1바이트(`열 * 15 + 행`). */
-  pos: "POS 국면",
-};
 
 /** 파일 이름의 확장자로 형식을 고른다(대소문자 무시). 모르면 `null`. */
 export function formatOf(name: string): GameFileFormat | null {

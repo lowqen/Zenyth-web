@@ -87,5 +87,3 @@ export const ALL_RAMPS = {
   ResultBlue,
   ResultGreen,
 } as const;
-
-export type RampName = keyof typeof ALL_RAMPS;

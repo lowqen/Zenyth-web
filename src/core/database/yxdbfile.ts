@@ -235,7 +235,7 @@ export async function readYxdb(
 
 // ── 키 · 값 ─────────────────────────────────────────────────────────
 
-export const RULE_FREESTYLE = 0;
+/** yixindb 의 규칙 번호(0 = 프리스타일). */
 export const RULE_STANDARD = 1;
 export const RULE_RENJU = 2;
 const RULE_NAMES = ["freestyle", "standard", "renju"];

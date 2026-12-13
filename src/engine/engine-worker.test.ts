@@ -49,7 +49,6 @@ const done = (id: number) =>
 
 const analyze = (id: number): ToWorker => ({
   type: "search",
-  mode: "analyze",
   setup: [{ kind: "yxboard", stones: [] }],
   repeat: [{ kind: "yxnbest", n: 5 }],
   totalMs: Infinity,
@@ -77,31 +76,19 @@ describe("엔진 워커 — 무제한 분석", () => {
     expect(sent.at(-1)).toBe("YXSTOP");
   });
 
-  it("착수는 예전처럼 즉답을 곧바로 둔다", async () => {
-    send({
-      type: "search",
-      mode: "move",
-      setup: [{ kind: "yxboard", stones: [] }],
-      repeat: [{ kind: "yxnbest", n: 1 }],
-      totalMs: Infinity,
-      id: 2,
-    });
-    await until(() => done(2) !== undefined);
-    expect(done(2)?.reason).toBe("finished");
-    expect(posted.some((m) => m.type === "bestMove")).toBe(true);
-  });
-
-  it("줄에 선 분석은 뒤에 선 착수에 자리를 내준다", async () => {
+  it("줄에 선 분석은 뒤에 선 봇 읽기에 자리를 내준다", async () => {
     send(analyze(3));
     await sleep(150);
-    // 분석 둘이 연달아 오고 그 뒤에 착수가 선다 — 가운데 분석이 시작하며 정지
-    // 표시를 지우면 착수가 영원히 기다렸다.
+    // 분석 둘이 연달아 오고 그 뒤에 봇 읽기가 선다 — 가운데 분석이 시작하며 정지
+    // 표시를 지우면 봇 읽기가 영원히 기다렸다.
     send(analyze(4));
     send({
       type: "move",
-      commands: [{ kind: "begin" }],
+      commands: [
+        { kind: "yxboard", stones: [] },
+        { kind: "yxnbest", n: 1 },
+      ],
       turnMs: 1000,
-      matchMs: 0,
       id: 5,
     });
     await until(() => done(5) !== undefined);

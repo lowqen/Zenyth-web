@@ -50,9 +50,6 @@ export const RULE_ID = {
 
 export type RuleName = keyof typeof RULE_ID;
 
-/** 이 빌드가 실제로 둘 수 있는 규칙. */
-export const SUPPORTED_RULES: readonly RuleName[] = ["renju"];
-
 export const RULE_LABEL: Readonly<Record<RuleName, string>> = localized({
   freestyle: msg("프리스타일"),
   standard: msg("스탠다드"),
@@ -60,16 +57,3 @@ export const RULE_LABEL: Readonly<Record<RuleName, string>> = localized({
   swap1: msg("스왑1"),
   swap2: msg("스왑2"),
 });
-
-/**
- * 지원하지 않는 규칙을 고를 때 보여 줄 문장.
- *
- * 「지원하지 않습니다」로 끝내지 않고 **왜인지와 어디서 되는지**를 말한다 —
- * 사용자가 다음에 무엇을 할 수 있는지 모르는 안내는 안내가 아니다.
- */
-export function unsupportedRuleNotice(rule: RuleName): string {
-  return t(
-    "웹 버전은 렌주만 지원합니다({rule}은 없습니다). 엔진 가중치를 규칙마다 10MB씩 받아야 해서, 웹에서는 렌주 것만 싣습니다. 다른 규칙은 안드로이드 앱이나 데스크톱 Yixin 을 쓰세요.",
-    { rule: RULE_LABEL[rule] },
-  );
-}

@@ -7,14 +7,13 @@ import { tick } from "../test/wait";
 /**
  * 엔진 스토어의 **모드 격리**와 **엔진 전환** — 스토어 → 클라이언트 → 워커 메시지만 본다.
  *
- *   - 대국 레벨(`max_node`)은 그 착수에만 얹히고, 다음 분석은 설정값으로 되돌린다
+ *   - 한 탐색에만 얹는 값(리뷰의 `max_node` 등)은 그 탐색에만 얹히고, 다음 분석은 설정값으로 되돌린다
  *   - 엔진을 바꾸면(`setEnginePreference`) 워커를 깨끗이 새로 띄우고, 켜 둔 분석은 잇는다
- *   - 엔진을 내리면 대국에 알린다(`onEngineReset`) — 생각하던 수가 판을 잠그지 않게
+ *   - 엔진을 내리면 기다리던 독점 탐색이 빈손으로 풀린다
  *   - 스냅샷에는 그 탐색 국면의 키가 붙는다(`snapshotKey`)
  */
 
 let store: typeof import("./engine-state").useEngineStore;
-let handlers: typeof import("./engine-state").setGameHandlers;
 
 const stones: Placement[] = [
   { move: move(7, 7), own: false },
@@ -27,7 +26,6 @@ beforeAll(async () => {
   vi.stubGlobal("Worker", FakeWorker);
   const mod = await import("./engine-state");
   store = mod.useEngineStore;
-  handlers = mod.setGameHandlers;
   store.getState().configure({
     info: [
       { kind: "info", key: "max_node", value: -1 },
@@ -42,17 +40,19 @@ afterAll(() => {
   vi.unstubAllGlobals();
 });
 
-describe("대국 레벨은 그 착수에만", () => {
-  it("착수에 max_node 를 얹고, 다음 분석이 설정값(-1)으로 되돌린다 — 바뀐 한 줄씩만", async () => {
+describe("한 탐색에만 얹는 값", () => {
+  it("독점 탐색에 max_node 를 얹고, 다음 분석이 설정값(-1)으로 되돌린다 — 바뀐 한 줄씩만", async () => {
     await store.getState().start();
     const w = workers.at(-1)!;
-    await store
-      .getState()
-      .play(stones, false, { turnMs: 1000, matchMs: 0 }, [
-        { kind: "info", key: "max_node", value: 20000 },
-      ]);
+    const done = store.getState().exclusiveSearch(stones, {
+      totalMs: 1000,
+      nbest: 1,
+      info: [{ kind: "info", key: "max_node", value: 20000 }],
+    });
+    await tick();
     expect(w.infos()).toEqual([{ kind: "info", key: "max_node", value: 20000 }]);
-    w.finish("move");
+    w.finish("analyze");
+    await done;
 
     await store.getState().analyze(stones);
     expect(w.infos()).toEqual([
@@ -135,13 +135,12 @@ describe("엔진 전환 · 내리기", () => {
     expect(workers).toHaveLength(n);
   });
 
-  it("엔진을 내리면 대국에 알린다 — 생각하던 수가 판을 잠그지 않게", () => {
-    const reset = vi.fn();
-    handlers({ onEngineReset: reset });
+  it("엔진을 내리면 기다리던 독점 탐색이 빈손으로 풀리고 상태를 비운다", async () => {
+    const pending = store.getState().exclusiveSearch(stones, { totalMs: 1000, nbest: 1 });
+    await tick();
     store.getState().terminate();
-    expect(reset).toHaveBeenCalledTimes(1);
+    await expect(pending).resolves.toBeNull();
     expect(store.getState().status).toBe("idle");
     expect(store.getState().snapshotKey).toBeNull();
-    handlers({});
   });
 });

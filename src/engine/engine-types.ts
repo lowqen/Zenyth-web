@@ -3,10 +3,9 @@ import type { Move } from "../core/model/move";
 /**
  * 엔진 계층의 타입 — 명령·응답·집계 결과·워커 메시지.
  *
- * 앱의 `domain/engine/EngineResponse.kt` 를 옮긴 것이되 **W3 범위로 줄였다.**
- * 데이터베이스(`MESSAGE DATABASE …`), 오프닝 협상(`SWAP2`/`SOOSORV`), 증명 오버레이는
- * 지금 `Message` 로 떨어지고 W6·W4 에서 각자의 갈래를 얻는다 — 파서가 그 줄들을
- * **버리지 않는다**는 것만 지금 지킨다(원문이 `raw` 에 남는다).
+ * 앱의 `domain/engine/EngineResponse.kt` 를 옮긴 것이되 앱이 쓰는 갈래만 남겼다. 엔진이 착수를 정하는 대국
+ * (`BEGIN` · `TURN` · `BOARD`)과 오프닝 협상(`SWAP2` · `SOOSORV`)은 쓰지 않는다 — 봇 대국은 엔진에 후보만 묻고
+ * 수는 봇이 고른다. 모르는 줄은 `message` 로 떨어지고 원문이 `raw` 에 남는다.
  */
 
 // ── 명령 ─────────────────────────────────────────────────────────────
@@ -21,9 +20,6 @@ export type EngineCommand =
   | { kind: "about" }
   | { kind: "start"; size: number }
   | { kind: "restart" }
-  | { kind: "begin" }
-  | { kind: "turn"; move: Move }
-  | { kind: "board"; stones: readonly Placement[] }
   /** Rapfi 확장: 수를 두지 않고 분석용 국면만 세운다. */
   | { kind: "yxboard"; stones: readonly Placement[] }
   | { kind: "yxnbest"; n: number }
@@ -37,13 +33,6 @@ export type EngineCommand =
    * 을 불러 판을 리셋하고 TT 도 비운다. 기동 순서에서는 그럴 이유가 없다.
    */
   | { kind: "rule"; id: 0 | 1 | 4 | 5 | 6 }
-  /** Swap2 협상 단계. `yxswap2step<n>` — 인자도 좌표도 없다. */
-  | { kind: "yxswap2step"; step: number }
-  /**
-   * Soosorv-8 협상 단계. Swap2 와 달리 **수 목록을 스스로 들고 간다**:
-   * `yxsoosorvstep2` + `y,x` 줄들 + `done`(main.c:2807). 4·5단계는 5수 개수를 받는다.
-   */
-  | { kind: "yxsoosorvstep"; step: number; fifthCount?: number; moves?: readonly Move[] }
   /**
    * Rapfi 를 **상세(Yixin) 출력 모드**로 바꾼다.
    *
@@ -55,9 +44,6 @@ export type EngineCommand =
   | { kind: "showDetail"; level: number }
   | { kind: "yxshowinfo" }
   | { kind: "yxshowforbid" }
-  /** 무승부 제안·기권을 엔진에게 알린다. 엔진은 답하지 않고 기록만 한다. */
-  | { kind: "yxdraw" }
-  | { kind: "yxresign" }
   /**
    * yixindb 의 **국면 단위** 명령(W8) — 머리 줄, 지금 국면까지의 수마다 `y,x` 한 줄, `done`.
    * 데스크톱 `DbPositionCommand` 와 같은 모양이다(`yxquerydatabaseallt` · `yxquerydatabaseone` ·
@@ -78,7 +64,7 @@ export type EngineResponse =
   | { kind: "debug"; text: string; raw: string }
   | { kind: "message"; text: string; raw: string }
   | { kind: "unknown"; raw: string }
-  /** 확정 착수. 한 줄에 둘이 올 수 있다(오프닝 협상). */
+  /** 탐색 끝의 좌표 한 줄(`7,7`). 앱은 착수로 쓰지 않는다 — 집계가 최선수로만 본다. */
   | { kind: "bestMove"; moves: readonly Move[]; raw: string }
   | { kind: "forbid"; cells: readonly Move[]; raw: string }
   | { kind: "capability"; key: string; value: string; raw: string }
@@ -130,32 +116,7 @@ export type EngineResponse =
   | { kind: "realtimeDone"; move: Move; raw: string }
   | { kind: "realtimeRefresh"; raw: string }
   | { kind: "realtimePv"; line: readonly Move[]; raw: string }
-  | { kind: "realtimeVal"; value: number; raw: string }
-
-  // MESSAGE SWAP2 … / MESSAGE SOOSORV … — 오프닝 협상 (W4)
-  /** `MOVE<n> <y> <x>`. Soosorv 의 MOVE4 는 5수 후보 개수 N 도 함께 알린다. */
-  | {
-      kind: "openingMove";
-      swap2: boolean;
-      /** 협상 안에서의 수 번호 1..5. */
-      index: number;
-      move: Move;
-      fifthCount: number | null;
-      raw: string;
-    }
-  /** `SWAP1 YES|NO`(swap2) / `SWAP2 Y|N`(soosorv). `which` 는 1 또는 2. */
-  | { kind: "openingSwap"; swap2: boolean; which: number; yes: boolean; raw: string }
-  /**
-   * `MESSAGE SOOSORV MOVE5 …` — 5수 단계.
-   * `C <y> <x>` 는 엔진이 제시된 5수 중 하나를 고른 것(판이 넷으로 되감긴 뒤),
-   * `REFRESH`/`DONE` 이 후보 묶음을 여닫고, 맨 `<y> <x>` 하나는 후보다(main.c:13498).
-   */
-  | {
-      kind: "soosorvFifth";
-      stage: "choose" | "refresh" | "done" | "offer";
-      move: Move | null;
-      raw: string;
-    };
+  | { kind: "realtimeVal"; value: number; raw: string };
 
 // ── 집계 결과 ────────────────────────────────────────────────────────
 
@@ -301,14 +262,9 @@ export type ToWorker =
    * 자신의 판에 **실제로 둔다**(`sendActionAndUpdateBoard`). 그래서 조각마다 한
    * 수씩 앞선 국면을 분석해 PV 가 엉뚱한 곳으로 흘렀다. 해시 테이블은 YXBOARD 로
    * 지워지지 않으므로 다시 세워도 깊이는 이어진다.
-   *
-   * `mode: "move"` 는 **무제한 대국의 한 수**다. 정지(= 「지금 두기」)가 올 때까지
-   * 조각을 돌고, 마지막 조각의 최선수를 착수로 올린다. 데스크톱·앱의 기본 레벨
-   * (level 0: 시간·노드 무제한, 사용자가 멈추면 둔다)과 같은 동작이다.
    */
   | {
       type: "search";
-      mode: "analyze" | "move";
       setup: readonly EngineCommand[];
       repeat: readonly EngineCommand[];
       /** 전체 예산. `Infinity` 면 정지가 올 때까지. */
@@ -317,34 +273,14 @@ export type ToWorker =
       id: number;
     }
   /**
-   * **착수** 요청. 분석과 다르다 — 조각으로 나누지 않고 `INFO timeout_turn` 하나로
-   * 묶어 한 번만 돌린다. 대국의 한 수는 시계가 정하는 유한한 일이고, 조각마다
-   * 다시 물으면 매번 새 탐색이 되기 때문이다.
+   * **봇의 후보 읽기**(docs/봇-대국-설계.md §3.1). 분석과 다르다 — 조각으로 나누지 않고 `INFO timeout_turn` 하나로
+   * 묶어 한 번만 돌린다. 조각마다 다시 물으면 매번 새 탐색이 되어 노드 상한이 판마다 다르게 먹는다. 끝의 좌표 한
+   * 줄은 착수가 아니라 읽기의 끝이다 — 답은 마지막 스냅샷이다.
    */
   | {
       type: "move";
       commands: readonly EngineCommand[];
       turnMs: number;
-      /**
-       * `INFO timeout_match` — 대국 전체 예산. 0 이면 무제한.
-       *
-       * **매 수마다 보낸다.** 엔진의 시간 설정은 이전 명령이 남긴 값이 그대로
-       * 살아 있으므로, 착수 요청이 스스로 완결되지 않으면 앞선 값(분석 조각 등)이
-       * 새어 든다. 그리고 이 값이 0 이면 Rapfi 는 `time_left` 를 **무시한다**
-       * (`TimeControl::init` — matchTime 0 은 무제한) — 5분 대국에서 엔진이 대국
-       * 예산을 모른 채 수마다 차례 한도(30초)를 거의 다 쓴 이유다.
-       */
-      matchMs: number;
-      /**
-       * `INFO time_left` — 대국 예산의 남은 양. 데스크톱은 매 차례 앞에 이것도
-       * 보낸다(main.c:2742). `matchMs` 가 0 이면 엔진이 보지 않는다.
-       */
-      matchLeftMs?: number;
-      /**
-       * 좌표를 `bestMove` 로 올리지 않는다 — 봇의 수 고르기 질의(docs/봇-대국-설계.md §3.1). 그 좌표는
-       * 엔진의 착수가 아니라 후보 읽기의 끝이라, 올리면 대국이 엔진의 수로 받아 둔다. 답은 스냅샷이다.
-       */
-      quiet?: boolean;
       /** 요청 번호. `searchDone` 이 그대로 돌려준다. */
       id: number;
     }
@@ -372,7 +308,7 @@ export type ToWorker =
 export type FsOp = "write" | "read" | "remove" | "save" | "compact";
 
 /**
- * 탐색이 끝난 까닭. `finished` 는 엔진이 스스로 끝낸 것(유한 착수), `timeout` 은
+ * 탐색이 끝난 까닭. `finished` 는 엔진이 스스로 끝낸 것(봇 읽기), `timeout` 은
  * 분석 예산을 다 쓴 것, `stopped` 는 정지 요청이나 새 요청에 밀린 것이다.
  */
 export type SearchEndReason = "finished" | "stopped" | "timeout";
@@ -409,15 +345,6 @@ export type FromWorker =
   | { type: "snapshot"; id: number; snapshot: SerializableSnapshot }
   /** 콘솔용 원시 줄. 저주파 배치. */
   | { type: "console"; lines: readonly string[] }
-  | { type: "bestMove"; moves: readonly Move[] }
-  /** 오프닝 협상 응답. 대국 상태 기계가 받는다(W4). */
-  | {
-      type: "opening";
-      response: Extract<
-        EngineResponse,
-        { kind: "openingMove" } | { kind: "openingSwap" } | { kind: "soosorvFifth" }
-      >;
-    }
   | { type: "forbid"; cells: readonly Move[] }
   /** `fs` 요청의 답. */
   | {
@@ -448,6 +375,7 @@ export type FromWorker =
   | {
       type: "searchDone";
       id: number;
+      /** `analyze` 는 분석 · 독점 탐색(`search`), `move` 는 봇의 후보 읽기(`move`). */
       mode: "analyze" | "move";
       reason: SearchEndReason;
       elapsedMs: number;

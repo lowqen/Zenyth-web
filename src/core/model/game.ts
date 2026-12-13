@@ -12,8 +12,6 @@ import { localized, msg, t } from "../../i18n/i18n";
 
 export type StoneColor = "black" | "white";
 
-export const other = (c: StoneColor): StoneColor => (c === "black" ? "white" : "black");
-
 /** 수 번호(0부터)로 색을 정한다. 흑이 먼저다. */
 export const colorAt = (index: number): StoneColor => (index % 2 === 0 ? "black" : "white");
 
@@ -61,7 +59,7 @@ export function describeResult(r: GameResult): string {
  */
 export type GamePrompt =
   /** `show_dialog_forbidden_info` — 렌주 금수를 눌렀다. */
-  { kind: "forbidden"; cell: Move } | { kind: "info"; text: string };
+  { kind: "forbidden"; cell: Move };
 
 /** 보드를 눌렀을 때 무슨 일이 있었나. */
 export type TapResult =

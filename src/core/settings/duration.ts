@@ -120,16 +120,6 @@ export function parseDuration(text: string, spec: DurationSpec): DurationResult 
 
 // ── 칸마다의 범위 — 저장하는 쪽(sanitize)의 범위와 같아야 한다 ──────────────
 
-/** 대국 엔진 착수 시간 — `gameStore.moveTimeMs`(0 = 무제한). 엔진은 500ms 밑으로 받지 않는다. */
-export const MOVE_TIME_SPEC: DurationSpec = {
-  minMs: 500,
-  maxMs: 3_600_000,
-  defaultMs: 0,
-  unit: "s",
-  unlimited: true,
-  stepMs: 100,
-};
-
 /** 분석 시간 — 설정 `analysisSec`(정수 초, 0 = 무제한). settings.txt 가 초 단위라 1초 눈금. */
 export const ANALYSIS_TIME_SPEC: DurationSpec = {
   minMs: 1_000,

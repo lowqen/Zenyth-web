@@ -401,7 +401,6 @@ export interface EngineEvents {
   onStatus?: (s: EngineStatus) => void;
   onSnapshot?: (s: AnalysisSnapshot) => void;
   onConsole?: (lines: readonly string[]) => void;
-  onBestMove?: (moves: readonly Move[]) => void;
   onForbid?: (cells: readonly Move[]) => void;
   onError?: (message: string) => void;
   /**
@@ -409,8 +408,6 @@ export interface EngineEvents {
    * 뒤이은 탐색이 이미 돌고 있기 때문이다.
    */
   onSearchDone?: (mode: "analyze" | "move", reason: SearchEndReason) => void;
-  /** 오프닝 협상 응답. 대국 상태 기계가 받는다(W4). */
-  onOpening?: (r: OpeningResponse) => void;
   /** 엔진이 떴다 — 어느 변형으로, 물러섰다면 왜. */
   onBooted?: (info: BootInfo) => void;
   /** 기동이 어느 단계인가(로딩 표시용). 멈춘 멀티 엔진을 다시 띄울 때도 온다. */
@@ -471,9 +468,6 @@ const NATIVE_HANDSHAKE_MS = 60_000;
  * 뜨거운 함수들이 TurboFan 으로 승격될 만큼만 — 사용자에게는 「기동 중」이 그만큼 길어진다.
  */
 const DEFAULT_WARMUP_MS = 400;
-
-/** 협상 응답 세 갈래만 골라 낸 것 — 화면과 상태 기계가 이 타입으로 받는다. */
-export type OpeningResponse = Extract<FromWorker, { type: "opening" }>["response"];
 
 const env = import.meta.env;
 
@@ -653,8 +647,7 @@ export class EngineClient {
    * 엔진을 새로 띄운다. 사용자에게는 「기동 중」이 잠깐 보이고 분석이 이어진다
    * (엔진 스토어가 `recovered` 를 보고 잇는다). 해시와 도는 탐색은 잃는다.
    *
-   * 대국에서 엔진이 제 수를 생각하던 중이었다면 그 수는 오지 않는다 — 대국 쪽 감시견
-   * (시간제)이나 사용자의 무르기·지금 두기가 판을 푼다.
+   * 봇이 기다리던 읽기 · 금수 답은 오지 않는다 — 빈손으로 풀어(`failBotWaiters`) 대국이 «다시 시도»를 보인다.
    */
   private async recoverToSingle(reason: string): Promise<void> {
     this.failBotWaiters();
@@ -812,12 +805,6 @@ export class EngineClient {
         case "console":
           this.events.onConsole?.(m.lines);
           break;
-        case "bestMove":
-          this.events.onBestMove?.(m.moves);
-          break;
-        case "opening":
-          this.events.onOpening?.(m.response);
-          break;
         case "forbid": {
           if (this.worker !== worker) break;
           const waiter = this.forbidQueue.shift();
@@ -952,7 +939,6 @@ export class EngineClient {
     this.setStatus("searching");
     this.post({
       type: "search",
-      mode: "analyze",
       // 국면과 탐색을 조각마다 — YXNBEST 가 끝에 엔진 판에 수를 두기 때문이다.
       setup: [{ kind: "yxboard", stones }],
       // `defend` 는 증명의 AND 마디 — `YXSEARCHDEFEND` 는 빈칸 전부를 다중 PV 로 읽는다
@@ -968,51 +954,10 @@ export class EngineClient {
   }
 
   /**
-   * 대국의 한 수를 둔다 — 분석이 아니라 **착수**다.
-   *
-   * **시간 제한이 있으면** 빈 판은 `BEGIN`, 아니면 `BOARD …/DONE` 을 한 번에
-   * 보낸다 — 엔진이 대국 예산 안에서 스스로 멈추고 좌표 한 줄로 답한다.
-   *
-   * **무제한이면**(`turnMs` 가 없거나 `Infinity`) 조각으로 나눠 **정지가 올 때까지**
-   * 생각하고, 정지(「지금 두기」)가 오면 마지막 조각의 최선수를 둔다. 데스크톱·앱의
-   * 기본 레벨(level 0)과 같은 동작이다. 조각으로 나누는 이유는 단일 스레드 빌드가
-   * 탐색 도중에는 정지를 받을 수 없어서다.
-   */
-  play(
-    stones: readonly Placement[],
-    emptyBoard: boolean,
-    opts: { turnMs?: number; matchMs?: number; matchLeftMs?: number } = {},
-  ): void {
-    this.setStatus("searching");
-    const turnMs = opts.turnMs ?? Infinity;
-    if (!Number.isFinite(turnMs)) {
-      this.post({
-        type: "search",
-        mode: "move",
-        setup: [{ kind: "yxboard", stones }],
-        repeat: [{ kind: "yxnbest", n: 1 }],
-        totalMs: Infinity,
-        id: ++this.searchSeq,
-      });
-      return;
-    }
-    const msg: Extract<ToWorker, { type: "move" }> = {
-      type: "move",
-      commands: emptyBoard ? [{ kind: "begin" }] : [{ kind: "board", stones }],
-      turnMs,
-      matchMs: opts.matchMs ?? 0,
-      id: ++this.searchSeq,
-    };
-    // exactOptionalPropertyTypes: 값이 없으면 키 자체가 없어야 한다.
-    if (opts.matchLeftMs !== undefined) msg.matchLeftMs = opts.matchLeftMs;
-    this.post(msg);
-  }
-
-  /**
    * 봇의 후보 읽기(docs/봇-대국-설계.md §3.1 의 2). 조각 없이 **한 번의 유한한 탐색**이다 — 분석의 조각은
    * 조각마다 새로 탐색해 노드 상한이 판마다 다르게 먹는다. 노드 상한 · 스레드 수 같은 설정은 부르는 쪽
    * (엔진 스토어)이 미리 보낸다. 해시는 여기서 비운다. 답은 마지막 스냅샷이고, 엔진을 내리면 `null`.
-   * 좌표는 대국 착수로 올라가지 않는다(`quiet`).
+   * 끝의 좌표는 착수가 아니다 — 워커가 어디에도 올리지 않는다.
    */
   botSearch(
     stones: readonly Placement[],
@@ -1031,8 +976,6 @@ export class EngineClient {
           { kind: "yxnbest", n: opts.nbest },
         ],
         turnMs: opts.timeoutMs ?? 60_000,
-        matchMs: 0,
-        quiet: true,
         id,
       });
     });

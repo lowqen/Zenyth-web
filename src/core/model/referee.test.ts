@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { openingAreaOk, result, swapAfterFirstMove, winningLine } from "./referee";
+import { result, swapAfterFirstMove, winningLine } from "./referee";
 import { move, type Move } from "./move";
 
 const SIZE = 15;
@@ -91,31 +91,6 @@ describe("이긴 줄", () => {
 
   it("이기지 않았으면 빈 배열", () => {
     expect(winningLine([move(7, 7)], SIZE, true)).toEqual([]);
-  });
-});
-
-describe("개시 영역 (손으로 놓는 첫 세 수)", () => {
-  const c = 7;
-
-  it("세 수가 차기 전에는 검사하지 않는다", () => {
-    expect(openingAreaOk([], SIZE)).toBe(true);
-    expect(openingAreaOk([move(0, 0), move(1, 1)], SIZE)).toBe(true);
-  });
-
-  it("천원 · 한 점 이내 · 두 점 이내면 통과", () => {
-    expect(openingAreaOk([move(c, c), move(c + 1, c), move(c + 2, c - 2)], SIZE)).toBe(true);
-  });
-
-  it("1수가 천원이 아니면 실패", () => {
-    expect(openingAreaOk([move(c + 1, c), move(c, c), move(c, c + 1)], SIZE)).toBe(false);
-  });
-
-  it("2수가 한 점을 벗어나면 실패", () => {
-    expect(openingAreaOk([move(c, c), move(c + 2, c), move(c, c + 1)], SIZE)).toBe(false);
-  });
-
-  it("3수가 두 점을 벗어나면 실패", () => {
-    expect(openingAreaOk([move(c, c), move(c + 1, c), move(c + 3, c)], SIZE)).toBe(false);
   });
 });
 

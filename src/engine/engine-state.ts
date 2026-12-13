@@ -14,7 +14,6 @@ import {
   type EngineVariant,
   type FsResult,
   type NativeTarget,
-  type OpeningResponse,
 } from "./engine-client";
 import {
   EMPTY_SNAPSHOT,
@@ -65,8 +64,6 @@ interface EngineState {
   bootPhase: BootPhase | null;
   console: readonly string[];
   error: string | null;
-  /** 마지막 확정 착수. `TURN`/`BEGIN` 의 응답이다(분석에서는 오지 않는다). */
-  lastBestMove: Move | null;
   forbidden: readonly Move[];
   /**
    * 분석이 요청할 후보 수(`YXNBEST n`). 다음 「분석」부터 적용된다 — 도는 탐색의
@@ -83,7 +80,7 @@ interface EngineState {
   /**
    * 사용자가 분석을 **켜 두었는가**. 탐색 하나하나가 아니라 의도다 — 국면이 바뀌면
    * 새 국면을 이어 읽고, 다른 명령에 잠깐 밀려 끝나도 다시 잇는다. 정지·종료·
-   * 대국의 착수·유한 예산 소진만 끈다.
+   * 봇 질의 · 유한 예산 소진만 끈다.
    */
   analyzing: boolean;
   /**
@@ -126,8 +123,7 @@ interface EngineState {
   setRuleId: (id: 0 | 1 | 4) => void;
   /**
    * 엔진을 내렸다가 다시 띄운다(변형 전환). 해시는 잃는다. 분석이 켜져 있었으면 새 엔진이
-   * 같은 국면을 이어 읽고, 대국에서 엔진이 생각 중이었다면 그 수는 버려진다
-   * (`onEngineReset` — 대국이 판을 풀어 사람이 다시 «두어라» 할 수 있다).
+   * 같은 국면을 이어 읽는다. 기다리던 봇 질의는 빈손(`null`)으로 풀린다(`failBotWaiters`).
    */
   restart: () => Promise<void>;
   /**
@@ -139,25 +135,12 @@ interface EngineState {
 
   start: () => Promise<void>;
   analyze: (stones: readonly Placement[], totalMs?: number) => Promise<void>;
-  /**
-   * 대국의 한 수. 분석과 달리 조각으로 나누지 않는다.
-   *
-   * `info` 는 **이 착수에만** 얹는 `INFO` 값이다(대국 레벨의 `max_node` 등). 같은 키의
-   * 설정값을 이 탐색 동안만 덮고, 다음 분석은 설정값으로 되돌려 보낸다 — 대국의 레벨이
-   * 분석을 얕게 만들지 않게(모드 격리).
-   */
-  play: (
-    stones: readonly Placement[],
-    emptyBoard: boolean,
-    budget?: { turnMs?: number; matchMs?: number; matchLeftMs?: number },
-    info?: readonly EngineCommand[],
-  ) => Promise<void>;
   /** 명령 몇 개를 그대로 보낸다(협상 단계 등). */
   send: (...cmds: EngineCommand[]) => void;
   /**
-   * 엔진을 **독점**하는 작업(게임 리뷰). 있으면 분석(`analyze`)과 착수(`play`)를 받지 않는다 —
+   * 엔진을 **독점**하는 작업(게임 리뷰 · 증명 · 봇 대국). 있으면 분석(`analyze`)을 받지 않는다 —
    * 앱의 `EngineBusy.REVIEW` 와 같은 자물쇠다. 리뷰는 국면마다 따로 탐색을 걸고, 그 사이에
-   * 분석 따라가기나 대국의 착수가 끼면 리뷰의 국면이 엇갈린다.
+   * 분석 따라가기가 끼면 리뷰의 국면이 엇갈린다.
    */
   owner: EngineOwner | null;
   /** 자물쇠를 잡는다. 못 잡으면 까닭, 잡으면 `null`. 켜 둔 분석은 끈다. */
@@ -176,7 +159,7 @@ interface EngineState {
   ) => Promise<AnalysisSnapshot | null>;
   /**
    * 봇의 후보 읽기(docs/봇-대국-설계.md §3.1 의 2) — 1 스레드 · 노드 상한 · 해시 비움 · 사용자 엔진 설정과
-   * 무관한 고정값(`botEngineInfo`). 설정은 다음 분석 · 착수가 사용자 값으로 되돌린다. 리뷰 · 증명이 엔진을
+   * 무관한 고정값(`botEngineInfo`). 설정은 다음 분석이 사용자 값으로 되돌린다. 리뷰 · 증명이 엔진을
    * 잡고 있거나 엔진을 내리면 `null`. 스냅샷은 화면 분석 표시로 흘리지 않는다.
    */
   botSearch: (
@@ -202,6 +185,7 @@ let client: EngineClient | null = null;
  */
 const dbLineListeners = new Set<(text: string) => void>();
 const bootListeners = new Set<() => void>();
+const forbidListeners = new Set<(cells: readonly Move[]) => void>();
 
 export function onDbLine(fn: (text: string) => void): () => void {
   dbLineListeners.add(fn);
@@ -211,6 +195,15 @@ export function onDbLine(fn: (text: string) => void): () => void {
 export function onEngineBooted(fn: () => void): () => void {
   bootListeners.add(fn);
   return () => bootListeners.delete(fn);
+}
+
+/**
+ * 분석 판의 금수 표시(`YXSHOWFORBID` 의 답). 보드가 받는다 — 엔진 스토어가 보드를 직접 부르면 두 모듈이 서로를
+ * import 하게 된다. 봇 질의의 답은 여기로 오지 않는다(`botForbidden` 이 받는다).
+ */
+export function onEngineForbid(fn: (cells: readonly Move[]) => void): () => void {
+  forbidListeners.add(fn);
+  return () => forbidListeners.delete(fn);
 }
 
 /** 엔진 메모리 FS(W8). 엔진이 떠 있지 않으면 실패로 답한다 — 띄우지는 않는다. */
@@ -322,7 +315,7 @@ let config: EngineConfig = { info: [], hashAutoClear: false, threads: 1 };
  * 바꿨다고 `hash_size` 까지 다시 보내면 엔진이 해시 표를 다시 잡을 수 있다. 엔진이
  * 새로 뜰 때마다(`onBooted`) 기동 메시지로 보낸 설정만 남기고 비운다.
  *
- * 보낼지 말지는 **언제나 이 표와 견줘** 정한다 — 대국 레벨이 착수 동안만 `max_node` 를
+ * 보낼지 말지는 **언제나 이 표와 견줘** 정한다 — 봇 질의 · 리뷰가 그 탐색 동안만 `max_node` 등을
  * 덮었다가 다음 분석이 설정값으로 되돌릴 때도 같은 길이다(바뀐 한 줄만 나간다).
  */
 const sentInfo = new Map<string, string>();
@@ -336,40 +329,6 @@ let requestPly = 0;
 let requestKey: string | null = null;
 
 const keyOf = (stones: readonly Placement[]) => positionKey(stones.map((p) => p.move));
-
-/**
- * 대국 상태 기계가 여기 걸어 두는 손잡이들.
- *
- * `engine-state` 가 `gameStore` 를 직접 부르면 두 모듈이 서로를 import 하게 된다.
- * 대신 게임 쪽이 자기 처리기를 등록한다 — 엔진은 「대국」이라는 것을 몰라도 된다.
- */
-let gameHandlers: {
-  onEngineMove?: (moves: readonly Move[]) => void;
-  onOpening?: (r: OpeningResponse) => void;
-  onForbid?: (cells: readonly Move[]) => void;
-  /**
-   * 엔진을 내렸다(종료 · 변형 전환). 생각 중이던 대국의 수는 오지 않는다 — 대국이 판을
-   * 풀어야 한다. 없으면 무제한 대국에서 판이 「엔진이 생각 중입니다」로 영영 잠겼다.
-   */
-  onEngineReset?: () => void;
-  /**
-   * 멈춘 멀티 엔진을 단일로 **스스로** 다시 띄웠다(`recoverToSingle`). 이때는 `onEngineReset`
-   * 이 오지 않는다 — 엔진을 내린 것이 아니라 갈아 끼운 것이다. 생각하던 대국의 수는 옛 워커와
-   * 함께 사라졌으므로 대국이 새 엔진에게 다시 물어야 한다(켜 둔 분석이 이어 읽는 것과 같다).
-   */
-  onEngineRecovered?: () => void;
-} = {};
-
-export const setGameHandlers = (h: typeof gameHandlers) => {
-  gameHandlers = h;
-};
-
-/**
- * 등록된 손잡이를 꺼내 본다 — **시험이 엔진 응답을 흉내 내는 유일한 통로**다.
- * 협상 전체를 실제 워커 없이 돌리려면 「엔진이 이렇게 답했다」를 넣을 자리가
- * 필요하고, 그 자리가 여기다. 화면 코드는 이걸 쓰지 않는다.
- */
-export const getGameHandlers = () => gameHandlers;
 
 /**
  * 예외를 사람이 읽을 문장으로. `String(e)` 만 쓰면 평범한 객체가
@@ -404,7 +363,7 @@ export function botEngineInfo(nodes: number, size: number = DEFAULT_SIZE): Engin
   return botInfoPairs(nodes, size).map(([key, value]) => ({ kind: "info", key, value }));
 }
 
-/** 같은 키는 뒤의 것이 이긴다 — 대국 레벨이 설정의 `max_node` 를 덮는다. */
+/** 같은 키는 뒤의 것이 이긴다 — 봇 질의 · 리뷰가 설정의 `max_node` 등을 덮는다. */
 function overlay(base: readonly EngineCommand[], over: readonly EngineCommand[]) {
   const keys = new Set(over.flatMap((c) => (c.kind === "info" ? [c.key] : [])));
   return [...base.filter((c) => c.kind !== "info" || !keys.has(c.key)), ...over];
@@ -415,7 +374,7 @@ export const useEngineStore = create<EngineState>((set, get) => {
    * 설정을 엔진에 맞춘다 — 보낸 표(`sentInfo`)와 다른 것만. 엔진이 놀 때만 부른다
    * (기동 직후·탐색 직전·대기 중 설정 변경).
    *
-   * `over` 는 이번 탐색에만 얹는 값(대국 레벨). 없으면 설정값 그대로라, 앞 착수가 덮어 둔
+   * `over` 는 이번 탐색에만 얹는 값(봇 질의 · 리뷰). 없으면 설정값 그대로라, 앞 탐색이 덮어 둔
    * 값이 있으면 이 자리에서 되돌아간다.
    */
   const flushConfig = (
@@ -489,18 +448,10 @@ export const useEngineStore = create<EngineState>((set, get) => {
           const next = [...s.console, ...lines];
           return { console: next.length > CONSOLE_MAX ? next.slice(-CONSOLE_MAX) : next };
         }),
-      onBestMove: (moves) => {
-        if (client !== c) return;
-        set({ lastBestMove: moves[0] ?? null });
-        gameHandlers.onEngineMove?.(moves);
-      },
-      onOpening: (r) => {
-        if (client === c) gameHandlers.onOpening?.(r);
-      },
       onForbid: (cells) => {
         if (client !== c) return;
         set({ forbidden: cells });
-        gameHandlers.onForbid?.(cells);
+        for (const fn of forbidListeners) fn(cells);
       },
       onError: (error) => {
         if (client === c) set({ error: tidy(error) });
@@ -546,7 +497,6 @@ export const useEngineStore = create<EngineState>((set, get) => {
         if (!info.recovered) return;
         flushConfig(c);
         if (get().analyzing) runAnalysis(c, analysisStones);
-        gameHandlers.onEngineRecovered?.();
       },
       onSearchDone: (mode, reason) => {
         if (client !== c) return;
@@ -589,7 +539,6 @@ export const useEngineStore = create<EngineState>((set, get) => {
     bootPhase: null,
     console: [],
     error: null,
-    lastBestMove: null,
     forbidden: [],
     multiPv: MULTI_PV.initial,
     setMultiPv: (n) =>
@@ -670,31 +619,11 @@ export const useEngineStore = create<EngineState>((set, get) => {
       try {
         if (c.currentStatus === "idle" || c.currentStatus === "error") await boot(c);
         else if (c.currentStatus === "starting") await c.whenReady();
-        // 기동을 기다리는 사이에 정지·착수·엔진 전환이 의도를 껐다면 시작하지 않는다.
+        // 기동을 기다리는 사이에 정지·봇 질의·엔진 전환이 의도를 껐다면 시작하지 않는다.
         if (!get().analyzing || client !== c) return;
         runAnalysis(c, stones, totalMs);
       } catch (e) {
         bootFailed(c, e, { analyzing: false });
-      }
-    },
-
-    play: async (stones, emptyBoard, budget, info = []) => {
-      if (get().owner) return; // 대국 쪽이 먼저 거른다(gameStore) — 여기는 마지막 안전망
-      const c = ensure();
-      // 대국의 착수가 엔진을 가져간다 — 분석 의도는 여기서 끝난다. 켜 둔 채면
-      // 엔진이 답하자마자 분석이 다시 붙어 대국과 엔진을 나눠 쓰게 된다.
-      set({ error: null, analyzing: false });
-      try {
-        if (c.currentStatus === "idle" || c.currentStatus === "error") await boot(c);
-        else if (c.currentStatus === "starting") await c.whenReady();
-        if (client !== c) return;
-        flushConfig(c, info);
-        if (config.hashAutoClear) c.send({ kind: "raw", line: "YXHASHCLEAR" });
-        requestPly = stones.length;
-        requestKey = keyOf(stones);
-        c.play(stones, emptyBoard, budget ?? {});
-      } catch (e) {
-        bootFailed(c, e);
       }
     },
 
@@ -808,7 +737,6 @@ export const useEngineStore = create<EngineState>((set, get) => {
         bootPhase: null,
         snapshot: EMPTY_SNAPSHOT,
         snapshotKey: null,
-        lastBestMove: null,
         analyzing: false,
         evalView: null,
         evalKey: null,
@@ -817,7 +745,6 @@ export const useEngineStore = create<EngineState>((set, get) => {
       });
       // 다음 기동은 새 엔진이다 — 보낸 표는 그 엔진의 기동 메시지가 다시 채운다.
       sentInfo.clear();
-      gameHandlers.onEngineReset?.();
     },
 
     clearConsole: () => set({ console: [] }),

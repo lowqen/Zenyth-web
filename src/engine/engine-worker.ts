@@ -261,10 +261,6 @@ let agg = new SearchAggregator(15);
 let sliceMs = 500;
 let stopRequested = false;
 let searching = false;
-/** 지금 엔진이 찍는 좌표가 착수 요청의 답인가(동기 착수 동안만 참). */
-let forwardMoves = false;
-/** 분할 탐색에서 가장 최근 조각이 고른 수. 무제한 착수가 끝에 이걸 둔다. */
-let sliceMoves: readonly Move[] | null = null;
 
 /** 엔진이 제 pthread 에서 도는가(멀티 변형). 기동 때 정해진다. */
 let threaded = false;
@@ -565,14 +561,8 @@ function drain(chunk: string) {
     const r = parse(line, coord);
     if (!warming && agg.consume(r)) snapshotDirty = true;
     if (r.kind === "bestMove") {
-      // 좌표 한 줄은 **착수 요청의 답일 때만** 대국에 올린다. 분석의 조각도
-      // 끝날 때마다 좌표를 찍는데(YXNBEST), 그걸 올리면 마침 엔진 차례인 대국이
-      // 분석 조각의 수를 엔진의 착수로 받아 둔다. 예열의 좌표는 어디에도 올리지 않는다.
-      if (!warming) {
-        sliceMoves = r.moves;
-        if (forwardMoves) post({ type: "bestMove", moves: r.moves });
-      }
-      // 멀티 변형: 좌표 줄이 곧 탐색의 끝이다. 다음 명령은 동기화 뒤(`quiet`).
+      // 좌표 한 줄은 어디에도 올리지 않는다 — 분석 조각 · 봇 읽기 · 예열 모두 그 끝일 뿐 착수가 아니다(수는
+      // 봇이 스냅샷에서 고른다). 멀티 변형: 좌표 줄이 곧 탐색의 끝이다. 다음 명령은 동기화 뒤(`quiet`).
       engineBusy = false;
       syncNeeded = true;
       lastMoveAt = performance.now();
@@ -588,9 +578,6 @@ function drain(chunk: string) {
       post({ type: "dbLine", text: r.text });
     } else if (r.kind === "error" && dbErrorsWanted())
       post({ type: "dbLine", text: `ERROR ${r.text}` });
-    else if (r.kind === "openingMove" || r.kind === "openingSwap" || r.kind === "soosorvFifth") {
-      post({ type: "opening", response: r });
-    }
   }
   maybeEmitSnapshot();
 }
@@ -873,7 +860,6 @@ async function warmup(budgetMs: number): Promise<number> {
   } finally {
     warming = false;
     agg.reset();
-    sliceMoves = null;
   }
   const ms = Math.round(performance.now() - t);
   pushConsole(`· 예열 끝: ${ms}ms`);
@@ -913,17 +899,15 @@ async function search(msg: Extract<ToWorker, { type: "search" }>, epoch: number)
   stopRequested = epoch !== stopEpoch || pending > 0;
   currentSearchId = msg.id;
   agg.reset();
-  sliceMoves = null;
   const t0 = performance.now();
 
-  // 분석인데 시작도 하기 전에 멈추라고 했다 — 한 조각도 돌리지 않는다.
-  // (착수는 다르다: 한 조각은 돌아야 둘 수가 있다. 아래 `first`.)
-  if (stopRequested && msg.mode === "analyze") {
+  // 시작도 하기 전에 멈추라고 했다 — 한 조각도 돌리지 않는다.
+  if (stopRequested) {
     finishSearch(msg, "stopped", t0);
     return;
   }
 
-  // **대국 예산을 물려받지 않는다.** 앞선 시간제 대국이 `timeout_match` 를 걸어
+  // **대국 예산을 물려받지 않는다.** 앞 명령이 `timeout_match` 를 걸어
   // 두었다면 Rapfi 는 탐색마다 쓴 시간을 `time_left` 에서 빼는데(gomocup.cpp:134),
   // 조각마다 그러면 금세 0 이 되어 `OptiTime 0ms | MaxTime 0ms` · `Depth 0-0` 이
   // 된다 — 사용자가 분석에서 본 그대로다. 무제한으로 되돌리고 조각이 시간을 정한다.
@@ -946,7 +930,7 @@ async function search(msg: Extract<ToWorker, { type: "search" }>, epoch: number)
 
   let reason: SearchEndReason = "timeout";
   let idleMs = 0;
-  // 착수는 최소 한 조각은 돈다 — 한 조각도 없으면 둘 수가 없다.
+  // 처음 한 조각은 돈다 — 시작하자마자 뒤 요청이 서도 이 국면의 값을 한 번은 낸다.
   let first = true;
   for (;;) {
     if (pending > 0) stopRequested = true; // 뒤에 선 요청에 자리를 내준다
@@ -971,13 +955,7 @@ async function search(msg: Extract<ToWorker, { type: "search" }>, epoch: number)
       // **즉답** — 5목을 완성하는 수·막아야만 하는 수처럼 뻔한 국면에서 Rapfi 는
       // 탐색 없이 곧바로 좌표(`7,8`)를 돌려준다(tryTrivialBestmove).
       //
-      // 착수면 그 수를 바로 둔다. 조각을 계속 돌리면 초당 수백 번 같은 답을 받으며
-      // 헛돈다 — 무제한 착수가 「지금 두기」까지 엔진과 콘솔을 그렇게 덮었다.
-      if (msg.mode === "move") {
-        reason = "finished";
-        break;
-      }
-      // **분석은 끝내지 않는다.** 예전엔 착수와 같이 여기서 `finished` 로 빠져
+      // **분석은 끝내지 않는다.** 예전엔 여기서 `finished` 로 빠져
       // YXSTOP 을 보냈다 — 무제한 분석이 좌표 한 줄에 스스로 멈춘 버그다. 분석의
       // 끝은 사용자(정지)나 새 국면(새 요청)만 정한다. 다만 같은 답을 초당 수백 번
       // 받지 않도록 쉬어 가며 되묻는다.
@@ -1040,11 +1018,11 @@ async function searchThreaded(
     return "stopped";
   }
   maybeEmitSnapshot(true);
-  if (msg.mode === "analyze" && unlimited) {
+  if (unlimited) {
     await stopSignal();
     return "stopped";
   }
-  return msg.mode === "analyze" ? "timeout" : "finished";
+  return "timeout";
 }
 
 function finishSearch(
@@ -1055,13 +1033,10 @@ function finishSearch(
   searching = false;
   maybeEmitSnapshot(true);
   flushConsole();
-  // 무제한 대국의 한 수: 마지막 조각이 고른 수가 착수다. 분석의 조각별 좌표는
-  // 어디에도 올리지 않는다 — 올리면 대국이 그것을 엔진의 수로 받아 둔다.
-  if (msg.mode === "move" && sliceMoves) post({ type: "bestMove", moves: sliceMoves });
   post({
     type: "searchDone",
     id: msg.id,
-    mode: msg.mode,
+    mode: "analyze",
     reason,
     elapsedMs: Math.round(performance.now() - t0),
   });
@@ -1073,10 +1048,10 @@ function finishSearch(
  * 엔진 쪽 펌프는 `sendCommand` 한 번에 `runProtocol` 한 번 — 명령 하나를 읽는다.
  * 이 짝이 한 번이라도 어긋나면 그 뒤의 **모든** 명령이 한 칸씩 밀려 읽힌다.
  * 그런데 분석(`search`)은 조각 사이에 이벤트 루프로 양보하는 비동기 루프라,
- * 예전에는 그 틈에 착수(`move`)가 끼어들어 명령이 섞였다. 결과: 착수가 자기
+ * 예전에는 그 틈에 엔진의 착수(`move`, 지금은 봇 읽기)가 끼어들어 명령이 섞였다. 결과: 착수가 자기
  * `timeout_turn` 이 아니라 분석 조각의 값으로 돌았고, 그 뒤의 수들도 계속 그랬다.
  * 마지막 조각이 몇 ms 이면 `OptiTime 0ms | MaxTime 0ms` · `Depth 0-0` 으로 구석에
- * 던지는 수가 된다 — 사용자가 본 그대로다(CI 스모크 「분석 도중 착수」로 재현).
+ * 던지는 수가 됐다(CI 스모크 「분석 도중 착수」로 재현).
  *
  * 그래서: 모든 요청은 앞 요청이 끝난 뒤에 돈다. 돌고 있는 분석은 새 요청이
  * 오면 **다음 조각 경계에서 멈추고** 자리를 내준다. `stop` 만은 줄을 서지 않는다 —
@@ -1093,7 +1068,7 @@ let stopEpoch = 0;
 /**
  * 줄에서 기다리는 요청 수. 제 차례가 온 무제한 분석도 **뒤에 누가 서 있으면**
  * 한 조각 뒤 비켜야 한다 — `interrupt()` 는 이미 돌고 있는 탐색만 깨우므로, 줄 안의
- * 분석이 시작하며 정지 표시를 지우면 뒤에 선 착수가 영원히 기다린다.
+ * 분석이 시작하며 정지 표시를 지우면 뒤에 선 봇 읽기가 영원히 기다린다.
  */
 let pending = 0;
 
@@ -1112,7 +1087,7 @@ function interrupt() {
   s?.();
 }
 
-/** 명시적 정지(「정지」·「지금 두기」·무르기) 알림 — 시간제 착수는 이것만 끊는다. */
+/** 명시적 정지(「정지」 · 봇 대국 걷기) 알림 — 봇 읽기는 이것만 끊는다. */
 let explicitStopWaiter: (() => void) | null = null;
 
 if (!IS_PTHREAD) {
@@ -1142,7 +1117,7 @@ if (!IS_PTHREAD) {
       if (!searching && !threaded) sendAll([{ kind: "stop" }]);
       return;
     }
-    // 분석이 돌고 있으면 비켜 달라고 한다 — 착수·새 대국·국면 변경이 기다린다.
+    // 분석이 돌고 있으면 비켜 달라고 한다 — 봇 읽기 · 국면 변경 · 설정이 기다린다.
     if (msg.type !== "boot" && searching) interrupt();
     const epoch = stopEpoch;
     pending++;
@@ -1275,52 +1250,45 @@ async function handle(msg: ToWorker, epoch: number): Promise<void> {
         await search(msg, epoch);
         break;
       case "move": {
-        // 한 수는 **한 번의 유한한 탐색**이다. 조각으로 나누면 조각마다 새 탐색이 되어
-        // 엔진이 매번 처음부터 생각한다.
+        // 봇의 후보 읽기는 **한 번의 유한한 탐색**이다. 조각으로 나누면 조각마다 새 탐색이 되어
+        // 엔진이 매번 처음부터 생각한다. 끝의 좌표는 올리지 않는다 — 답은 스냅샷이다.
         currentSearchId = msg.id;
         agg.reset();
         searching = true;
         const t0 = performance.now();
         // 시간 설정 셋을 **모두** 다시 세운다 — 앞 명령이 남긴 값에 기대지 않는다.
         sendCommand([`INFO timeout_turn ${Math.max(100, Math.round(msg.turnMs))}`]);
-        sendCommand([`INFO timeout_match ${Math.max(0, Math.round(msg.matchMs))}`]);
-        if (msg.matchLeftMs !== undefined) {
-          sendCommand([`INFO time_left ${Math.max(0, Math.round(msg.matchLeftMs))}`]);
-        }
-        forwardMoves = !msg.quiet;
-        try {
-          if (!threaded) {
-            sendAll(msg.commands); // 단일 변형: 탐색이 이 호출 안에서 끝나고 좌표가 올라간다
-          } else {
-            // 멀티 변형: 좌표는 나중에 온다. 명시적 정지(지금 두기·무르기)만 이것을
-            // 끊는다 — 뒤에 선 요청은 시간제 착수를 기다린다(단일과 같다).
-            const done = nextMove();
-            const stop = new Promise<"stop">((r) => {
-              explicitStopWaiter = () => r("stop");
-            });
-            const since = performance.now();
-            sendSearch(msg.commands);
-            const watch = firstLineWatch(since);
-            const ceiling = Math.max(100, Math.round(msg.turnMs)) + STOP_GRACE_MS;
-            const first = await Promise.race([
-              done.then(() => "done" as const),
-              stop,
-              watch.silent,
-              new Promise<"late">((r) => setTimeout(() => r("late"), ceiling)),
-            ]);
-            watch.cancel();
-            explicitStopWaiter = null;
-            if (first === "silent") {
-              throw new Error("멀티스레드 엔진이 착수 명령에 답하지 않습니다(입력 경합)");
-            }
-            if (first !== "done" && engineBusy) {
-              // 정지이거나, 예산을 넉넉히 넘겼다 — 멈춰 세우고 그때의 최선수를 받는다.
-              sendAll([{ kind: "stop" }]);
-              await within(done, STOP_GRACE_MS, "멀티스레드 엔진이 착수 정지에 답하지 않습니다");
-            }
+        // 대국 예산은 쓰지 않는다(0 = 무제한). 앞 명령이 남긴 값이 새어 들지 않게 매번 보낸다.
+        sendCommand(["INFO timeout_match 0"]);
+        if (!threaded) {
+          sendAll(msg.commands); // 단일 변형: 탐색이 이 호출 안에서 끝나고 좌표가 올라간다
+        } else {
+          // 멀티 변형: 좌표는 나중에 온다. 명시적 정지만 이것을 끊는다 — 뒤에 선 요청은 이 읽기가
+          // 끝나기를 기다린다(단일과 같다).
+          const done = nextMove();
+          const stop = new Promise<"stop">((r) => {
+            explicitStopWaiter = () => r("stop");
+          });
+          const since = performance.now();
+          sendSearch(msg.commands);
+          const watch = firstLineWatch(since);
+          const ceiling = Math.max(100, Math.round(msg.turnMs)) + STOP_GRACE_MS;
+          const first = await Promise.race([
+            done.then(() => "done" as const),
+            stop,
+            watch.silent,
+            new Promise<"late">((r) => setTimeout(() => r("late"), ceiling)),
+          ]);
+          watch.cancel();
+          explicitStopWaiter = null;
+          if (first === "silent") {
+            throw new Error("멀티스레드 엔진이 봇 읽기 명령에 답하지 않습니다(입력 경합)");
           }
-        } finally {
-          forwardMoves = false;
+          if (first !== "done" && engineBusy) {
+            // 정지이거나, 예산을 넉넉히 넘겼다 — 멈춰 세우고 그때의 최선수를 받는다.
+            sendAll([{ kind: "stop" }]);
+            await within(done, STOP_GRACE_MS, "멀티스레드 엔진이 봇 읽기 정지에 답하지 않습니다");
+          }
         }
         searching = false;
         maybeEmitSnapshot(true);
@@ -1353,7 +1321,6 @@ async function handle(msg: ToWorker, epoch: number): Promise<void> {
     // 요청이 「돌고 있는 분석」을 멈추려 들며 헛돈다.
     searching = false;
     engineBusy = false;
-    forwardMoves = false;
     explicitStopWaiter = null;
     post({ type: "fatal", message: describe(e) });
   }

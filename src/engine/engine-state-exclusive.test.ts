@@ -87,7 +87,8 @@ describe("자물쇠", () => {
 
     await store.getState().analyze(stones);
     expect(store.getState().analyzing).toBe(false);
-    await store.getState().play(stones, false, { turnMs: 1000 });
+    // 봇 질의도 받지 않는다(리뷰가 쥐고 있다).
+    await expect(store.getState().botSearch(stones, { nodes: 1000, nbest: 1 })).resolves.toBeNull();
     expect(searches(w)).toHaveLength(before);
     expect(w.posted.some((m) => m.type === "move")).toBe(false);
   });

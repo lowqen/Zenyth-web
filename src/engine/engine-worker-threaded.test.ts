@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import type { FromWorker, ToWorker } from "./engine-types";
+import type { EngineCommand, FromWorker, ToWorker } from "./engine-types";
 import { sleep, until } from "../test/wait";
 
 /**
@@ -130,12 +130,16 @@ const boot = (handshakeMs = 2_000): ToWorker => ({
 });
 const analyze = (id: number, totalMs = Infinity): ToWorker => ({
   type: "search",
-  mode: "analyze",
   setup: [{ kind: "yxboard", stones: [] }],
   repeat: [{ kind: "yxnbest", n: 5 }],
   totalMs,
   id,
 });
+/** 봇의 후보 읽기(`move`) 명령 — 빈 판에서 한 수. */
+const BOT_READ: EngineCommand[] = [
+  { kind: "yxboard", stones: [] },
+  { kind: "yxnbest", n: 1 },
+];
 /** 이 시점 이후 탐색 중에 나간 명령 중 YXSTOP 이 아닌 것. */
 const busyViolations = (from: number) =>
   sent.slice(from).filter((s) => s.busy && s.head !== "YXSTOP");
@@ -209,22 +213,19 @@ describe("엔진 워커 — 멀티 변형", () => {
     expect(done(5)!.reason).toBe("timeout");
   });
 
-  it("시간제 착수는 비동기로 오는 좌표를 대국에 올린다", async () => {
-    const before = of("bestMove").length;
-    send({ type: "move", commands: [{ kind: "begin" }], turnMs: 120, matchMs: 0, id: 6 });
+  it("봇 읽기는 비동기로 오는 좌표에서 끝난다", async () => {
+    send({ type: "move", commands: BOT_READ, turnMs: 120, id: 6 });
     await until(() => done(6) !== undefined);
     expect(done(6)!.reason).toBe("finished");
-    expect(of("bestMove").length).toBe(before + 1);
   });
 
-  it("시간제 착수 중 정지(지금 두기·무르기)는 YXSTOP 으로 곧 끝낸다", async () => {
+  it("봇 읽기 중 정지는 YXSTOP 으로 곧 끝낸다", async () => {
     const from = sent.length;
-    const before = of("bestMove").length;
-    send({ type: "move", commands: [{ kind: "begin" }], turnMs: 60_000, matchMs: 0, id: 7 });
+    send({ type: "move", commands: BOT_READ, turnMs: 60_000, id: 7 });
     await sleep(80);
     send({ type: "stop" });
     await until(() => done(7) !== undefined, 1000);
-    expect(of("bestMove").length).toBe(before + 1);
+    expect(done(7)!.reason).toBe("finished");
     expect(sent.slice(from).map((s) => s.head)).toContain("YXSTOP");
   });
 

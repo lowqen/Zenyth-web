@@ -213,16 +213,9 @@ export function gameStats(F: Features, rif: RifParseResult, best: Float32Array) 
   const MIN = 30;
   const node = (): Node => ({ n: zeros(), kids: new Map() });
   const root = node();
-  const opening26 = new Map<string, number[]>();
   for (let k = 0; k < F.nGames; k++) {
     const gi = idx.get(G.id[k]!)!;
     const cb = bandOf(meanR(k), COARSE);
-    const name = rif.openings.get(ex.opening[gi]!);
-    if (name) {
-      const q = opening26.get(name) ?? zeros();
-      q[cb]!++;
-      opening26.set(name, q);
-    }
     let at = root;
     at.n[cb]!++;
     for (const c of canonicalLine(gameCells(rif, gi).subarray(0, PLIES))) {
@@ -248,7 +241,6 @@ export function gameStats(F: Features, rif: RifParseResult, best: Float32Array) 
     plies: PLIES,
     minGames: MIN,
     format: "tree 의 마디는 [칸, 레이팅대별 판 수, ...다음 수]. 대칭 여덟 개를 하나로 합침",
-    openings26: Object.fromEntries([...opening26].sort((a, b) => sum(b[1]) - sum(a[1]))),
     tree: dump(root),
   };
 

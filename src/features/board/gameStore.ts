@@ -9,7 +9,7 @@ import {
 } from "../../core/model/game";
 import { result as refereeResult } from "../../core/model/referee";
 import { useBoardStore } from "./boardStore";
-import { onEngineBooted, setGameHandlers, useEngineStore } from "../../engine/engine-state";
+import { onEngineBooted, onEngineForbid, useEngineStore } from "../../engine/engine-state";
 import { isNativeVariant } from "../../engine/engine-client";
 import {
   RULE_ID,
@@ -179,10 +179,9 @@ export const useGameStore = create<GameState>((set, get) => {
   }
 
   // 엔진 쪽에 처리기를 걸어 둔다 — `engine-state` 는 판을 모르고, 판이 자기 손잡이를 등록한다.
-  setGameHandlers({
-    onForbid: (cells) =>
-      board().setForbidden(get().showForbidden && hasForbidden(get().rule) ? cells : []),
-  });
+  onEngineForbid((cells) =>
+    board().setForbidden(get().showForbidden && hasForbidden(get().rule) ? cells : []),
+  );
 
   /** 착수 — 사람이 두든 「정지」가 최선수를 두든 같은 문을 지난다. 렌주 금수와 승패 판정은 그대로다. */
   const placeChecked = (cell: Move): TapResult => {

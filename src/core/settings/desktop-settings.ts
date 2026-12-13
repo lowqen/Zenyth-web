@@ -18,7 +18,6 @@ export const FILE_NAME: Record<SettingsFile, string> = {
   main: "settings.txt",
   dev: "settings_dev.txt",
 };
-export const LINE_COUNT: Record<SettingsFile, number> = { main: 47, dev: 20 };
 
 type Kind =
   | { kind: "int"; min: number; max: number }

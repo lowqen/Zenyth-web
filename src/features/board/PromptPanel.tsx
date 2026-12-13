@@ -33,15 +33,6 @@ function Prompt() {
           </button>
         </Ask>
       );
-
-    case "info":
-      return (
-        <Ask kind={p.kind} text={p.text}>
-          <button type="button" onClick={g.dismissPrompt}>
-            {t("확인")}
-          </button>
-        </Ask>
-      );
   }
 }
 

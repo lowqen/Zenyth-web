@@ -31,10 +31,6 @@ export const LEVELS_ENGINE_SHA = LEVELS_FILE.engine.sha256;
 export const levelOf = (n: number): EngineLevel =>
   ENGINE_LEVELS[Math.max(1, Math.min(ENGINE_LEVELS.length, Math.round(n))) - 1]!;
 
-export function findBot(id: string): EngineLevel | undefined {
-  return ENGINE_LEVELS.find((l) => l.bot.id === id);
-}
-
 /** 봇의 레이팅. 아레나가 아직 안 쟀으면 목표. 봇의 수 고르기(북의 레이팅대 등)는 이 값을 쓴다. */
 export const ratingOf = (b: BotDefinition): number => b.rating ?? b.target;
 

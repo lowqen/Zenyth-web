@@ -295,7 +295,3 @@ export async function runSplit(
   for (const w of writers) w.finish();
   return got;
 }
-
-/** 기준별 통 — 화면이 결과를 짤 때. */
-export const SOLVED_BUCKETS = { solved: "solved", open: "open" } as const;
-export const UNDER_BUCKETS = { in: "in", out: "out" } as const;

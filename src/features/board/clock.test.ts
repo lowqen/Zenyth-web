@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   addIncrement,
-  engineTimeLeftMs,
   formatClock,
   freshClock,
   leftLabel,
@@ -42,14 +41,6 @@ describe("시계 계산", () => {
     expect(playerTimedOut(c)).toBe(true);
   });
 
-  it("엔진의 time_left 는 끝낸 차례만 뺀다(진행 중인 차례는 빼지 않는다, main.c:2742)", () => {
-    let c = startClock(freshClock(LIMITS), "computer");
-    c = tickClock(c, 5_000);
-    expect(engineTimeLeftMs(c)).toBe(60_000);
-    c = addIncrement(startClock(c, "human"), "computer");
-    expect(engineTimeLeftMs(c)).toBe(57_000);
-  });
-
   it("라벨 — hh:mm:ss, 제한이 없으면 99:59:59", () => {
     expect(formatClock(3_725_000)).toBe("01:02:05");
     expect(formatClock(400 * 3_600_000)).toBe("99:59:59");
@@ -61,15 +52,14 @@ describe("시계 계산", () => {
     );
   });
 
-  it("차례 한도는 엔진 착수 시간, 무제한이면 대국 한도", () => {
+  it("차례 한도는 대국 한도와 같다", () => {
     const s = { ...CLOCK_DEFAULTS, enabled: true, matchSec: 300, incrementSec: 5 };
-    expect(limitsOf(s, 3_000)).toEqual({
+    expect(limitsOf(s)).toEqual({
       limited: true,
       matchLimitMs: 300_000,
-      turnLimitMs: 3_000,
+      turnLimitMs: 300_000,
       incrementMs: 5_000,
     });
-    expect(limitsOf(s, 0).turnLimitMs).toBe(300_000);
   });
 });
 
@@ -79,7 +69,6 @@ describe("시계 스토어 — 봇 대국이 넘긴다", () => {
 
   beforeEach(() => {
     st().setSettings({ enabled: true, matchSec: 60, incrementSec: 2, checkTimeout: true });
-    st().setMoveTime(5_000);
     st().reset();
     st().setActive(true);
   });
@@ -106,7 +95,7 @@ describe("시계 스토어 — 봇 대국이 넘긴다", () => {
 
   it("사람의 시간이 다 되면 한 번 표시한다", () => {
     st().start("human");
-    tickClockNow(5_001); // 차례 한도 5초
+    tickClockNow(60_001); // 대국 한도 60초
     expect(c().timedOutNotified).toBe(true);
   });
 

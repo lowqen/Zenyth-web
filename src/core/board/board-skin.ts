@@ -90,26 +90,3 @@ export function readBoardSkin(root: Element): BoardSkin {
     chipRim: rim === "" ? null : rim,
   };
 }
-
-/** 시험과 SSR 용. 브라우저 밖에서도 렌더러를 부를 수 있어야 한다. */
-export const FALLBACK_SKIN: BoardSkin = {
-  // 나무 넷은 라이트 스킴의 메이플(Maple 76 · 70 · 40 · 30)과 같다.
-  wood: "#DBB487",
-  woodEdge: "#CAA377",
-  line: "#79562B",
-  label: "#603F11",
-  blackHigh: "#3D362C",
-  blackLow: "#100A03",
-  blackRim: "#070300",
-  whiteHigh: "#FBFAF8",
-  whiteLow: "#DAD4CA",
-  whiteRim: "#94897A",
-  stoneShadow: "rgb(0 0 0 / 0.251)",
-  lastMove: "#4C7A57",
-  best: "#F3D9A8",
-  bestHalo: "rgb(0 0 0 / 0.4)",
-  candidate: "#3F6B4A",
-  forbid: "#B4453A",
-  blocked: "#524A40",
-  chipRim: null,
-};

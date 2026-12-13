@@ -135,11 +135,3 @@ export function threatsIfPlaced(g: Grid, m: Move, color: Color, rule: FiveRule =
   g.set(m.x, m.y, EMPTY);
   return t;
 }
-
-const KIND_RANK: Record<ThreatKind, number> = { five: 4, openFour: 3, four: 2, three: 1 };
-/** 위협 목록에서 가장 센 것. */
-export function strongest(threats: readonly Threat[]): Threat | null {
-  let best: Threat | null = null;
-  for (const t of threats) if (!best || KIND_RANK[t.kind] > KIND_RANK[best.kind]) best = t;
-  return best;
-}

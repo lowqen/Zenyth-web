@@ -144,11 +144,6 @@ export function chip(p: TagPalette, position: number, bold = false): TagColors {
   return { fill: toHex(dim(p, ladderColor(position))), ink: "#FFFFFF", bold };
 }
 
-/** 무승부는 반쪽 승리가 아니다 — 슬레이트와 같은 순위에서 옆으로 비켜선 초록. */
-export const DRAW_FILL = "#2E623B";
-/** 보드 텍스트는 값이 아니라 메모다 — 사다리 밖의 양피지와 잉크. */
-export const NOTE_COLORS: TagColors = { fill: "#F2E7D3", ink: "#57452C", bold: false };
-
 export type TagKind = "win" | "lose" | "rate";
 
 export function colorsForTag(p: TagPalette, kind: TagKind, winRatePct?: number): TagColors {

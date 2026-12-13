@@ -66,7 +66,7 @@ describe("판", () => {
   it("새 판은 판과 물음을 함께 비운다", () => {
     fresh();
     g().tap(move(7, 7));
-    useGameStore.setState({ prompt: { kind: "info", text: "x" } });
+    useGameStore.setState({ prompt: { kind: "forbidden", cell: move(0, 0) } });
     g().newGame();
     expect(stones()).toHaveLength(0);
     expect(g().prompt).toBeNull();
@@ -158,7 +158,7 @@ describe("이동 바 — 처음·뒤로·앞으로·끝", () => {
     fresh();
     playThree();
     g().undoMove();
-    useGameStore.setState({ prompt: { kind: "info", text: "x" } });
+    useGameStore.setState({ prompt: { kind: "forbidden", cell: move(0, 0) } });
     g().redoMove();
     g().redoAll();
     expect(stones()).toHaveLength(2);

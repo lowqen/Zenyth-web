@@ -10,7 +10,7 @@ import { PositionCard, PositionStrip } from "./PositionCard";
 import { useBoardDb, useBoardDbSync } from "./boardDb";
 import { dbCellTag } from "../database/dbTags";
 import { useDbStore } from "../database/dbStore";
-import { PromptPanel } from "./OpeningPanel";
+import { PromptPanel } from "./PromptPanel";
 import { LinkBackupBanner } from "./LinkBackupBanner";
 import { MoveToolbar } from "./MoveToolbar";
 import { SummaryLine } from "./SummaryLine";

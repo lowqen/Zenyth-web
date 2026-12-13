@@ -16,12 +16,12 @@ import {
  * 바뀌는데, 대국 스토어를 구독하는 쪽(판 저장)이 그때마다 깨면 안 된다. 시계를 움직이는 것(누구 차례인가 · 증분)은
  * 봇 대국이 이 스토어의 손잡이로 한다 — 이 스토어는 대국을 모른다. 2026-12-12 까지는 보드 [대국] 탭이 움직였다.
  *
- * 한도는 설정에서 온다: 대국 한도 · 수당 증분은 여기 설정, 차례 한도는 `moveTimeMs`(0 이면 대국 한도 — 봇 대국은
- * 넣지 않는다). 데스크톱의 `timeout_turn` · `timeout_match` · `increment` 와 같은 뜻이다.
+ * 한도는 설정에서 온다: 대국 한도 · 수당 증분. 차례 한도는 따로 두지 않는다(대국 한도와 같다). 데스크톱의
+ * `timeout_match` · `increment` 와 같은 뜻이다.
  */
 
 export interface ClockSettings {
-  /** 시계를 쓴다 — 켜면 엔진도 이 시간으로 둔다(`timeout_match` · `time_left`). */
+  /** 시계를 쓴다 — 켜면 봇 대국에 차례 · 대국 한도가 걸린다(봇의 읽기 시간과는 따로다). */
   enabled: boolean;
   /** 대국 한도(초) — 한 사람 몫. */
   matchSec: number;
@@ -72,13 +72,13 @@ function sanitize(s: ClockSettings): ClockSettings {
   };
 }
 
-/** 설정 + 엔진 착수 시간 → 시계 한도. */
-export function limitsOf(s: ClockSettings, moveTimeMs: number): ClockLimits {
+/** 설정 → 시계 한도. 차례 한도는 대국 한도와 같다. */
+export function limitsOf(s: ClockSettings): ClockLimits {
   const matchLimitMs = s.matchSec * 1000;
   return {
     limited: s.enabled,
     matchLimitMs,
-    turnLimitMs: moveTimeMs > 0 ? moveTimeMs : matchLimitMs,
+    turnLimitMs: matchLimitMs,
     incrementMs: s.incrementSec * 1000,
   };
 }
@@ -88,10 +88,7 @@ interface ClockState {
   clock: GameClock;
   /** 봇 대국 화면에서 승부가 나지 않았다 — 이때만 흐른다(봇 대국 스토어가 정한다). */
   active: boolean;
-  /** 엔진 착수 시간(ms) — 차례 한도가 된다. 대국 스토어가 넣는다. */
-  moveTimeMs: number;
   setSettings: (patch: Partial<ClockSettings>) => void;
-  setMoveTime: (ms: number) => void;
   setActive: (on: boolean) => void;
   /** 새 대국 — 쓴 시간을 비우고 사람 차례로 시작한다(앱 · 데스크톱과 같다). */
   reset: () => void;
@@ -106,21 +103,15 @@ let lastTick = 0;
 
 export const useClockStore = create<ClockState>()((set, get) => {
   const settings = load();
-  const limits = () => limitsOf(get().settings, get().moveTimeMs);
+  const limits = () => limitsOf(get().settings);
   return {
     settings,
-    clock: freshClock(limitsOf(settings, 0), "human"),
+    clock: freshClock(limitsOf(settings), "human"),
     active: false,
-    moveTimeMs: 0,
     setSettings: (patch) => {
       const next = sanitize({ ...get().settings, ...patch });
       save(next);
       set({ settings: next });
-      set({ clock: withLimits(get().clock, limits()) });
-    },
-    setMoveTime: (ms) => {
-      if (ms === get().moveTimeMs) return;
-      set({ moveTimeMs: ms });
       set({ clock: withLimits(get().clock, limits()) });
     },
     setActive: (active) => {

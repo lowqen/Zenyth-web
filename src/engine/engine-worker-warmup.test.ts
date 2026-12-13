@@ -127,9 +127,8 @@ describe("기동 — 공유 가중치와 예열", () => {
     expect(threads).toBeGreaterThan(start);
     expect(Math.max(hash, threads)).toBeLessThan(sent.indexOf("INFO timeout_turn 150"));
     expect(sent.filter((s) => s.startsWith("INFO thread_num"))).toHaveLength(1);
-    // 예열의 수순·좌표는 스냅샷이나 착수로 새지 않는다.
+    // 예열의 수순은 스냅샷으로 새지 않는다.
     expect(of("snapshot")).toHaveLength(0);
-    expect(of("bestMove")).toHaveLength(0);
     const lines = of("console").flatMap((c) => c.lines);
     expect(lines.join("\n")).toContain("예열 탐색");
     expect(lines.join("\n")).toContain("SHA-256 확인");
@@ -138,7 +137,6 @@ describe("기동 — 공유 가중치와 예열", () => {
   it("예열 뒤의 첫 분석은 평소처럼 집계된다", async () => {
     send({
       type: "search",
-      mode: "analyze",
       setup: [{ kind: "yxboard", stones: [] }],
       repeat: [{ kind: "yxnbest", n: 1 }],
       totalMs: 300,

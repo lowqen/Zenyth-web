@@ -174,14 +174,6 @@ export function toHex(c: Rgb): string {
   return `#${ch(c.r)}${ch(c.g)}${ch(c.b)}`.toUpperCase();
 }
 
-/** `#RRGGBBAA` — 알파가 있는 것은 보드 그림자·후광뿐이다. */
-export function toHexAlpha(c: Rgb, alpha: number): string {
-  const a = Math.min(255, Math.max(0, Math.round(alpha * 255)))
-    .toString(16)
-    .padStart(2, "0");
-  return `${toHex(c)}${a}`.toUpperCase();
-}
-
 /** 위 수식이 편집되다가 램프가 조용히 납작해지는 것을 막는 보호대. */
 export function rampIsMonotone(r: TonalRamp): boolean {
   const tones: number[] = [];

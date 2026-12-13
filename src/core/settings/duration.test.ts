@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   ANALYSIS_TIME_SPEC,
-  MOVE_TIME_SPEC,
   PROVE_MAX_SPEC,
   REVIEW_TIME_SPEC,
   durationText,
@@ -9,6 +8,16 @@ import {
   parseDuration,
   type DurationSpec,
 } from "./duration";
+
+/** 시험용 칸 — 0.5초부터 1시간, 무제한 있음, 0.1초 눈금. */
+const MOVE_TIME_SPEC: DurationSpec = {
+  minMs: 500,
+  maxMs: 3_600_000,
+  defaultMs: 0,
+  unit: "s",
+  unlimited: true,
+  stepMs: 100,
+};
 
 const ms = (text: string, spec: DurationSpec = MOVE_TIME_SPEC) => parseDuration(text, spec).ms;
 const kind = (text: string, spec: DurationSpec = MOVE_TIME_SPEC) => parseDuration(text, spec).kind;

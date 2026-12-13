@@ -56,8 +56,6 @@ export const EN: Readonly<Record<string, string>> = {
   렌주: "Renju",
   스왑1: "Swap1",
   스왑2: "Swap2",
-  "웹 버전은 렌주만 지원합니다({rule}은 없습니다). 엔진 가중치를 규칙마다 10MB씩 받아야 해서, 웹에서는 렌주 것만 싣습니다. 다른 규칙은 안드로이드 앱이나 데스크톱 Yixin 을 쓰세요.":
-    "The web version supports renju only ({rule} is not available). Engine weights are 10 MB per rule, so the web ships only the renju set. Use the Android app or desktop Yixin for other rules.",
 
   // ── 보드 — 탭 · 퀵 바 · 이동 바 · 대국 카드 · 조작부 ──
   대국: "Play",
