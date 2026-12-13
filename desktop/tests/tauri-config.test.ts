@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { siteHeaders } from "../../scripts/headers.ts";
 import { GAME_FILE_FORMATS } from "../../src/core/model/game-file.ts";
-import { NATIVE_BUILDS } from "../../src/engine/engine-client.ts";
+import { NATIVE_BUILDS } from "../../src/engine/engine-variants.ts";
 
 /**
  * 데스크톱 셸(src-tauri) 설정이 웹의 원본과 어긋나지 않는가 — 데스크톱 Z2.

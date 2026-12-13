@@ -13,7 +13,7 @@ name: 엔진 릴리스 (WASM 산출물)
 #
 # **네 변형을 한 빌드에서 낸다** — SIMD 멀티·단일과 그 relaxed 판(`-mrelaxed-simd`).
 # 앱이 relaxed 지원을 감지해 relaxed 멀티 → 멀티 → relaxed 단일 → 단일 순으로 띄운다
-# (engine-client.ts). 커밋된 .js 는 같은 빌드의 .wasm·.data 와 짝이어야 한다(글루에 데이터
+# (engine-variants.ts 의 planVariants). 커밋된 .js 는 같은 빌드의 .wasm·.data 와 짝이어야 한다(글루에 데이터
 # 패키지 목록이 박힌다) — 빌드 스크립트가 네 글루의 목록과 .data 가 모두 같음을 확인하고
 # rapfi.data 하나로 낸다. 새 태그로 낸다: 앞 릴리스를 지우고 다시 만드는 사이에 web·deploy 가
 # 깨지지 않게.
