@@ -46,6 +46,7 @@ import {
   untilWrote,
   type DbPort,
 } from "./dbChannel";
+import { readJsonPref, writeJsonPref } from "../../data/prefs";
 
 /**
  * 엔진 DB(yixindb)의 화면 쪽 — 앱 `DatabaseRepositoryImpl` 의 웹판(W8).
@@ -148,8 +149,8 @@ export function sanitizeDbSettings(s: Partial<DbSettings>): DbSettings {
 
 function loadSettings(): DbSettings {
   try {
-    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(SETTINGS_KEY);
-    return raw ? sanitizeDbSettings(JSON.parse(raw) as Partial<DbSettings>) : DEFAULT_DB_SETTINGS;
+    const raw = readJsonPref(SETTINGS_KEY) as Partial<DbSettings> | null;
+    return raw ? sanitizeDbSettings(raw) : DEFAULT_DB_SETTINGS;
   } catch {
     return DEFAULT_DB_SETTINGS;
   }
@@ -506,11 +507,7 @@ export const useDbStore = create<DbState>((set, get) => {
   };
 
   const persist = (s: DbSettings) => {
-    try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
-    } catch {
-      /* 이번 세션만 */
-    }
+    writeJsonPref(SETTINGS_KEY, s);
   };
 
   return {

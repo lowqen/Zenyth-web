@@ -27,6 +27,7 @@ import { JosekiComment } from "./JosekiComment";
 import { useJosekiStore } from "./josekiStore";
 import { TreeView } from "./TreeView";
 import { langOf, t } from "../../i18n/i18n";
+import { useStepKeys } from "./useStepKeys";
 
 /**
  * 정석 편집 · 재생(W9) — 왼쪽 트리, 오른쪽 판과 메모.
@@ -122,22 +123,7 @@ export function JosekiEditor() {
   }, [node, moves, jk.boardSize, board.palette, board.textScale, board.showNumbers]);
 
   // 키보드: ← → 처음/끝(Home/End) — 메모 · 입력칸에서는 글자 이동이 먼저다.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      // 보드에 초점이 있으면 방향키는 보드 커서의 것이다(`defaultPrevented`).
-      if (e.defaultPrevented) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (e.key === "ArrowLeft") s.back();
-      else if (e.key === "ArrowRight") s.forward();
-      else if (e.key === "Home") s.first();
-      else if (e.key === "End") s.last();
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [s]);
+  useStepKeys(() => s);
 
   const flushDraft = () => {
     if (draft !== node.comment) s.setNodeComment(draft);

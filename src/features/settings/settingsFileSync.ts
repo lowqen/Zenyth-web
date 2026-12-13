@@ -16,6 +16,7 @@ import { useReviewStore } from "../research/review/reviewStore";
 import { applyWeb, loadDesktopBase, readWeb, saveDesktopBase } from "./desktopBridge";
 import { useSettingsStore } from "./settingsStore";
 import { t } from "../../i18n/i18n";
+import { readJsonPref, writeJsonPref } from "../../data/prefs";
 
 /**
  * 데스크톱 Z4 — `settings.txt` · `settings_dev.txt` 를 **직접** 읽고 쓴다(웹의 가져오기 · 내보내기 대신).
@@ -54,8 +55,7 @@ interface Prefs {
 
 function loadPrefs(): Prefs {
   try {
-    const raw = localStorage.getItem(PREF_KEY);
-    const p = raw ? (JSON.parse(raw) as Partial<Prefs>) : {};
+    const p = (readJsonPref(PREF_KEY) ?? {}) as Partial<Prefs>;
     return {
       enabled: typeof p.enabled === "boolean" ? p.enabled : true,
       dir: typeof p.dir === "string" ? p.dir : "",
@@ -66,11 +66,7 @@ function loadPrefs(): Prefs {
 }
 
 function savePrefs(p: Prefs) {
-  try {
-    localStorage.setItem(PREF_KEY, JSON.stringify(p));
-  } catch {
-    /* 이번 세션만 */
-  }
+  writeJsonPref(PREF_KEY, p);
 }
 
 interface SettingsFileState extends Prefs {

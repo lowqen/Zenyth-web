@@ -10,6 +10,7 @@ import {
   type ClockSide,
   type GameClock,
 } from "../../core/model/clock";
+import { readJsonPref, writeJsonPref } from "../../data/prefs";
 
 /**
  * 대국 시계의 스토어(데스크톱 Z4) — 봇 대국 스토어(`features/play/playStore`)와 따로 둔다. 시계는 250ms 마다
@@ -46,7 +47,7 @@ const TICK_MS = 250;
 
 function load(): ClockSettings {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<ClockSettings> | null;
+    const raw = (readJsonPref(KEY) ?? null) as Partial<ClockSettings> | null;
     return raw ? sanitize({ ...CLOCK_DEFAULTS, ...raw }) : CLOCK_DEFAULTS;
   } catch {
     return CLOCK_DEFAULTS;
@@ -54,11 +55,7 @@ function load(): ClockSettings {
 }
 
 function save(s: ClockSettings) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {
-    /* 저장이 안 돼도 이번 세션은 그대로 돈다 */
-  }
+  writeJsonPref(KEY, s);
 }
 
 function sanitize(s: ClockSettings): ClockSettings {

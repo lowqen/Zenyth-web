@@ -16,7 +16,7 @@ import { NO_LAPSE, type BotDefinition } from "../src/core/bots/definition";
 import { blindPlacements, placementsFor } from "../src/core/bots/engine-port";
 import { chooseMove, newBotGameState } from "../src/core/bots/policy";
 import { seededRng } from "../src/core/bots/rng";
-import type { Move } from "../src/core/model/move";
+import { lowerLabel, type Move } from "../src/core/model/move";
 import { CoordMapper, serialize } from "../src/engine/engine-protocol";
 import { nativePort } from "./bot-native-port";
 import { pickRapfiEngine } from "./rapfi-engine";
@@ -25,7 +25,7 @@ const SIZE = 15;
 const coord = new CoordMapper(SIZE);
 
 const m = (x: number, y: number): Move => ({ x, y });
-const label = (p: Move) => `${String.fromCharCode(97 + p.x)}${SIZE - p.y}`;
+const label = (p: Move) => lowerLabel(p, SIZE);
 
 function bot(skill: Partial<BotDefinition["skill"]>): BotDefinition {
   return {

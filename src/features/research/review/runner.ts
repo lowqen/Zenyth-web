@@ -1,5 +1,5 @@
 import { result as refereeResult } from "../../../core/model/referee";
-import type { Move } from "../../../core/model/move";
+import { lowerLabel, type Move } from "../../../core/model/move";
 import {
   EMPTY_RECORD,
   SKIP_OPENING_N,
@@ -163,7 +163,7 @@ export function engineLogLine(
     if (st.timeMs !== null) parts.push(`${Math.round(st.timeMs)}ms`);
     if (st.speed !== null) parts.push(`${compact(st.speed)}/s`);
   }
-  const best = rec.best ? `${String.fromCharCode(97 + rec.best.x)}${size - rec.best.y}` : "-";
+  const best = rec.best ? lowerLabel(rec.best, size) : "-";
   parts.push(t("최선 {best}", { best }));
   if (rec.blackMate !== 0)
     parts.push(`${rec.blackMate > 0 ? t("흑") : t("백")} M${Math.abs(rec.blackMate)}`);

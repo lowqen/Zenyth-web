@@ -58,6 +58,7 @@ import {
   removeFolder,
   sourceOf,
 } from "./sources";
+import { readPref, writePref } from "../../data/prefs";
 
 /**
  * 라이브러리 화면의 상태(라이브러리 계획 §6 · L2) — 항목 목록 · 파일 크기 · 통계 세기 · 휴지통, 그리고 «열기» 동선.
@@ -177,21 +178,8 @@ let jobHandle: OpHandle<unknown> | null = null;
 
 const SOURCE_KEY = "rapfi.library.source";
 
-function readSourceId(): string {
-  try {
-    return localStorage.getItem(SOURCE_KEY) ?? BROWSER_SOURCE_ID;
-  } catch {
-    return BROWSER_SOURCE_ID;
-  }
-}
-
-function writeSourceId(id: string): void {
-  try {
-    localStorage.setItem(SOURCE_KEY, id);
-  } catch {
-    /* 이번 세션만 */
-  }
-}
+const readSourceId = (): string => readPref(SOURCE_KEY) ?? BROWSER_SOURCE_ID;
+const writeSourceId = (id: string): void => void writePref(SOURCE_KEY, id);
 
 /** 본 파일 + 저널 크기 — 읽지 않는다. 소스에 닿을 수 없으면 0(통계 세기도 건너뛴다). */
 async function fileSize(e: LibraryMetaRow, access: Record<string, SourceAccess>): Promise<number> {

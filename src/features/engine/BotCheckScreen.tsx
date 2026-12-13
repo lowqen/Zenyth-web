@@ -6,6 +6,7 @@ import { storeEnginePort } from "../../engine/bot-port";
 import { useEngineStore } from "../../engine/engine-state";
 import { t } from "../../i18n/i18n";
 import planJson from "./bot-check-plan.json";
+import { readJsonPref, writeJsonPref } from "../../data/prefs";
 
 interface PlanGame {
   id: number;
@@ -32,7 +33,7 @@ const STORE_KEY = "zenyth.botCheck.v1";
 
 function load(): Done[] {
   try {
-    const x = JSON.parse(localStorage.getItem(STORE_KEY) ?? "null") as {
+    const x = (readJsonPref(STORE_KEY) ?? null) as {
       engine: string;
       games: Done[];
     } | null;
@@ -41,8 +42,7 @@ function load(): Done[] {
     return [];
   }
 }
-const save = (games: Done[]) =>
-  localStorage.setItem(STORE_KEY, JSON.stringify({ engine: PLAN.engine, games }));
+const save = (games: Done[]) => writeJsonPref(STORE_KEY, { engine: PLAN.engine, games });
 
 /**
  * 기준 폰 확인(`/dev/bot-check`, docs/봇-대국-설계.md §4.4 «같은지 확인»). 메뉴에 없다. 아레나의 `device` 대진표를

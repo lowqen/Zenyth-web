@@ -39,6 +39,14 @@ export const fromKey = (key: number, size = DEFAULT_SIZE): Move => ({
 export const label = (m: Move, size = DEFAULT_SIZE): string =>
   `${String.fromCharCode(65 + m.x)}${size - m.y}`;
 
+/** 소문자 칸 이름(`h8`) — 기보 · 오프닝 나무 · 리뷰 기록이 쓰는 꼴. 화면의 대문자는 `label`. */
+export const lowerLabel = (m: Move, size = DEFAULT_SIZE): string =>
+  `${String.fromCharCode(97 + m.x)}${size - m.y}`;
+
+/** 칸 번호(`y * size + x`)의 소문자 이름(`mo_cell_name`). */
+export const cellName = (cell: number, size = DEFAULT_SIZE): string =>
+  lowerLabel(fromKey(cell, size), size);
+
 /**
  * `label()` 의 역 — 앱 `Move.fromLabel` 과 같은 규칙. 대소문자를 가리지 않고(`h8` = `H8`),
  * 판 밖이거나 읽을 수 없으면 `null`.

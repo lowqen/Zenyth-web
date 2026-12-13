@@ -40,7 +40,7 @@ import {
 import { ROSTER } from "../src/core/bots/roster";
 import { seededRng } from "../src/core/bots/rng";
 import { EV_SCALE, rawValue } from "../src/core/bots/values";
-import type { Move } from "../src/core/model/move";
+import { lowerLabel, type Move } from "../src/core/model/move";
 import { nativePort } from "./bot-native-port";
 import { pickRapfiEngine } from "./rapfi-engine";
 
@@ -60,7 +60,7 @@ const CHECK_NODES = 16_000;
  */
 const NOISE = 0.6;
 
-const lab = (p: Move) => `${String.fromCharCode(97 + p.x)}${SIZE - p.y}`;
+const lab = (p: Move) => lowerLabel(p, SIZE);
 const dist = (p: Move, ms: readonly Move[]) =>
   Math.min(...ms.map((q) => Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y))));
 

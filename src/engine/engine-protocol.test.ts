@@ -167,6 +167,8 @@ describe("파싱 — INFO 스트림", () => {
     expect(p("INFO EVAL -M3")).toMatchObject({ kind: "infoEval", mate: -3, cp: null });
     expect(p("INFO EVAL 814")).toMatchObject({ kind: "infoEval", mate: null, cp: 814 });
     expect(p("INFO EVAL -120")).toMatchObject({ kind: "infoEval", mate: null, cp: -120 });
+    // 이미 진 국면은 «-M0» — mate 가 -0 이어야 봇이 지는 쪽으로 읽는다(values.mateSign).
+    expect(Object.is((p("INFO EVAL -M0") as { mate: number }).mate, -0)).toBe(true);
   });
 
   it("WINRATE 와 카운터", () => {

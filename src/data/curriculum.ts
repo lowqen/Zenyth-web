@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { cleanCurriculum, type CurriculumFile } from "../core/curriculum/schema";
 import { msg } from "../i18n/i18n";
+import { readJsonPref, writeJsonPref } from "./prefs";
 
 /**
  * 공식 정석 커리큘럼 받기 · 진도(docs/engineering-notes.md §6).
@@ -39,8 +40,7 @@ interface CurriculumState {
 
 function readProgress(): Record<string, LessonProgress> {
   try {
-    const raw = localStorage.getItem(PROGRESS_KEY);
-    const v = raw ? (JSON.parse(raw) as unknown) : null;
+    const v = readJsonPref(PROGRESS_KEY);
     if (!v || typeof v !== "object") return {};
     const out: Record<string, LessonProgress> = {};
     for (const [k, p] of Object.entries(v as Record<string, unknown>)) {
@@ -59,11 +59,7 @@ function readProgress(): Record<string, LessonProgress> {
 }
 
 function writeProgress(p: Record<string, LessonProgress>) {
-  try {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
-  } catch {
-    /* 이번 세션만 */
-  }
+  writeJsonPref(PROGRESS_KEY, p);
 }
 
 export const useCurriculum = create<CurriculumState>((set, get) => ({

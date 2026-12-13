@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { cellName } from "../model/move";
 import {
   MO_MAX_STONES,
   MoveOrderSet,
-  cellName,
   formatCount,
   formatPlies,
   opening26Of,

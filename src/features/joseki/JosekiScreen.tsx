@@ -8,6 +8,7 @@ import { JosekiList } from "./JosekiList";
 import { useJosekiStore } from "./josekiStore";
 import { PageTitle } from "../../app/PageTitle";
 import { useSlidingPill } from "../../components/useSlidingPill";
+import { readPref, writePref } from "../../data/prefs";
 
 /**
  * 정석 — 두 탭.
@@ -24,13 +25,7 @@ import { useSlidingPill } from "../../components/useSlidingPill";
 type Tab = "official" | "mine";
 const TAB_KEY = "rapfi.joseki.tab";
 
-function loadTab(): Tab {
-  try {
-    return localStorage.getItem(TAB_KEY) === "mine" ? "mine" : "official";
-  } catch {
-    return "official";
-  }
-}
+const loadTab = (): Tab => (readPref(TAB_KEY) === "mine" ? "mine" : "official");
 
 export function JosekiScreen() {
   const open = useJosekiStore((s) => s.current !== null);
@@ -55,11 +50,7 @@ export function JosekiScreen() {
     setTabState(next);
     // 내 정석으로 가면 레슨 링크는 주소에서 걷는다 — 새로고침이 다시 레슨으로 끌고 가지 않게.
     if (next === "mine" && linked) setParams({}, { replace: true });
-    try {
-      localStorage.setItem(TAB_KEY, next);
-    } catch {
-      /* 이번 세션만 */
-    }
+    writePref(TAB_KEY, next);
   };
 
   return (

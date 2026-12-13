@@ -1,4 +1,4 @@
-import { DEFAULT_SIZE, sameMove, type Move } from "../model/move";
+import { DEFAULT_SIZE, lowerLabel, sameMove, type Move } from "../model/move";
 import { localized, msg, t } from "../../i18n/i18n";
 
 /**
@@ -376,7 +376,7 @@ function comment(g: GradedMove, d: ReviewData, n: number): string {
 
 /** `review_coordstr`(main.c:6982): 소문자 열 + 아래에서 센 행, 없으면 `-`. */
 export const coord = (m: Move | null | undefined, size = DEFAULT_SIZE): string =>
-  m ? `${String.fromCharCode(97 + m.x)}${size - m.y}` : "-";
+  m ? lowerLabel(m, size) : "-";
 
 /** `mq_tally`(main.c:1585): 쪽마다 등급별 수와 정확도. */
 export function tally(graded: readonly GradedMove[]): ReviewTally {

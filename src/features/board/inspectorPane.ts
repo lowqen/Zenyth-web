@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { readPref, writePref } from "../../data/prefs";
 
 /**
  * 보드 옆 칸이 무엇을 펼치나 — **개요**(카드) 또는 **로그**(엔진 상태 · 콘솔). 넓은 보드의 인스펙터와 휴대폰
@@ -11,13 +12,7 @@ export type InspectorPane = "overview" | "log";
 
 const KEY = "rapfi.open.inspector-log";
 
-function read(): InspectorPane {
-  try {
-    return localStorage.getItem(KEY) === "1" ? "log" : "overview";
-  } catch {
-    return "overview";
-  }
-}
+const read = (): InspectorPane => (readPref(KEY) === "1" ? "log" : "overview");
 
 interface PaneState {
   pane: InspectorPane;
@@ -28,11 +23,7 @@ export const useInspectorPane = create<PaneState>((set) => ({
   pane: read(),
   setPane: (pane) => {
     set({ pane });
-    try {
-      localStorage.setItem(KEY, pane === "log" ? "1" : "0");
-    } catch {
-      /* 이번 세션만 */
-    }
+    writePref(KEY, pane === "log" ? "1" : "0");
   },
 }));
 

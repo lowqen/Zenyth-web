@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { BoardCanvas } from "../../../core/board/BoardCanvas";
 import { emptyRender, type BoardRender } from "../../../core/board/board-renderer";
 import type { TagKind } from "../../../core/board/ladder";
@@ -46,6 +46,7 @@ import { TreeView } from "../TreeView";
 import { IssueList } from "./StudioParts";
 import { lessonIn, useReview, type DraftInfo } from "./reviewStore";
 import { useStudio } from "./studioStore";
+import { useStepKeys } from "../useStepKeys";
 
 /**
  * 스튜디오의 «검토»(정석 확장 P3) — `content/joseki/drafts/` 의 초안을 **배포본에 얹어 본 모습**으로 보고 승인한다.
@@ -266,23 +267,17 @@ export function ReviewWorkspace({ open }: { open: Opened }) {
   const lesson = d.lesson;
 
   // 키보드: ← → Home End
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      const st = useReview.getState();
-      const l = lessonIn(st.open, st.lesson)?.lesson;
-      if (!l) return;
-      if (e.key === "ArrowLeft") st.go(st.path.slice(0, -1));
-      else if (e.key === "ArrowRight") st.go(stepForward(l.root, st.path));
-      else if (e.key === "Home") st.go([]);
-      else if (e.key === "End") st.go(mainLineFrom(l.root, st.path));
-      else return;
-      e.preventDefault();
+  useStepKeys(() => {
+    const st = useReview.getState();
+    const l = lessonIn(st.open, st.lesson)?.lesson;
+    if (!l) return null;
+    return {
+      back: () => st.go(st.path.slice(0, -1)),
+      forward: () => st.go(stepForward(l.root, st.path)),
+      first: () => st.go([]),
+      last: () => st.go(mainLineFrom(l.root, st.path)),
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  });
 
   const shown = useMemo(() => (lesson ? resolveNode(lesson.root, "ko") : null), [lesson]);
   const node = lesson ? (nodeAt(lesson.root, d.path) ?? lesson.root) : null;

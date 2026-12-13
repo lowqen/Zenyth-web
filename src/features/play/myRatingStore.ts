@@ -9,6 +9,7 @@ import {
 } from "../../core/bots/reference";
 import { botInfo } from "../../core/bots/roster";
 import { db, type BotGameRow } from "../../data/db";
+import { readJsonPref, writeJsonPref } from "../../data/prefs";
 
 /**
  * 내 렌주 레이팅 추정(docs/봇-대국-설계.md §7.2)의 화면 쪽 상태. 원자료는 IndexedDB `botGames` 이고, 숫자는 늘 그
@@ -40,7 +41,7 @@ interface Saved {
 
 function loadRef(): Saved {
   try {
-    const x = JSON.parse(localStorage.getItem(REF_KEY) ?? "null") as Partial<Saved> | null;
+    const x = (readJsonPref(REF_KEY) ?? null) as Partial<Saved> | null;
     return {
       profile: validProfile(x?.profile ?? null) ? x!.profile! : null,
       round: Number.isInteger(x?.round) && x!.round! >= 0 ? x!.round! : 0,
@@ -51,11 +52,7 @@ function loadRef(): Saved {
 }
 
 function saveRef(s: Saved) {
-  try {
-    localStorage.setItem(REF_KEY, JSON.stringify(s));
-  } catch {
-    /* 저장이 안 돼도 이번 세션은 돈다 */
-  }
+  writeJsonPref(REF_KEY, s);
 }
 
 /** 판들로 추정을 다시 계산한다. */

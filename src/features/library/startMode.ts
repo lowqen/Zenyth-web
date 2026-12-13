@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { readPref, writePref } from "../../data/prefs";
 
 /**
  * «DB 열 때 시작 국면»(설정 ▸ 일반 ▸ 라이브러리, L5-6 P3) — «이 DB 열기»가 판에 놓는 곳. 앱 `StartMode` 와 같은 값.
@@ -19,22 +20,10 @@ const KEY = "zenyth.library.openAt";
 export const startModeOf = (v: unknown): StartMode =>
   v === "root" || v === "empty" ? v : "branch";
 
-function load(): StartMode {
-  try {
-    return startModeOf(localStorage.getItem(KEY));
-  } catch {
-    return "branch";
-  }
-}
-
 export const useStartMode = create<{ mode: StartMode; set: (m: StartMode) => void }>((set) => ({
-  mode: typeof localStorage === "undefined" ? "branch" : load(),
+  mode: startModeOf(readPref(KEY)),
   set: (mode) => {
-    try {
-      localStorage.setItem(KEY, mode);
-    } catch {
-      /* 이번 세션만 */
-    }
+    writePref(KEY, mode);
     set({ mode });
   },
 }));

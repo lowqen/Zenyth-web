@@ -1,11 +1,10 @@
-import { DEFAULT_SIZE, type Move } from "../model/move";
+import { DEFAULT_SIZE, cellName, type Move } from "../model/move";
 import { nameOf } from "../opening/opening26";
 import { t } from "../../i18n/i18n";
 import {
   MO_GUI_NODES,
   MO_MAX_STONES,
   MoveOrderSet,
-  cellName,
   formatCount,
   opening26Of,
   rule2Cells,

@@ -3,6 +3,7 @@ import { t } from "../../i18n/i18n";
 import { useEngineStore } from "../../engine/engine-state";
 import { importYixinFunction, parseSteps } from "./commandText";
 import { findCommand } from "./registry";
+import { readJsonPref, writeJsonPref } from "../../data/prefs";
 
 /**
  * 사용자 명령(데스크톱 Z4) — Yixin 의 사용자 툴바 · 단축키(`function/*.txt`)를 대신한다. 이름 · 단계(`commandText`)
@@ -23,7 +24,7 @@ const KEY = "zenyth.userCommands";
 
 function load(): UserCommand[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "[]") as unknown;
+    const raw = (readJsonPref(KEY) ?? []) as unknown;
     if (!Array.isArray(raw)) return [];
     return raw.flatMap((c: Partial<UserCommand>) =>
       typeof c?.id === "string" && typeof c.name === "string" && typeof c.steps === "string"
@@ -43,11 +44,7 @@ function load(): UserCommand[] {
 }
 
 function save(list: readonly UserCommand[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    /* 저장이 안 돼도 이번 세션은 그대로 돈다 */
-  }
+  writeJsonPref(KEY, list);
 }
 
 const newId = () => `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

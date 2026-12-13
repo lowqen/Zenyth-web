@@ -13,6 +13,7 @@ import { storeEnginePort } from "../../engine/bot-port";
 import { useEngineStore } from "../../engine/engine-state";
 import { msg, t } from "../../i18n/i18n";
 import { useBoardStore } from "../board/boardStore";
+import { readJsonPref, writeJsonPref } from "../../data/prefs";
 
 /**
  * 사람 눈 검수(`/dev/bot-review`, docs/봇-대국-설계.md §8 B4). 메뉴에 없다. 두 봇을 골라 이 기기의 엔진으로 한 판 두게
@@ -45,7 +46,7 @@ interface Mark {
 const STORE_KEY = "zenyth.botReview.v1";
 const loadMarks = (): Record<string, Mark[]> => {
   try {
-    return (JSON.parse(localStorage.getItem(STORE_KEY) ?? "{}") as Record<string, Mark[]>) ?? {};
+    return (readJsonPref(STORE_KEY) ?? {}) as Record<string, Mark[]>;
   } catch {
     return {};
   }
@@ -203,7 +204,7 @@ export function BotReviewScreen() {
     if (!game) return;
     const all = { ...marks, [game.key]: next };
     setMarks(all);
-    localStorage.setItem(STORE_KEY, JSON.stringify(all));
+    writeJsonPref(STORE_KEY, all);
   };
   const toggle = (ply: number) =>
     setMine(

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { readPref, writePref } from "../data/prefs";
 
 /**
  * «새로워진 점»(앱 `WhatsNew`)을 띄울지 — 전에 온 사람이 새 배포를 처음 열 때 한 번, 그리고 설정 ▸ 정보에서 언제든.
@@ -20,20 +21,6 @@ export const RELEASE_NAME = "2026.12";
 
 const SEEN = "rapfi.whatsnew";
 
-function get(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-function put(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* 이번 방문만 */
-  }
-}
 function anyStored(): boolean {
   try {
     for (let i = 0; i < localStorage.length; i++)
@@ -55,14 +42,10 @@ export function decideWhatsNew(
 }
 
 const first = (() => {
-  const d = decideWhatsNew(get(SEEN), anyStored());
-  if (d.writeSeen) put(SEEN, d.writeSeen);
+  const d = decideWhatsNew(readPref(SEEN), anyStored());
+  if (d.writeSeen) writePref(SEEN, d.writeSeen);
   // 걷은 환영 화면(2026-11-01 ~ 02)이 남긴 값 — 판정 뒤에 지운다(판정에서는 «전에 온 사람»의 표시로 쓰였다).
-  try {
-    localStorage.removeItem("rapfi.welcome");
-  } catch {
-    /* 저장소를 못 쓰면 남은 값도 없다 */
-  }
+  writePref("rapfi.welcome", null);
   return d;
 })();
 
@@ -76,7 +59,7 @@ export const useFirstVisit = create<FirstVisit>((set) => ({
   whatsNew: first.show,
   openWhatsNew: () => set({ whatsNew: true }),
   closeWhatsNew: () => {
-    put(SEEN, String(RELEASE));
+    writePref(SEEN, String(RELEASE));
     set({ whatsNew: false });
   },
 }));

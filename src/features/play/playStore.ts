@@ -63,6 +63,7 @@ import { getLang, msg, t } from "../../i18n/i18n";
 import { useClockStore } from "../board/clockStore";
 import { useMyRatingStore } from "./myRatingStore";
 import { IS_DESKTOP } from "../../app/desktop/platform";
+import { readJsonPref, writeJsonPref } from "../../data/prefs";
 
 /**
  * «봇과 대국»(docs/봇-대국-설계.md §7) — 사람 대 봇 한 판의 상태 기계. 판은 보드 화면의 판과 따로다(분석 판을
@@ -257,7 +258,7 @@ export function botOf(g: PlayGame): BotDefinition {
 
 function rememberedLevels(): Record<string, number> {
   try {
-    return (JSON.parse(localStorage.getItem(ADAPT_KEY) ?? "{}") as Record<string, number>) ?? {};
+    return (readJsonPref(ADAPT_KEY) ?? {}) as Record<string, number>;
   } catch {
     return {};
   }
@@ -515,7 +516,7 @@ export function restoreGame(raw: unknown): { game: PlayGame | null; note: string
 
 function loadSaved(): { setup: PlaySetup; game: PlayGame | null; note: string | null } {
   try {
-    const x = JSON.parse(localStorage.getItem(STORE_KEY) ?? "null") as {
+    const x = (readJsonPref(STORE_KEY) ?? null) as {
       setup?: Partial<PlaySetup>;
       game?: unknown;
     } | null;
@@ -675,17 +676,10 @@ export const usePlayStore = create<PlayState>((set, get) => {
       row.adaptiveLevels = g.adaptive.path;
       const a = adaptiveBot(g.botId);
       if (a && first)
-        try {
-          localStorage.setItem(
-            ADAPT_KEY,
-            JSON.stringify({
-              ...rememberedLevels(),
-              [a.id]: nextRemembered(a, g.adaptive.level, row.score),
-            }),
-          );
-        } catch {
-          /* 저장이 안 돼도 대국은 그대로 */
-        }
+        writeJsonPref(ADAPT_KEY, {
+          ...rememberedLevels(),
+          [a.id]: nextRemembered(a, g.adaptive.level, row.score),
+        });
     }
     if (g.reference && first) useMyRatingStore.getState().nextRound();
     if (!d) return;
@@ -1375,10 +1369,6 @@ if (typeof localStorage !== "undefined") {
   usePlayStore.subscribe((s, prev) => {
     if (s.game === prev.game && s.setup === prev.setup) return;
     if (adopting) return;
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ setup: s.setup, game: s.game }));
-    } catch {
-      /* 저장이 안 돼도 이번 세션은 돈다 */
-    }
+    writeJsonPref(STORE_KEY, { setup: s.setup, game: s.game });
   });
 }

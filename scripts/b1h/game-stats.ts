@@ -2,6 +2,7 @@
  * B1h 판 단위 통계 — 규칙별 흑 이점 A(§4.5), 타라구치-10 협상(§7.1), 오프닝 수순 빈도(§3.3). `stats.ts` 가 부른다.
  */
 import { EV_SCALE } from "../../src/core/bots/values";
+import { cellName } from "../../src/core/model/move";
 import type { RifParseResult } from "../../src/core/rif/rif-parse";
 import { COARSE, bandLabel, bandOf, rnd, sum } from "./bands";
 import type { Features } from "./features";
@@ -226,14 +227,13 @@ export function gameStats(F: Features, rif: RifParseResult, best: Float32Array) 
     }
   }
   let nodes = 0;
-  const square = (c: number) => String.fromCharCode(97 + (c % 15)) + (15 - ((c / 15) | 0));
   const dump = (n: Node): Out[] =>
     [...n.kids]
       .filter(([, q]) => sum(q.n) >= MIN)
       .sort((a, b) => sum(b[1].n) - sum(a[1].n))
       .map(([c, q]) => {
         nodes++;
-        return [square(c), q.n, ...dump(q)] as Out;
+        return [cellName(c), q.n, ...dump(q)] as Out;
       });
   const openings = {
     bands: zeros().map((_, b) => bandLabel(b, COARSE)),

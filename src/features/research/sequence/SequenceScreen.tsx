@@ -13,7 +13,8 @@ import {
   openingLabel,
   orientation,
 } from "../../../core/moveorder/session";
-import { cellName, formatCount } from "../../../core/moveorder/move-order";
+import { formatCount } from "../../../core/moveorder/move-order";
+import { cellName } from "../../../core/model/move";
 import { useBoardStore } from "../../board/boardStore";
 import { MoveOrderBoard, type CandidateRow } from "./MoveOrderBoard";
 import { useSequenceStore } from "./sequenceStore";

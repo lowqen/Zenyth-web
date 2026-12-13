@@ -52,6 +52,7 @@ import { sameMove, type Move } from "../../../core/model/move";
 import { CURRICULUM_URL, useCurriculum } from "../../../data/curriculum";
 import { t } from "../../../i18n/i18n";
 import { useBoardStore } from "../../board/boardStore";
+import { readJsonPref, writeJsonPref, writePref } from "../../../data/prefs";
 
 /**
  * 커리큘럼 스튜디오(관리자 도구)의 상태 — 커리큘럼 **전체**를 초안으로 들고 고친다.
@@ -158,9 +159,8 @@ interface Draft {
 
 function readDraft(): Draft | null {
   try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    if (!raw) return null;
-    const d = JSON.parse(raw) as { file?: unknown; savedAt?: unknown };
+    const d = readJsonPref(DRAFT_KEY) as { file?: unknown; savedAt?: unknown } | null;
+    if (!d) return null;
     const clean = cleanCurriculum(d.file);
     if (!clean) return null;
     return { file: clean.file, savedAt: typeof d.savedAt === "number" ? d.savedAt : 0 };
@@ -180,12 +180,8 @@ export const useStudio = create<StudioState>((set, get) => {
     if (draftTimer) clearTimeout(draftTimer);
     draftTimer = setTimeout(() => {
       const savedAt = Date.now();
-      try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ file: get().file, savedAt }));
-        set({ draftAt: savedAt });
-      } catch {
-        set({ notice: t("초안을 이 브라우저에 남기지 못했습니다. 파일로 내려받아 두세요") });
-      }
+      if (writeJsonPref(DRAFT_KEY, { file: get().file, savedAt })) set({ draftAt: savedAt });
+      else set({ notice: t("초안을 이 브라우저에 남기지 못했습니다. 파일로 내려받아 두세요") });
     }, DRAFT_DELAY_MS);
   };
 
@@ -484,11 +480,7 @@ export const useStudio = create<StudioState>((set, get) => {
     resetToPublished: () => {
       const p = get().published;
       apply(p ?? emptyFile(), { sel: { kind: "home" }, path: [] });
-      try {
-        localStorage.removeItem(DRAFT_KEY);
-      } catch {
-        /* 없으면 그만 */
-      }
+      writePref(DRAFT_KEY, null);
       if (draftTimer) clearTimeout(draftTimer);
       set({ draftAt: null });
       tell(t("배포본으로 되돌렸습니다. 되돌리기로 초안을 다시 살릴 수 있습니다"));
@@ -528,11 +520,7 @@ export const useStudio = create<StudioState>((set, get) => {
       set({ file: out, published: out });
       // 이 브라우저의 공식 커리큘럼 화면도 새 파일을 읽게.
       useCurriculum.setState({ status: "ready", file: out });
-      try {
-        localStorage.removeItem(DRAFT_KEY);
-      } catch {
-        /* 없으면 그만 */
-      }
+      writePref(DRAFT_KEY, null);
       set({ draftAt: null });
       tell(
         t("저장소 파일에 썼습니다(버전 {v}). pnpm curriculum:publish 로 커밋 · push 합니다", {

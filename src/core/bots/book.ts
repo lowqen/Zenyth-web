@@ -1,7 +1,7 @@
 import josekiJson from "../../../content/bots/joseki-book.json";
 import openingsJson from "../../../content/bots/human-openings.json";
-import { fromKey, sameMove, type Move } from "../model/move";
-import { inverse, tf as posTf } from "../model/pos-key";
+import { fromKey, lowerLabel, moveKey, sameMove, type Move } from "../model/move";
+import { inverse, tf } from "../model/pos-key";
 import type { BotBook } from "./definition";
 import type { Rng } from "./rng";
 
@@ -25,16 +25,9 @@ export const BOOK_PLIES = OPENINGS.plies;
 
 const SIZE = 15;
 
-/** 대칭 t(0..7): 1 이면 x 뒤집기, 2 면 y 뒤집기, 4 면 그다음 x · y 맞바꾸기 — `game-stats.ts` 의 `T8` 과 같다. */
-function tf(t: number, m: Move): Move {
-  let { x, y } = m;
-  if (t & 1) x = SIZE - 1 - x;
-  if (t & 2) y = SIZE - 1 - y;
-  return t & 4 ? { x: y, y: x } : { x, y };
-}
-const idx = (m: Move) => m.y * SIZE + m.x;
-/** 나무의 칸 이름(`h8` = x 7, y 7). 열은 a 부터, 행은 위에서 15 부터 센다. */
-const nameOf = (m: Move) => String.fromCharCode(97 + m.x) + String(SIZE - m.y);
+const idx = (m: Move) => moveKey(m, SIZE);
+/** 나무의 칸 이름(`h8` = x 7, y 7). 대칭은 여덟 개를 모두 돌므로 번호의 순서와는 무관하다. */
+const nameOf = (m: Move) => lowerLabel(m, SIZE);
 
 /** 레이팅대(0 ~ 3). 나무의 대 경계(1800 · 2100 · 2400)를 쓴다. */
 export function bookBand(rating: number): number {
@@ -55,8 +48,8 @@ export function bookOptions(moves: readonly Move[]): { node: Node; boards: Move[
   let alive = [0, 1, 2, 3, 4, 5, 6, 7];
   let kids: Node[] = OPENINGS.tree;
   for (const m of moves) {
-    const best = Math.min(...alive.map((t) => idx(tf(t, m))));
-    alive = alive.filter((t) => idx(tf(t, m)) === best);
+    const best = Math.min(...alive.map((t) => idx(tf(t, SIZE, m))));
+    alive = alive.filter((t) => idx(tf(t, SIZE, m)) === best);
     const name = nameOf({ x: best % SIZE, y: Math.floor(best / SIZE) });
     const next = kids.find((k) => k[0] === name);
     if (!next) return null;
@@ -70,7 +63,7 @@ export function bookOptions(moves: readonly Move[]): { node: Node; boards: Move[
     for (let k = 0; k < SIZE * SIZE; k++) {
       const m = { x: k % SIZE, y: Math.floor(k / SIZE) };
       if (taken.has(k)) continue;
-      if (alive.some((t) => nameOf(tf(t, m)) === node[0])) boards.set(k, m);
+      if (alive.some((t) => nameOf(tf(t, SIZE, m)) === node[0])) boards.set(k, m);
     }
     if (boards.size > 0) out.push({ node, boards: [...boards.values()] });
   }
@@ -90,8 +83,8 @@ export function josekiNext(moves: readonly Move[]): Move[] {
   for (const line of JOSEKI) {
     if (line.length <= moves.length) continue;
     for (let t = 0; t < 8; t++) {
-      if (!moves.every((m, i) => sameMove(posTf(t, SIZE, m), line[i]!))) continue;
-      const next = posTf(inverse(t), SIZE, line[moves.length]!);
+      if (!moves.every((m, i) => sameMove(tf(t, SIZE, m), line[i]!))) continue;
+      const next = tf(inverse(t), SIZE, line[moves.length]!);
       if (!out.some((o) => sameMove(o, next)) && !moves.some((m) => sameMove(m, next)))
         out.push(next);
     }

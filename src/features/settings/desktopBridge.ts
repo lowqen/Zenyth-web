@@ -19,6 +19,7 @@ import { useProveStore } from "../research/prove/proveStore";
 import { useReviewStore } from "../research/review/reviewStore";
 import { deviceCores, resolveThreads, useSettingsStore } from "./settingsStore";
 import { t } from "../../i18n/i18n";
+import { readJsonPref, writeJsonPref } from "../../data/prefs";
 
 /**
  * 데스크톱 `settings.txt` · `settings_dev.txt` 가져오기 · 내보내기(W5b) — 앱 `SettingsCodec` 의 웹판.
@@ -32,19 +33,15 @@ const BASE_KEY = "rapfi.desktop";
 
 export function loadDesktopBase(): DesktopValues {
   try {
-    const raw = localStorage.getItem(BASE_KEY);
-    return raw ? { ...DESKTOP_DEFAULTS, ...(JSON.parse(raw) as DesktopValues) } : DESKTOP_DEFAULTS;
+    const raw = readJsonPref(BASE_KEY) as DesktopValues | null;
+    return raw ? { ...DESKTOP_DEFAULTS, ...raw } : DESKTOP_DEFAULTS;
   } catch {
     return DESKTOP_DEFAULTS;
   }
 }
 
 export function saveDesktopBase(v: DesktopValues) {
-  try {
-    localStorage.setItem(BASE_KEY, JSON.stringify(v));
-  } catch {
-    /* 이번 세션만 */
-  }
+  writeJsonPref(BASE_KEY, v);
 }
 
 const effectiveDark = (): boolean => {

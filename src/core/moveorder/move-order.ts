@@ -616,10 +616,6 @@ export function formatPlies(mask: bigint): string {
   return ps.join("·");
 }
 
-/** 칸 번호 → "h8"(`mo_cell_name`). */
-export const cellName = (cell: number, size = DEFAULT_SIZE): string =>
-  `${String.fromCharCode(97 + (cell % size))}${size - Math.floor(cell / size)}`;
-
 /** 칸 번호 → `Move`. */
 export const cellMove = (cell: number, size = DEFAULT_SIZE) =>
   move(cell % size, Math.floor(cell / size));

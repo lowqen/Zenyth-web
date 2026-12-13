@@ -11,6 +11,7 @@ import { useGameStore } from "../../board/gameStore";
 import { useEngineStore } from "../../../engine/engine-state";
 import { createMoveOrderService, type MoveOrderService } from "./moveOrderService";
 import { t } from "../../../i18n/i18n";
+import { readJsonPref, writeJsonPref } from "../../../data/prefs";
 
 /**
  * 수순 탐색기의 상태 — 앱 `MoveOrderViewModel` 의 이식.
@@ -26,10 +27,8 @@ const RULES_KEY = "rapfi.moveorder.rules";
 
 function loadRules(): MoveOrderRules {
   try {
-    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(RULES_KEY);
-    return raw
-      ? { ...DEFAULT_RULES, ...(JSON.parse(raw) as Partial<MoveOrderRules>) }
-      : DEFAULT_RULES;
+    const raw = readJsonPref(RULES_KEY) as Partial<MoveOrderRules> | null;
+    return raw ? { ...DEFAULT_RULES, ...raw } : DEFAULT_RULES;
   } catch {
     return DEFAULT_RULES;
   }
@@ -89,11 +88,7 @@ export const useSequenceStore = create<SequenceState>((set, get) => {
     setRules: (r) => {
       const next = { ...get().rules, ...r };
       set({ rules: next });
-      try {
-        localStorage.setItem(RULES_KEY, JSON.stringify(next));
-      } catch {
-        /* 이번 세션만 기억한다 */
-      }
+      writeJsonPref(RULES_KEY, next);
       void get().rebuild();
     },
 

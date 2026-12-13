@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { EN } from "./en";
+import { readPref, writePref } from "../data/prefs";
 
 /**
  * 다국어(W10) — 한국어 · 영어.
@@ -27,12 +28,9 @@ export function detectLang(languages: readonly string[]): Lang {
 }
 
 function initial(): Lang {
-  try {
-    const saved = typeof localStorage === "undefined" ? null : localStorage.getItem(KEY);
-    if (saved === "ko" || saved === "en") return saved;
-  } catch {
-    /* 저장소가 막혀도 감지로 */
-  }
+  // 저장소가 막혀도 감지로.
+  const saved = readPref(KEY);
+  if (saved === "ko" || saved === "en") return saved;
   // 창이 없는 곳(시험의 node — `navigator` 는 있다)은 한국어 — 시험이 원문을 견준다.
   if (typeof window === "undefined" || typeof navigator === "undefined") return "ko";
   return detectLang(navigator.languages?.length ? navigator.languages : [navigator.language]);
@@ -53,11 +51,7 @@ applyDocument(current);
 export function setLang(l: Lang): void {
   if (l === current) return;
   current = l;
-  try {
-    localStorage.setItem(KEY, l);
-  } catch {
-    /* 이번 세션만 */
-  }
+  writePref(KEY, l);
   applyDocument(l);
   useLang.setState({ lang: l });
 }

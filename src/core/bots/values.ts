@@ -15,7 +15,10 @@ export interface Candidate {
   mate: number | null;
 }
 
-/** ev 의 로짓 눈금. 손실 δ 를 이것으로 나눠 승률 로짓 단위로 쓴다(§3.5). */
+/**
+ * ev 의 로짓 눈금 — Rapfi 의 승률은 `1 / (1 + e^(−ev/200))` 이다. 손실 δ 를 이것으로 나눠 승률 로짓 단위로
+ * 쓰고(§3.5), 분석 화면의 승률(`engine/eval-view`)도 같은 눈금이다.
+ */
 export const EV_SCALE = 200;
 /** 승리 · 패배 수순을 유한값으로 바꿀 때의 바탕. 어떤 ev 보다 크다. */
 export const MATE_VALUE = 20_000;
@@ -30,15 +33,4 @@ export const attackerMoves = (mate: number): number => Math.ceil(Math.abs(mate) 
 export function rawValue(c: Candidate): number {
   if (c.mate !== null) return mateSign(c.mate) * MATE_VALUE - c.mate * 10;
   return c.ev ?? 0;
-}
-
-/** 엔진의 평가 글자(`123`, `-45`, `+M7`, `-M2`)를 읽는다. */
-export function parseEval(token: string): { ev: number | null; mate: number | null } {
-  const t = token.trim().toUpperCase();
-  const m = /^([+-]?)M(\d+)$/.exec(t);
-  if (m) {
-    const n = Number(m[2]);
-    return { ev: null, mate: m[1] === "-" ? -n : n };
-  }
-  return /^[+-]?\d+$/.test(t) ? { ev: Number(t), mate: null } : { ev: null, mate: null };
 }

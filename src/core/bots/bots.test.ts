@@ -9,7 +9,7 @@ import { seededRng } from "./rng";
 import { classifyThreat, lapseProbability } from "./salience";
 import { reganWeights } from "./select";
 import { fivePoints, threatsAt } from "./shapes";
-import { attackerMoves, mateSign, parseEval, rawValue, type Candidate } from "./values";
+import { attackerMoves, mateSign, rawValue, type Candidate } from "./values";
 import { valuesWithVision } from "./vision";
 import { FakeEngine } from "../../test/fake-engine";
 
@@ -79,17 +79,14 @@ describe("모양", () => {
 });
 
 describe("값 · 시야 · 선택", () => {
-  it("엔진 평가 글자를 읽는다 — M 은 수(plies)", () => {
-    expect(parseEval("+M7")).toEqual({ ev: null, mate: 7 });
-    expect(parseEval("-M2")).toEqual({ ev: null, mate: -2 });
-    expect(parseEval("-45")).toEqual({ ev: -45, mate: null });
+  it("M 은 수(plies) — 공격하는 쪽의 수는 그 절반을 올림한다", () => {
     expect(attackerMoves(7)).toBe(4);
     expect(attackerMoves(-2)).toBe(1);
   });
 
   it("-M0 은 이미 진 국면이다 — JSON 을 거쳐 0 이 돼도, 시야가 짧아도", () => {
-    const lost = parseEval("-M0");
-    expect(lost.ev).toBeNull();
+    // 엔진 줄 «-M0» 을 읽으면 mate 가 -0 이다(engine-protocol 의 EVAL 해석).
+    const lost = { ev: null, mate: -0 };
     for (const mate of [lost.mate, JSON.parse(JSON.stringify(lost)).mate as number, 0]) {
       const c: Candidate = { move: m(0, 0), ev: null, mate };
       expect(rawValue(c)).toBeLessThan(-10_000);

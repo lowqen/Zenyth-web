@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { readPref, writePref } from "../../../data/prefs";
 
 /**
  * 연구의 «실전 대국 데이터» 안내(Z7 — 앱 `GameDataPrompt`, R2)가 어떤 모양으로 뜨는가.
@@ -35,20 +36,8 @@ export const gameDataSheetDue = (
 const COLLAPSED = "rapfi.dataPrompt.collapsed";
 const SEEN = "rapfi.dataPrompt.sheet";
 
-function read(key: string): boolean {
-  try {
-    return localStorage.getItem(key) === "1";
-  } catch {
-    return false;
-  }
-}
-function write(key: string, v: boolean) {
-  try {
-    localStorage.setItem(key, v ? "1" : "0");
-  } catch {
-    /* 이번 세션만 */
-  }
-}
+const read = (key: string): boolean => readPref(key) === "1";
+const write = (key: string, v: boolean): void => void writePref(key, v ? "1" : "0");
 
 interface PromptPrefs {
   collapsed: boolean;

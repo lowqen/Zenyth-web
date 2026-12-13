@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { readPref, writePref } from "../../data/prefs";
 
 /**
  * 관리자 도구 스위치(설정 ▸ 고급 ▸ 시스템) — 커리큘럼 스튜디오(`/joseki/studio`)와 정석 편집기의 «공식 커리큘럼
@@ -9,23 +10,10 @@ import { create } from "zustand";
  */
 const KEY = "rapfi.adminTools";
 
-function load(): boolean {
-  try {
-    return localStorage.getItem(KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
 export const useAdminTools = create<{ on: boolean; set: (on: boolean) => void }>((set) => ({
-  on: typeof localStorage === "undefined" ? false : load(),
+  on: readPref(KEY) === "1",
   set: (on) => {
-    try {
-      if (on) localStorage.setItem(KEY, "1");
-      else localStorage.removeItem(KEY);
-    } catch {
-      /* 이번 세션만 */
-    }
+    writePref(KEY, on ? "1" : null);
     set({ on });
   },
 }));

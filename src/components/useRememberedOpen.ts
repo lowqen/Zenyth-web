@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { readPref, writePref } from "../data/prefs";
 
 /**
  * 기억되는 펼침 상태 하나(`rapfi.open.<id>`) — 펼침(`Disclosure`)과 엔진 카드의 «세부 수치»가 쓴다.
@@ -7,12 +8,8 @@ import { useCallback, useState } from "react";
 const KEY = "rapfi.open.";
 
 function readOpen(id: string, fallback: boolean): boolean {
-  try {
-    const v = localStorage.getItem(KEY + id);
-    return v === null ? fallback : v === "1";
-  } catch {
-    return fallback;
-  }
+  const v = readPref(KEY + id);
+  return v === null ? fallback : v === "1";
 }
 
 /** 펼침 상태 하나 — 기억되는 불리언. 펼침 머리 말고도(엔진 세부 수치 등) 쓴다. */
@@ -21,11 +18,7 @@ export function useRememberedOpen(id: string, fallback = false): [boolean, (v: b
   const set = useCallback(
     (v: boolean) => {
       setOpen(v);
-      try {
-        localStorage.setItem(KEY + id, v ? "1" : "0");
-      } catch {
-        /* 이번 세션만 */
-      }
+      writePref(KEY + id, v ? "1" : "0");
     },
     [id],
   );

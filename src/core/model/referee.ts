@@ -26,32 +26,6 @@ function ownCells(moves: readonly Move[], color: StoneColor): Move[] {
 
 const has = (cells: readonly Move[], m: Move) => cells.some((c) => sameMove(c, m));
 
-function isWin(
-  moves: readonly Move[],
-  size: number,
-  last: Move,
-  mover: StoneColor,
-  allowOverline: boolean,
-): boolean {
-  const own = ownCells(moves, mover);
-  for (const [dx, dy] of AXES) {
-    let count = 1;
-    // 데스크톱은 각 방향으로 최대 다섯 걸음만 걷는다(j < 6).
-    for (let step = 1; step <= 5; step++) {
-      const m = { x: last.x + dx * step, y: last.y + dy * step };
-      if (!inBoard(m, size) || !has(own, m)) break;
-      count++;
-    }
-    for (let step = 1; step <= 5; step++) {
-      const m = { x: last.x - dx * step, y: last.y - dy * step };
-      if (!inBoard(m, size) || !has(own, m)) break;
-      count++;
-    }
-    if (count === 5 || (count > 5 && allowOverline)) return true;
-  }
-  return false;
-}
-
 /**
  * 줄이 다 놓인 뒤의 결과, 아직 진행 중이면 `null`.
  * @param allowOverline `inforule != 1` — 렌주에서는 참이다(장목은 흑의 금수로 다뤄진다).
@@ -64,13 +38,16 @@ export function result(
   const last = moves.at(-1);
   if (!last) return null;
   const mover = colorAt(moves.length - 1);
-  if (isWin(moves, size, last, mover, allowOverline)) return { end: "five", winner: mover };
+  if (winningLine(moves, size, allowOverline).length > 0) return { end: "five", winner: mover };
   // 판이 다 차도 끝난다(main.c:2195).
   if (moves.length >= size * size) return { end: "boardFull", winner: null };
   return null;
 }
 
-/** 5목을 만든 돌들 — 승리 강조에 쓴다. */
+/**
+ * 마지막 수가 만든 5목의 돌들, 없으면 빈 배열 — 승패 판정(`result`)과 승리 강조가 같이 쓴다. 데스크톱처럼
+ * 각 방향으로 최대 다섯 걸음만 걷는다(j < 6).
+ */
 export function winningLine(moves: readonly Move[], size: number, allowOverline: boolean): Move[] {
   const last = moves.at(-1);
   if (!last) return [];
@@ -80,8 +57,6 @@ export function winningLine(moves: readonly Move[], size: number, allowOverline:
     const line: Move[] = [last];
     for (let step = 1; step <= 5; step++) {
       const m = { x: last.x + dx * step, y: last.y + dy * step };
-      // `isWin` 과 같은 걸음이어야 한다 — 판 밖에서 멈추는 것까지 같아야
-      // 「이겼다」와 「이긴 줄」이 서로 다른 답을 내지 않는다.
       if (!inBoard(m, size) || !has(own, m)) break;
       line.push(m);
     }

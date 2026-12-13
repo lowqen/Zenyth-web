@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { readPref, writePref } from "../data/prefs";
 
 /**
  * 테마 3상태 — `system`(기본) / `light` / `dark`.
@@ -20,45 +21,26 @@ const KEY = "rapfi.theme";
 const AMOLED_KEY = "rapfi.amoled";
 
 function load(): ThemeMode {
-  try {
-    const v = localStorage.getItem(KEY);
-    return v === "light" || v === "dark" ? v : "system";
-  } catch {
-    // 사생활 보호 모드 등에서는 접근 자체가 던진다. system 이 안전한 기본값이다.
-    return "system";
-  }
+  const v = readPref(KEY);
+  return v === "light" || v === "dark" ? v : "system";
 }
 
 function apply(mode: ThemeMode) {
   const el = document.documentElement;
   if (mode === "system") delete el.dataset.theme;
   else el.dataset.theme = mode;
-  try {
-    if (mode === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, mode);
-  } catch {
-    /* 저장이 안 돼도 이번 세션은 정상 동작한다 */
-  }
+  writePref(KEY, mode === "system" ? null : mode);
 }
 
 function loadAmoled(): boolean {
-  try {
-    return localStorage.getItem(AMOLED_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return readPref(AMOLED_KEY) === "1";
 }
 
 function applyAmoled(on: boolean) {
   const el = document.documentElement;
   if (on) el.dataset.amoled = "";
   else delete el.dataset.amoled;
-  try {
-    if (on) localStorage.setItem(AMOLED_KEY, "1");
-    else localStorage.removeItem(AMOLED_KEY);
-  } catch {
-    /* 저장이 안 돼도 이번 세션은 정상 동작한다 */
-  }
+  writePref(AMOLED_KEY, on ? "1" : null);
 }
 
 interface ThemeState {

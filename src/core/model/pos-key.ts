@@ -1,4 +1,4 @@
-import { DEFAULT_SIZE, move, type Move } from "./move";
+import { DEFAULT_SIZE, cellName, move, type Move } from "./move";
 
 /**
  * 국면 키 — 앱 `core/model/PosKey.kt` 의 이식(그 원본은 데스크톱 `web_poskey_n()` /
@@ -74,7 +74,7 @@ function serialize(t: number, moves: readonly Move[], size: number): string {
     .sort((a, b) => a.idx - b.idx);
   let out = String(size);
   for (const { idx, col } of stones) {
-    out += String.fromCharCode(97 + (idx % size)) + String(size - Math.floor(idx / size)) + col;
+    out += cellName(idx, size) + col;
   }
   return out;
 }

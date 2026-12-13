@@ -20,6 +20,7 @@ import { useGameStore } from "../../board/gameStore";
 import { proveRefusal, runProve, type ProvePort } from "./proveRunner";
 import { t } from "../../../i18n/i18n";
 import { researchBlockedBy } from "../../../core/model/rules";
+import { readJsonPref, writeJsonPref } from "../../../data/prefs";
 
 /**
  * 국면 증명의 화면 쪽 — 앱 `ProveRepositoryImpl` 의 상태(진행 · 덧그림 · 결과 · 기록).
@@ -33,13 +34,8 @@ const LOG_LIMIT = 80;
 
 function loadOptions(): ProveOptions {
   try {
-    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(OPTIONS_KEY);
-    return raw
-      ? sanitizeProveOptions({
-          ...DEFAULT_PROVE_OPTIONS,
-          ...(JSON.parse(raw) as Partial<ProveOptions>),
-        })
-      : DEFAULT_PROVE_OPTIONS;
+    const raw = readJsonPref(OPTIONS_KEY) as Partial<ProveOptions> | null;
+    return raw ? sanitizeProveOptions({ ...DEFAULT_PROVE_OPTIONS, ...raw }) : DEFAULT_PROVE_OPTIONS;
   } catch {
     return DEFAULT_PROVE_OPTIONS;
   }
@@ -80,11 +76,7 @@ export const useProveStore = create<ProveStoreState>((set, get) => {
     setOptions: (o) => {
       const next = sanitizeProveOptions({ ...get().options, ...o });
       set({ options: next });
-      try {
-        localStorage.setItem(OPTIONS_KEY, JSON.stringify(next));
-      } catch {
-        /* 이번 세션만 */
-      }
+      writeJsonPref(OPTIONS_KEY, next);
     },
     running: false,
     progress: IDLE_PROGRESS,

@@ -26,6 +26,7 @@ import { useGameStore } from "../../board/gameStore";
 import { runReview, type ReviewPort } from "./runner";
 import { t } from "../../../i18n/i18n";
 import { researchBlockedBy } from "../../../core/model/rules";
+import { readJsonPref, writeJsonPref } from "../../../data/prefs";
 
 /**
  * 게임 리뷰의 화면 쪽 — 실행 · 체크포인트 · 리포트 상태.
@@ -54,9 +55,8 @@ const DEFAULT_SETTINGS: ReviewSettings = {
 
 function loadSettings(): ReviewSettings {
   try {
-    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    const v = JSON.parse(raw) as Partial<ReviewSettings>;
+    const v = readJsonPref(SETTINGS_KEY) as Partial<ReviewSettings> | null;
+    if (!v) return DEFAULT_SETTINGS;
     return {
       budget: sanitizeBudget({ ...DEFAULT_BUDGET, ...v.budget }),
       skipOpening: v.skipOpening ?? true,
@@ -68,11 +68,7 @@ function loadSettings(): ReviewSettings {
 }
 
 function saveSettings(s: ReviewSettings) {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
-  } catch {
-    /* 저장이 안 돼도 이번 세션은 그대로 */
-  }
+  writeJsonPref(SETTINGS_KEY, s);
 }
 
 export interface ReviewProgress {

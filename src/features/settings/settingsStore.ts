@@ -9,6 +9,7 @@ import type { EngineCommand } from "../../engine/engine-types";
 import { DEFAULT_SIZE } from "../../core/model/move";
 import { msg } from "../../i18n/i18n";
 import { IS_DESKTOP } from "../../app/desktop/platform";
+import { readJsonPref, writeJsonPref } from "../../data/prefs";
 
 /**
  * 설정 화면이 **소유하는** 값들 — 엔진 파라미터·분석·표시.
@@ -244,19 +245,15 @@ export function sanitize(raw: Partial<Settings>): Settings {
 
 function load(): Settings {
   try {
-    const text = localStorage.getItem(KEY);
-    return text ? sanitize(migrate(JSON.parse(text) as StoredSettings)) : DEFAULT_SETTINGS;
+    const raw = readJsonPref(KEY) as StoredSettings | null;
+    return raw ? sanitize(migrate(raw)) : DEFAULT_SETTINGS;
   } catch {
     return DEFAULT_SETTINGS;
   }
 }
 
 function save(s: Settings) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ ...s, v: SETTINGS_VERSION }));
-  } catch {
-    /* 저장이 안 돼도 이번 세션은 정상 동작한다 */
-  }
+  writeJsonPref(KEY, { ...s, v: SETTINGS_VERSION });
 }
 
 /**

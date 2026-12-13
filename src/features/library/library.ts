@@ -12,6 +12,7 @@ import { browserSource, TRASH, TRASH_DAYS } from "./browserSource";
 import { fileNameFor } from "./fileName";
 import { saveManifest } from "./folderSync";
 import { sourceOf } from "./sources";
+import { readPref, writePref } from "../../data/prefs";
 
 /**
  * 라이브러리 항목 — 고르기 · 만들기 · 고치기(라이브러리 계획 §3 · L1). 붙은 항목(«지금 재생 중»)의 id 는
@@ -26,24 +27,12 @@ const ACTIVE_KEY = "rapfi.db.active";
 /** `localStorage` 가 없는 곳(시험의 node · 막힌 저장소)의 대신. */
 let memActive: string | null = null;
 
-export function readActiveId(): string | null {
-  try {
-    if (typeof localStorage !== "undefined") return localStorage.getItem(ACTIVE_KEY);
-  } catch {
-    /* 막힌 저장소 — 아래로 */
-  }
-  return memActive;
-}
+/** 저장소가 막혔으면 이번 방문에 쓴 값(`memActive`). */
+export const readActiveId = (): string | null => readPref(ACTIVE_KEY) ?? memActive;
 
 export function writeActiveId(id: string | null): void {
   memActive = id;
-  try {
-    if (typeof localStorage === "undefined") return;
-    if (id) localStorage.setItem(ACTIVE_KEY, id);
-    else localStorage.removeItem(ACTIVE_KEY);
-  } catch {
-    /* 이번 세션만 */
-  }
+  writePref(ACTIVE_KEY, id || null);
 }
 
 const recency = (e: LibraryMetaRow) => e.lastOpenedAt ?? e.updatedAt;

@@ -1,4 +1,4 @@
-import { DEFAULT_SIZE, move, type Move } from "../model/move";
+import { DEFAULT_SIZE, cellName, move, type Move } from "../model/move";
 import { tf } from "../model/pos-key";
 
 /**
@@ -72,9 +72,6 @@ export function frameTransform(moves: readonly Move[], size = DEFAULT_SIZE): num
   }
   return best;
 }
-
-const cellName = (c: number, size: number) =>
-  String.fromCharCode(97 + (c % size)) + String(size - Math.floor(c / size));
 
 /** `"h8 h9 g9 g8"` + 그 대칭, 프레임이 없으면 `null`. */
 export function frameOf(moves: readonly Move[], size = DEFAULT_SIZE): Frame | null {

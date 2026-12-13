@@ -1,4 +1,5 @@
 import type { SearchStats } from "./engine-types";
+import { EV_SCALE } from "../core/bots/values";
 
 /**
  * 평가 바가 그릴 값 — **흑의 관점**으로 돌려 놓은 것.
@@ -22,9 +23,7 @@ export interface EvalView {
  * `1 / (1 + e^(−eval/200))` 와 소수 넷째 자리까지 맞는다. 승률 줄이 아직 없고
  * 평가값만 있을 때(사람이 읽는 줄뿐일 때) 이것으로 채운다.
  */
-export const WINRATE_SCALE = 200;
-export const winRateFromEval = (evalCp: number): number =>
-  100 / (1 + Math.exp(-evalCp / WINRATE_SCALE));
+export const winRateFromEval = (evalCp: number): number => 100 / (1 + Math.exp(-evalCp / EV_SCALE));
 
 /**
  * `ply` 는 그 탐색 국면의 돌 수다 — 짝수면 흑 차례. 그릴 값이 없으면 `null`

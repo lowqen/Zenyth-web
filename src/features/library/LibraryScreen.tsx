@@ -16,6 +16,7 @@ import { fmtBytes, fmtDate, mainRule, positionsText } from "./format";
 import { LibraryDetail } from "./LibraryDetail";
 import { MergeSheet } from "./MergeSheet";
 import { useLibraryStore, type LibrarySort } from "./libraryStore";
+import { readJsonPref, writeJsonPref } from "../../data/prefs";
 
 /**
  * 라이브러리(라이브러리 계획 §6 · L2) — DB 탭이 된 화면. 고른 소스(이 브라우저 · 폴더)의 yixindb 파일을 커버 격자로
@@ -40,7 +41,7 @@ interface ViewPrefs {
 
 function readView(): ViewPrefs {
   try {
-    const v = JSON.parse(localStorage.getItem(VIEW_KEY) ?? "{}") as Partial<ViewPrefs>;
+    const v = (readJsonPref(VIEW_KEY) ?? {}) as Partial<ViewPrefs>;
     return {
       sort: v.sort === "name" || v.sort === "size" ? v.sort : "recent",
       list: v.list === true,
@@ -51,11 +52,7 @@ function readView(): ViewPrefs {
 }
 
 function saveView(v: ViewPrefs) {
-  try {
-    localStorage.setItem(VIEW_KEY, JSON.stringify(v));
-  } catch {
-    /* 이번 세션만 */
-  }
+  writeJsonPref(VIEW_KEY, v);
 }
 
 export function LibraryScreen() {

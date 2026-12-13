@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { BoardCanvas } from "../../../core/board/BoardCanvas";
 import { emptyRender, type BoardRender } from "../../../core/board/board-renderer";
 import type { TagKind } from "../../../core/board/ladder";
@@ -41,6 +41,7 @@ import { CommentEditor } from "./CommentEditor";
 import { DangerButton, DraftField, IssueList, TextPair } from "./StudioParts";
 import { useStudio } from "./studioStore";
 import { activeWriting, useWriting, type WritingTarget } from "./writing";
+import { useStepKeys } from "../useStepKeys";
 
 /**
  * 스튜디오의 레슨 — 가운데 **작업대**(판 · 툴바 · 수순 넣기 · 트리)와 오른쪽 **검사기**([해설 | 레슨 | 검사]).
@@ -99,24 +100,11 @@ export function LessonWorkspace({ lesson }: { lesson: Lesson }) {
     };
   }, [node, moves, board.palette, board.textScale, board.showNumbers]);
 
-  // 키보드: ← → Home End — 입력칸에서는 글자 이동이 먼저다.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      const st = useStudio.getState();
-      if (st.wizard) return;
-      if (e.key === "ArrowLeft") st.back();
-      else if (e.key === "ArrowRight") st.forward();
-      else if (e.key === "Home") st.first();
-      else if (e.key === "End") st.last();
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  // 키보드: ← → Home End — 입력칸에서는 글자 이동이 먼저다. 마법사가 떠 있으면 받지 않는다.
+  useStepKeys(() => {
+    const st = useStudio.getState();
+    return st.wizard ? null : st;
+  });
 
   /** 글칸이 초점을 쥔 채 판을 누르면 그 탭은 좌표 넣기다. */
   const onTap = (m: Move) => {
