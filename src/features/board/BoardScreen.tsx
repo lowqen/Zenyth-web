@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { BoardCanvas } from "../../core/board/BoardCanvas";
 import { useBoardStore } from "./boardStore";
 import { useGameStore } from "./gameStore";
@@ -244,8 +244,14 @@ function MainBoard({
 }) {
   const render = useBoardStore((s) => s.render);
   useAnalysisOverlay();
-  return <BoardCanvas render={render} onTap={onTap} onLongPress={onLongPress} keyboard />;
+  return <MemoBoardCanvas render={render} onTap={onTap} onLongPress={onLongPress} keyboard />;
 }
+
+/**
+ * 판 잎은 스냅샷 하나에 두 번 그려진다(스냅샷이 와서 한 번, 그 값을 판 스토어에 얹어서 또 한 번). 첫 번에는 판의
+ * `render` 가 그대로라 캔버스는 건너뛴다.
+ */
+const MemoBoardCanvas = memo(BoardCanvas);
 
 /** 평가 바 — 빈 판인지만 본다(돌 배열 자체를 구독하면 수마다 다시 그려진다). */
 function BoardEvalBar() {

@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties } from "react";
+import { useMemo, useRef, type CSSProperties } from "react";
 import { useBoardStore } from "./boardStore";
 import { useGameStore } from "./gameStore";
 import { useBoardNotice } from "./boardNotice";
@@ -34,36 +34,39 @@ import { langOf, t } from "../../i18n/i18n";
  * 리뷰가 이 판의 수순일 때 마지막 수의 등급이다(데스크톱처럼 지금 수 하나만).
  */
 function usePosition() {
-  const render = useBoardStore((s) => s.render);
+  // 돌 · 크기 · 마지막 수만 — `render` 통째로면 분석 스냅샷이 판에 닿을 때마다(초당 몇 번) 카드와 메뉴를 다시
+  // 그리고 주형 이름 표를 다시 찾는다. 분석을 얹어도 돌 배열의 참조는 그대로다(`applyAnalysis`).
+  const stones = useBoardStore((s) => s.render.stones);
+  const size = useBoardStore((s) => s.render.size);
+  const lastMove = useBoardStore((s) => s.render.lastMove);
   const ahead = useBoardStore((s) => s.future.length);
   const result = useGameStore((s) => s.result);
   const tables = useOpeningTables((s) => s.tables);
   const review = useCurrentReview();
   const renju = useGameStore((s) => s.rule) === "renju";
   // 주형 이름 · 흑 5수 유불리는 렌주 표다 — 다른 규칙의 판에 붙이면 거짓말이다.
-  const names = renju ? chain(render.stones, tables, render.size) : [];
-  const grade = renju ? gradeAt(render.stones, tables, render.size) : null;
+  const names = useMemo(
+    () => (renju ? chain(stones, tables, size) : []),
+    [renju, stones, tables, size],
+  );
+  const grade = useMemo(
+    () => (renju ? gradeAt(stones, tables, size) : null),
+    [renju, stones, tables, size],
+  );
   const badge =
-    review.data && matchesPrefix(review.data, render.stones)
-      ? currentBadge(
-          render.stones,
-          render.size,
-          review.data.records,
-          review.preset,
-          review.skipOpening,
-        )
+    review.data && matchesPrefix(review.data, stones)
+      ? currentBadge(stones, size, review.data.records, review.preset, review.skipOpening)
       : null;
   return {
-    render,
     ahead,
     result,
     names,
     grade,
     badge,
-    count: render.stones.length,
-    last: render.lastMove ? label(render.lastMove, render.size) : null,
-    black: render.stones.length % 2 === 0,
-    turn: render.stones.length % 2 === 0 ? t("흑") : t("백"),
+    count: stones.length,
+    last: lastMove ? label(lastMove, size) : null,
+    black: stones.length % 2 === 0,
+    turn: stones.length % 2 === 0 ? t("흑") : t("백"),
   };
 }
 

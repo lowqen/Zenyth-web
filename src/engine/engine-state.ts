@@ -22,7 +22,7 @@ import {
   type EngineStatus,
   type Placement,
 } from "./engine-types";
-import { toEvalView, type EvalView } from "./eval-view";
+import { sameEvalView, toEvalView, type EvalView } from "./eval-view";
 import { nativeBuilds } from "./engine-transport";
 import { t } from "../i18n/i18n";
 import { BOT_ENGINE, BOT_NODE_CAP, botInfoPairs } from "../core/bots/engine-port";
@@ -334,6 +334,8 @@ const sentInfo = new Map<string, string>();
 let analysisStones: readonly Placement[] = [];
 /** 마지막 네이티브 기동 메시지에 실린 규칙. */
 let bootRule: 0 | 1 | 4 = 4;
+/** 화면에 닿은 스냅샷 수 — 성능 스모크(`scripts/perf.ts`)가 «스냅샷 하나에 커밋 몇 번»을 잰다. */
+let snapshotCount = 0;
 /** 마지막 탐색 요청 국면의 돌 수 — 짝수면 흑 차례. 평가 바의 관점을 정한다. */
 let requestPly = 0;
 /** 마지막 탐색 요청 국면의 키(`positionKey`). 스냅샷·평가에 꼬리표로 붙는다. */
@@ -440,8 +442,14 @@ export const useEngineStore = create<EngineState>((set, get) => {
       },
       onSnapshot: (snapshot) => {
         if (client !== c) return;
+        snapshotCount++;
         set((s) => {
-          const view = toEvalView(snapshot.stats, requestPly);
+          const fresh = toEvalView(snapshot.stats, requestPly);
+          // 같은 국면의 같은 값이면 앞 객체 그대로(스냅샷은 초당 몇 번 오고 값은 깊이가 바뀔 때만 바뀐다).
+          const view =
+            fresh && requestKey === s.evalKey && sameEvalView(fresh, s.evalView)
+              ? s.evalView
+              : fresh;
           return {
             snapshot,
             snapshotKey: requestKey,
@@ -789,7 +797,13 @@ export const useEngineStore = create<EngineState>((set, get) => {
 if (typeof window !== "undefined") {
   (window as unknown as { __rapfiEngine: () => unknown }).__rapfiEngine = () => {
     const s = useEngineStore.getState();
-    return { ...s.engine, appliedThreads: s.appliedThreads, status: s.status, owner: s.owner };
+    return {
+      ...s.engine,
+      appliedThreads: s.appliedThreads,
+      status: s.status,
+      owner: s.owner,
+      snapshots: snapshotCount,
+    };
   };
 }
 

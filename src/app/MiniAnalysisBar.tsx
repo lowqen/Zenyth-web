@@ -22,16 +22,22 @@ import { t } from "../i18n/i18n";
  */
 export function MiniAnalysisBar() {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const status = useEngineStore((s) => s.status);
   const owner = useEngineStore((s) => s.owner);
+  // 보이지 않을 때(보드 화면 · 봇 대국 · 리뷰 · 증명)는 스냅샷을 구독하지 않는다. 예전에는 null 을 돌려주는 동안에도
+  // 스냅샷마다 다시 그려졌다.
+  if (pathname.startsWith("/board") || status !== "searching" || owner) return null;
+  return <MiniBar />;
+}
+
+function MiniBar() {
+  const navigate = useNavigate();
   const stones = useBoardStore((s) => s.render.stones);
   const size = useBoardStore((s) => s.render.size);
   const stopAnalysis = useStopAnalysis();
   const { snapshot } = useDisplayedAnalysis();
   const run = useTimedRun();
 
-  if (pathname.startsWith("/board") || status !== "searching" || owner) return null;
   const { stats, bestMove } = snapshot;
   const detail = [
     stats.winRatePct === null ? null : t("승률 {n}%", { n: stats.winRatePct }),

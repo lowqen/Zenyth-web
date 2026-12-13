@@ -29,6 +29,18 @@ export const winRateFromEval = (evalCp: number): number => 100 / (1 + Math.exp(-
  * `ply` 는 그 탐색 국면의 돌 수다 — 짝수면 흑 차례. 그릴 값이 없으면 `null`
  * (새 탐색의 첫 스냅샷처럼 아직 아무것도 모를 때).
  */
+/** 값이 같은 평가인가 — 같으면 앞 객체를 그대로 써서 평가 바 · 형세 그래프가 다시 그려지지 않게. */
+export function sameEvalView(a: EvalView | null, b: EvalView | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.blackPct === b.blackPct &&
+    a.blackEval === b.blackEval &&
+    a.mate?.winner === b.mate?.winner &&
+    a.mate?.plies === b.mate?.plies
+  );
+}
+
 export function toEvalView(stats: SearchStats, ply: number): EvalView | null {
   const blackToMove = ply % 2 === 0;
   if (stats.mate !== null && stats.mate !== 0) {

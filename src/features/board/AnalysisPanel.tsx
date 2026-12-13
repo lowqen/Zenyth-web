@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { t } from "../../i18n/i18n";
 import { useEngineStore } from "../../engine/engine-state";
 import { compact, formatEval } from "./statFormat";
@@ -55,15 +55,12 @@ export function AnalysisPanel() {
   const error = useEngineStore((s) => s.error);
   const start = useEngineStore((s) => s.start);
 
-  const render = useBoardStore((s) => s.render);
-  const size = render.size;
+  // 판 크기만 — `render` 를 통째로 구독하면 분석 스냅샷이 판에 닿을 때마다 이 카드가 다시 그려진다.
+  const size = useBoardStore((s) => s.render.size);
 
   const { snapshot, stale, ply } = useDisplayedAnalysis();
   const { stats, pvs, bestMove } = snapshot;
   const searching = status === "searching";
-  const clockMs = useSearchClock(searching);
-  // 직전 국면의 값을 보이는 동안은 그 탐색의 시간 — 새 탐색의 벽시계와 섞지 않는다.
-  const timeMs = clockMs === null || stale ? stats.timeMs : Math.max(stats.timeMs ?? 0, clockMs);
   const [detail, setDetail] = useRememberedOpen("engine-detail");
   // 아직 읽은 것이 하나도 없으면 «없음» 일곱 칸 대신 한 줄 — 무엇을 누르면 되는지만.
   const blank =
@@ -122,25 +119,27 @@ export function AnalysisPanel() {
         data-detail={detail || undefined}
         hidden={blank}
       >
-        <Stat id="winrate" k={t("승률")}>
-          {stats.winRatePct === null ? NONE() : `${stats.winRatePct}%`}
-        </Stat>
-        <Stat id="eval" k={t("평가")}>
-          {formatEval(stats)}
-        </Stat>
-        <Stat id="depth" k={t("깊이")}>
-          {stats.depth || NONE()}
-          {stats.depth && stats.selDepth ? `/${stats.selDepth}` : ""}
-        </Stat>
-        <Stat id="time" k={t("시간")} minor>
-          {formatTime(timeMs)}
-        </Stat>
-        <Stat id="nodes" k={t("노드")} minor>
-          {compact(stats.nodes)}
-        </Stat>
-        <Stat id="speed" k={t("속도")} minor>
-          {stats.speed === null ? NONE() : `${compact(stats.speed)}/s`}
-        </Stat>
+        <Stat
+          id="winrate"
+          k={t("승률")}
+          value={stats.winRatePct === null ? NONE() : `${stats.winRatePct}%`}
+        />
+        <Stat id="eval" k={t("평가")} value={formatEval(stats)} />
+        <Stat
+          id="depth"
+          k={t("깊이")}
+          value={
+            stats.depth ? `${stats.depth}${stats.selDepth ? `/${stats.selDepth}` : ""}` : NONE()
+          }
+        />
+        <SearchTime searching={searching} stale={stale} engineMs={stats.timeMs} live={detail} />
+        <Stat id="nodes" k={t("노드")} minor value={compact(stats.nodes)} />
+        <Stat
+          id="speed"
+          k={t("속도")}
+          minor
+          value={stats.speed === null ? NONE() : `${compact(stats.speed)}/s`}
+        />
       </dl>
       {!blank && (
         <button
@@ -231,11 +230,35 @@ export function AnalysisOptions() {
 }
 
 /**
+ * «시간» 칸 — 이 칸만 0.1초마다 다시 그린다. 예전에는 카드 전체가 이 시계로 초당 열 번 다시 그려졌다(분석 10초에
+ * 커밋 152번 중 약 100번). 칸은 «세부 수치»를 켰을 때만 보이므로, 접혀 있으면 시계를 돌리지 않는다.
+ * 직전 국면의 값을 보이는 동안은 그 탐색의 시간 — 새 탐색의 벽시계와 섞지 않는다.
+ */
+function SearchTime({
+  searching,
+  stale,
+  engineMs,
+  live,
+}: {
+  searching: boolean;
+  stale: boolean;
+  engineMs: number | null;
+  live: boolean;
+}) {
+  const clockMs = useSearchClock(searching, live);
+  const timeMs = clockMs === null || stale ? engineMs : Math.max(engineMs ?? 0, clockMs);
+  return <Stat id="time" k={t("시간")} minor value={formatTime(timeMs)} />;
+}
+
+/**
  * 이번 탐색이 시작된 뒤 흐른 벽시계 ms(0.1초 간격). 탐색 중이 아니면 null.
  * 탐색이 끝났다 다시 시작하면(분석 중 착수 등) 0 부터 — 집계기도 그때 0 으로 돈다.
+ * `live` 가 꺼져 있으면(칸이 접힘) 세지 않는다. 시작 시각은 그래도 탐색이 시작될 때로 둔다 — 도중에 펴면 그 탐색의
+ * 처음부터 센 값이 바로 보인다.
  */
-function useSearchClock(searching: boolean): number | null {
+function useSearchClock(searching: boolean, live: boolean): number | null {
   const [ms, setMs] = useState(0);
+  const start = useRef(0);
   // 탐색이 새로 시작되면 0 부터 — 렌더 중에 맞춘다. 탐색 중이 아니면 값은 null 로 읽힌다.
   const [wasSearching, setWasSearching] = useState(searching);
   if (searching !== wasSearching) {
@@ -243,29 +266,34 @@ function useSearchClock(searching: boolean): number | null {
     if (searching) setMs(0);
   }
   useEffect(() => {
-    if (!searching) return;
-    const t0 = performance.now();
-    const id = window.setInterval(() => setMs(performance.now() - t0), 100);
-    return () => window.clearInterval(id);
+    if (searching) start.current = performance.now();
   }, [searching]);
+  useEffect(() => {
+    if (!searching || !live) return;
+    const tick = () => setMs(performance.now() - start.current);
+    tick();
+    const id = window.setInterval(tick, 100);
+    return () => window.clearInterval(id);
+  }, [searching, live]);
   return searching ? ms : null;
 }
 
 /** 값이 아직 없는 칸 — 대시 대신 말로(W10). */
 const NONE = () => t("없음");
 
-function Stat({
+/** 수치 칸 하나. 값이 글자 하나라 `memo` 가 바뀐 칸만 다시 그린다. */
+const Stat = memo(function Stat({
   id,
   k,
   wide,
   minor,
-  children,
+  value,
 }: {
   id: string;
   k: string;
   wide?: boolean;
   minor?: boolean;
-  children: ReactNode;
+  value: string;
 }) {
   return (
     <div
@@ -273,10 +301,10 @@ function Stat({
       data-k={id}
     >
       <dt className="stat__key">{k}</dt>
-      <dd className="stat__value tnum">{children}</dd>
+      <dd className="stat__value tnum">{value}</dd>
     </div>
   );
-}
+});
 
 function formatTime(ms: number | null): string {
   if (ms === null) return NONE();

@@ -43,6 +43,11 @@ const TARGET = {
   syncP95Ms: 16,
   mainBusyPct: 10,
   rerenderOutside: 0,
+  /**
+   * 분석 중 스냅샷 하나에 커밋 몇 번(3단계 B). 스냅샷이 오면 한 번, 그 값을 판에 얹어 한 번 — 2 다. 예전에는 엔진 카드의
+   * 0.1초 시계가 카드 전체를 다시 그려 10초에 커밋 152번(스냅샷 26개, 약 5.8)이었다.
+   */
+  commitsPerSnapshot: 2.5,
   memoryMB: 200,
 } as const;
 
@@ -246,6 +251,9 @@ interface Result {
     layoutPct: number;
     fps: number;
     commits: number;
+    /** 재는 동안 화면에 닿은 엔진 스냅샷 수. */
+    snapshots: number;
+    commitsPerSnapshot: number | null;
     renders: number;
     rerenderOutside: number;
     outsideTop: string[];
@@ -370,6 +378,13 @@ async function analysis(page: Page, cdp: Awaited<ReturnType<BrowserContext["newC
       at: get("Timestamp"),
     };
   };
+  const snapshotsNow = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { __rapfiEngine: () => { snapshots: number } }).__rapfiEngine()
+          .snapshots,
+    );
+  const snaps0 = await snapshotsNow();
   await page.evaluate(() => {
     (window as unknown as { __perf: { start(): void } }).__perf.start();
     const w = window as unknown as { __frames: number; __counting: boolean };
@@ -395,6 +410,7 @@ async function analysis(page: Page, cdp: Awaited<ReturnType<BrowserContext["newC
     return { frames: w.__frames, ...w.__perf.stop(allowed) };
   }, ALLOWED);
   const wall = m1.at - m0.at;
+  const snapshots = (await snapshotsNow()) - snaps0;
 
   // 분석 중 착수 — 새 국면으로 탐색이 다시 걸리는 손짓.
   const place = await placeSeries(page, 8);
@@ -414,6 +430,8 @@ async function analysis(page: Page, cdp: Awaited<ReturnType<BrowserContext["newC
     layoutPct: r1(((m1.layout - m0.layout) / wall) * 100),
     fps: r1(r.frames / wall),
     commits: r.commits,
+    snapshots,
+    commitsPerSnapshot: snapshots > 0 ? r1(r.commits / snapshots) : null,
     renders: r.renders,
     rerenderOutside: r.outside,
     outsideTop: r.outsideTop,
@@ -479,7 +497,7 @@ try {
     result.analysis = await analysis(page, cdp);
     const a = result.analysis;
     console.log(
-      `   엔진 준비 ${a.engineReadyMs}ms · 메인 점유 ${a.mainBusyPct}%(스크립트 ${a.scriptPct} · 스타일 ${a.stylePct} · 레이아웃 ${a.layoutPct}) · ${a.fps}fps · 커밋 ${a.commits} · 렌더 ${a.renders}` +
+      `   엔진 준비 ${a.engineReadyMs}ms · 메인 점유 ${a.mainBusyPct}%(스크립트 ${a.scriptPct} · 스타일 ${a.stylePct} · 레이아웃 ${a.layoutPct}) · ${a.fps}fps · 스냅샷 ${a.snapshots} · 커밋 ${a.commits}(스냅샷당 ${a.commitsPerSnapshot ?? "—"}) · 렌더 ${a.renders}` +
         ` · 범위 밖 ${a.rerenderOutside} · 분석 중 착수 p95 ${a.placeSyncP95}ms`,
     );
     if (a.outsideTop.length) console.log(`   범위 밖: ${a.outsideTop.join(", ")}`);
@@ -514,6 +532,12 @@ check("착수 처리 p95", i.placeSyncP95, TARGET.syncP95Ms, "ms");
 if (result.analysis) {
   check("분석 중 메인 점유", result.analysis.mainBusyPct, TARGET.mainBusyPct, "%");
   check("분석 중 범위 밖 리렌더", result.analysis.rerenderOutside, TARGET.rerenderOutside, "회");
+  check(
+    "분석 중 스냅샷당 커밋",
+    result.analysis.commitsPerSnapshot,
+    TARGET.commitsPerSnapshot,
+    "번",
+  );
   check("분석 중 착수 처리 p95", result.analysis.placeSyncP95, TARGET.syncP95Ms, "ms");
 }
 check("페이지 메모리", result.memory?.pageMB, TARGET.memoryMB, "MB");
