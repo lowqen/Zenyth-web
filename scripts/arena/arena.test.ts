@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { strengthHash } from "../../src/core/bots/definition";
 import { ROSTER } from "../../src/core/bots/roster";
-import { N_CAP, anchor, arenaBot, pathSkill, rosterName, shapeAnchor } from "./anchors";
+import { N_CAP, anchor, arenaBot, maxBot, pathSkill, rosterName, shapeAnchor } from "./anchors";
 import { PLAN_FILE } from "./device-plan";
 import { fitElo, type Pairing } from "./elo";
 import { gameSeeds, playGame } from "./game";
@@ -63,17 +63,20 @@ describe("Bradley-Terry", () => {
 });
 
 describe("앵커 · 대진표", () => {
-  it("레이팅이 오르면 노드는 상한까지 늘고, 같은 후보 수 안에서 s 는 커지지 않는다", () => {
+  it("레이팅이 오르면 노드는 상한까지 늘고, 중반 확인은 1600 위에서 켜진다", () => {
     const bots = [1400, 1450, 1500, 1640, 1990, 2000, 2100, 2300, 2650, 2800].map(
       (r) => anchor(r).skill,
     );
     for (let i = 1; i < bots.length; i++) {
       const [a, b] = [bots[i - 1]!, bots[i]!];
       expect(b.nodes).toBeGreaterThanOrEqual(a.nodes);
-      if (a.nbest === b.nbest) expect(b.s).toBeLessThanOrEqual(a.s);
     }
     expect([pathSkill(1500).nodes, pathSkill(2100).nodes]).toEqual([1585, N_CAP]);
-    expect(pathSkill(2200).s).toBeCloseTo(0.8);
+    // s 는 확인이 켜지며 다시 커질 수 있다(남는 약함을 작은 손실로 채운다, 2026-12-13).
+    expect(pathSkill(1600).midGuard).toBeUndefined();
+    expect(pathSkill(1700).midGuard).toEqual({ maxLoss: 3, keep: 0.3 });
+    expect(pathSkill(2200).s).toBeCloseTo(0.85);
+    expect(maxBot().skill.midGuard).toBeUndefined();
   });
 });
 

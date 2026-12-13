@@ -24,33 +24,46 @@ export const N_CAP = BOT_NODE_CAP;
 
 export const visionFor = (nodes: number): number => Math.max(1, 2 + 6.7 * Math.log10(nodes / 1000));
 
-/** [레이팅, s]. 2000 에서 후보 수가 8 → 6 으로 바뀌어 M · H 를 따로 둔다. */
-const S_PATH = {
+/**
+ * [레이팅, s, 중반 확인 한도(로짓, null 은 확인 없음), 그래도 두는 확률]. 2000 에서 후보 수가 8 → 6 으로 바뀌어 M · H 를
+ * 따로 둔다. 2026-12-13 다시 맞춤(`fit-guard.ts`, 확인 4,000노드): 중반에 한 수로 판을 터뜨리는 비율을 같은 레이팅대
+ * 사람(1500 29% · 1900 15% · 2100 8%)에 맞추고, 남는 약함은 작고 중간 크기의 손실로 채운다. 1600 아래는 확인 없이도
+ * 사람과 같았다. 2500 위는 사람 자료가 얇아 s 를 그전 길 그대로 두고 확인만 더했다.
+ */
+type PathRow = readonly [number, number, number | null, number];
+const S_PATH: Record<"M" | "H", readonly PathRow[]> = {
   M: [
-    [1400, 9.5],
-    [1500, 2.5],
-    [1600, 1.55],
-    [1700, 1.27],
-    [1800, 1.1],
-    [1900, 1],
-    [2000, 1],
+    [1400, 9.5, null, 1],
+    [1500, 2.5, null, 1],
+    [1600, 1.55, null, 1],
+    [1700, 1.9, 3, 0.3],
+    [1800, 1.4, 3, 0.5],
+    [1900, 2.1, 1.5, 0.2],
+    [2000, 1.9, 1.5, 0],
   ],
   H: [
-    [2000, 1.16],
-    [2100, 1],
-    [2200, 0.8],
-    [2300, 0.63],
-    [2400, 0.5],
-    [2500, 0.4],
-    [2600, 0.3],
-    [2700, 0.2],
-    [2800, 0.09],
+    [2000, 1.15, null, 1],
+    [2100, 1.5, 0.75, 0.5],
+    [2200, 0.85, 1.5, 0],
+    [2300, 0.75, 1, 0.1],
+    [2400, 0.75, 0.75, 0],
+    [2500, 0.5, 0.75, 0],
+    [2600, 0.3, 0.75, 0],
+    [2700, 0.2, 0.75, 0],
+    [2800, 0.09, 0.75, 0],
   ],
-} as const;
+};
+/** 확인 없음을 길 위에서 잇는 값: 한도 20 로짓 · 그래도 1 (`definition.ts` 의 한도 상한). */
+const NO_GUARD = { maxLoss: 20, keep: 1 } as const;
 
-export function pathSkill(r: number): { tier: "M" | "H"; nodes: number; s: number } {
+export function pathSkill(r: number): {
+  tier: "M" | "H";
+  nodes: number;
+  s: number;
+  midGuard?: { maxLoss: number; keep: number };
+} {
   const tier = r < 2000 ? "M" : "H";
-  const path: readonly (readonly [number, number])[] = S_PATH[tier];
+  const path = S_PATH[tier];
   const i = Math.max(
     0,
     Math.min(
@@ -60,10 +73,14 @@ export function pathSkill(r: number): { tier: "M" | "H"; nodes: number; s: numbe
   );
   const [a, b] = [path[i]!, path[i + 1]!];
   const t = Math.min(1, Math.max(0, (r - a[0]) / (b[0] - a[0])));
+  const geo = (x: number, y: number) => x * (y / x) ** t;
+  const [ma, mb] = [a[2] ?? NO_GUARD.maxLoss, b[2] ?? NO_GUARD.maxLoss];
+  const keep = +(a[3] + t * (b[3] - a[3])).toFixed(3);
   return {
     tier,
     nodes: Math.round(Math.min(N_CAP, 1585 * 10 ** (Math.max(0, r - 1500) / 400))),
-    s: a[1] * (b[1] / a[1]) ** t,
+    s: geo(a[1], b[1]),
+    ...(keep < 1 ? { midGuard: { maxLoss: +geo(ma, mb).toFixed(3), keep } } : {}),
   };
 }
 
@@ -115,7 +132,7 @@ export function shapeAnchor(r: number): BotDefinition {
 
 /** 공칭 레이팅 `r` 의 M · H 앵커. */
 export function anchor(r: number): BotDefinition {
-  const { tier, nodes, s } = pathSkill(r);
+  const { tier, nodes, s, midGuard } = pathSkill(r);
   const indirect = tier === "M" ? 0.3 * ((2000 - r) / 1000) : 0;
   return parseBot({
     ...base(`${r}`, r),
@@ -127,6 +144,7 @@ export function anchor(r: number): BotDefinition {
       s,
       c: 1.5,
       vcfVision: visionFor(nodes),
+      ...(midGuard ? { midGuard } : {}),
       lapse: {
         ...NO_LAPSE,
         rates: { ...NO_LAPSE.rates, indirect },
@@ -140,10 +158,13 @@ export function anchor(r: number): BotDefinition {
 /** 노드 상한에서 늘 엔진의 1순위를 두는 봇(25단계). */
 export function maxBot(): BotDefinition {
   const top = anchor(2800);
+  // 늘 1순위라 중반 확인은 쓸 일이 없다(정의에서도 뺀다).
+  const skill = { ...top.skill, nbest: 1, s: 0.001, vcfVision: null };
+  delete skill.midGuard;
   return parseBot({
     ...top,
     ...base("max", 3000),
-    skill: { ...top.skill, nbest: 1, s: 0.001, vcfVision: null },
+    skill,
   });
 }
 

@@ -933,7 +933,7 @@
     },
     {
       "id": "beongae",
-      "version": 2,
+      "version": 3,
       "name": {
         "ko": "번개",
         "en": "Bolt"
@@ -942,14 +942,14 @@
       "tier": "M",
       "color": "#f4c430",
       "target": 1800,
-      "rating": 1831,
-      "ratingCi": 68,
+      "rating": null,
+      "ratingCi": null,
       "basis": "엔진 앵커 1749, 공격 +0.3, 북 4수, 생각 0.15~0.6초",
       "skill": {
         "theta": 1.749,
         "nodes": 6646,
         "nbest": 8,
-        "s": 1.1836473044663394,
+        "s": 1.6359388797101828,
         "c": 1.5,
         "vcfVision": 7.511154257516038,
         "lapse": {
@@ -966,7 +966,11 @@
           "perGame": 1,
           "swingThreshold": 400
         },
-        "lossGuard": true
+        "lossGuard": true,
+        "midGuard": {
+          "maxLoss": 3,
+          "keep": 0.398
+        }
       },
       "style": {
         "attack": 0.3,
@@ -1050,7 +1054,7 @@
     },
     {
       "id": "yeou",
-      "version": 2,
+      "version": 3,
       "name": {
         "ko": "여우",
         "en": "Fox"
@@ -1059,14 +1063,14 @@
       "tier": "M",
       "color": "#d2691e",
       "target": 1900,
-      "rating": 1900,
-      "ratingCi": 60,
+      "rating": null,
+      "ratingCi": null,
       "basis": "엔진 앵커 1830, 금수 함정 +1.5 · 공격 +0.3, 북 6수",
       "skill": {
         "theta": 1.83,
         "nodes": 10593,
         "nbest": 8,
-        "s": 1.068993044916333,
+        "s": 1.5810857096395976,
         "c": 1.5,
         "vcfVision": 8.86762711429449,
         "lapse": {
@@ -1083,7 +1087,11 @@
           "perGame": 1,
           "swingThreshold": 400
         },
-        "lossGuard": true
+        "lossGuard": true,
+        "midGuard": {
+          "maxLoss": 2.437,
+          "keep": 0.41
+        }
       },
       "style": {
         "attack": 0.3,
@@ -1171,7 +1179,7 @@
     },
     {
       "id": "seogo",
-      "version": 2,
+      "version": 3,
       "name": {
         "ko": "서고",
         "en": "Archive"
@@ -1180,14 +1188,14 @@
       "tier": "H",
       "color": "#3d5a80",
       "target": 2200,
-      "rating": 2213,
-      "ratingCi": 64,
+      "rating": null,
+      "ratingCi": null,
       "basis": "엔진 앵커 2189, 북 10수(2400 이상의 빈도, 지수 1.3)",
       "skill": {
         "theta": 2.189,
         "nodes": 50000,
         "nbest": 6,
-        "s": 0.8198796148422449,
+        "s": 0.9048006051477284,
         "c": 1.5,
         "vcfVision": 13.383099029051326,
         "lapse": {
@@ -1204,7 +1212,11 @@
           "perGame": 1,
           "swingThreshold": 400
         },
-        "lossGuard": true
+        "lossGuard": true,
+        "midGuard": {
+          "maxLoss": 1.39,
+          "keep": 0.055
+        }
       },
       "style": {
         "attack": 0,
