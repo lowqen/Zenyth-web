@@ -10,10 +10,18 @@ import {
   type FromWorker,
   type Placement,
   type SearchEndReason,
+  type SerializableSnapshot,
   type FsOp,
   type NativeEngineSpec,
   type ToWorker,
 } from "./engine-types";
+
+/** 봇 읽기의 답 — 마지막 스냅샷 하나만 푼다. 끊긴 읽기면 `partial` 을 단다(메모가 담지 않는다). */
+function botResult(last: SerializableSnapshot | null, cut: boolean): AnalysisSnapshot | null {
+  if (!last) return null;
+  const s = fromSerializable(last);
+  return cut ? { ...s, partial: true } : s;
+}
 import {
   NativeTransport,
   WasmTransport,
@@ -168,7 +176,10 @@ export class EngineClient {
    */
   private botPending: {
     id: number;
-    last: AnalysisSnapshot | null;
+    /** 마지막 스냅샷(직렬 그대로). 10Hz 로 오는 중간 것은 풀지 않고 끝에 마지막 것 하나만 푼다. */
+    last: SerializableSnapshot | null;
+    /** 이 읽기의 시간 한도. 끝이 그 근처면 노드 상한 전에 엔진이 시간으로 멈춘 것이다(`partial`). */
+    turnMs: number;
     done: (s: AnalysisSnapshot | null) => void;
   } | null = null;
   /**
@@ -466,7 +477,7 @@ export class EngineClient {
           break;
         case "snapshot":
           if (this.botPending?.id === m.id) {
-            this.botPending.last = fromSerializable(m.snapshot);
+            this.botPending.last = m.snapshot;
             break;
           }
           // 밀려난 탐색이 마지막으로 올린 스냅샷은 **옛 국면**의 값이다. 받으면 보드의
@@ -506,7 +517,9 @@ export class EngineClient {
             const p = this.botPending;
             this.botPending = null;
             if (m.id === this.searchSeq) this.setStatus("ready");
-            p.done(p.last);
+            // 정지 · 시간으로 멈춘 읽기는 노드 상한에 닿지 않았다. 메모에 담지 않게 표시한다.
+            const cut = m.reason !== "finished" || m.elapsedMs >= p.turnMs * 0.9;
+            p.done(botResult(p.last, cut));
             break;
           }
           // 밀려난 탐색의 끝이면 무시한다. 새 요청이 이미 돌고 있는데 「대기」로
@@ -639,11 +652,13 @@ export class EngineClient {
     stones: readonly Placement[],
     opts: { nbest: number; timeoutMs?: number },
   ): Promise<AnalysisSnapshot | null> {
-    this.botPending?.done(this.botPending.last);
+    // 밀려난 읽기는 끝나기 전의 값이다.
+    if (this.botPending) this.botPending.done(botResult(this.botPending.last, true));
     this.setStatus("searching");
     const id = ++this.searchSeq;
+    const turnMs = opts.timeoutMs ?? 60_000;
     return new Promise((resolve) => {
-      this.botPending = { id, last: null, done: resolve };
+      this.botPending = { id, last: null, turnMs, done: resolve };
       this.post({
         type: "move",
         commands: [
@@ -651,7 +666,7 @@ export class EngineClient {
           { kind: "yxboard", stones },
           { kind: "yxnbest", n: opts.nbest },
         ],
-        turnMs: opts.timeoutMs ?? 60_000,
+        turnMs,
         id,
       });
     });

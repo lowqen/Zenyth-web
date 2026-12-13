@@ -185,6 +185,11 @@ export interface AnalysisSnapshot {
    * 봇의 수 고르기가 쓴다(`bot-port.ts`). 아직 끝난 반복이 없으면 없다.
    */
   completedPvs?: readonly PvSnapshot[];
+  /**
+   * 봇 읽기(`botSearch`)가 노드 상한에 닿기 전에 끊겼다(정지 · 밀려남 · 시간 초과). 봇은 그래도 이 값으로 두지만
+   * 질의 메모(`bot-memo.ts`)는 담지 않는다. 같은 질의를 다시 읽으면 다른 값이 나오기 때문이다.
+   */
+  partial?: boolean;
 }
 
 export const EMPTY_SNAPSHOT: AnalysisSnapshot = {

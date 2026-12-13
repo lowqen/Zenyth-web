@@ -4,6 +4,7 @@ import type { PositionRecord } from "../core/review/move-quality";
 import type { ReviewBudget } from "../core/review/report";
 import type { JosekiTree } from "../core/joseki/tree";
 import type { RenjuPack } from "../core/rif/pack";
+import type { EngineSearchResult } from "../core/bots/engine-port";
 import { migrateToV6, type DbFileRow, type LibraryMetaRow, type LibrarySourceRow } from "./library";
 
 export type { DbFileRow } from "./library";
@@ -166,8 +167,17 @@ export interface BotGameRow {
   adaptiveLevels?: number[];
 }
 
+/** 봇 엔진 질의 메모 한 줄(`engine/bot-memo.ts`). 키가 질의 전부다. */
+export interface BotMemoRow {
+  key: string;
+  value: EngineSearchResult;
+  /** 마지막으로 쓰거나 읽은 때(ms). 치울 때 오래된 순으로. */
+  at: number;
+}
+
 export class RapfiDb extends Dexie {
   botGames!: EntityTable<BotGameRow, "id">;
+  botMemo!: EntityTable<BotMemoRow, "key">;
   games!: EntityTable<GameRecord, "id">;
   reviews!: EntityTable<ReviewRow, "id">;
   queue!: EntityTable<ReviewJob, "id">;
@@ -210,6 +220,10 @@ export class RapfiDb extends Dexie {
     // 봇 대국 기록(B3, 쓰는 곳은 B5 의 내 렌주 레이팅 추정).
     this.version(7).stores({
       botGames: "++id, date, botId",
+    });
+    // 봇 엔진 질의 메모(3단계 A1, `engine/bot-memo.ts`). 다시 계산할 수 있는 캐시라 지워져도 잃는 것이 없다.
+    this.version(8).stores({
+      botMemo: "&key, at",
     });
   }
 }

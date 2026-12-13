@@ -25,7 +25,8 @@ import {
 import { toEvalView, type EvalView } from "./eval-view";
 import { nativeBuilds } from "./engine-transport";
 import { t } from "../i18n/i18n";
-import { BOT_ENGINE, botInfoPairs } from "../core/bots/engine-port";
+import { BOT_ENGINE, BOT_NODE_CAP, botInfoPairs } from "../core/bots/engine-port";
+import engineManifest from "./engine-manifest.json";
 
 /**
  * 엔진의 화면쪽 그림자.
@@ -169,6 +170,18 @@ interface EngineState {
    * 쥐었거나, 답 전에 엔진이 내려가면 `null`(빈 목록 «금수 없음»과 다르다).
    */
   botForbidden: (stones: readonly Placement[]) => Promise<readonly Move[] | null>;
+  /**
+   * 봇 질의 메모(`bot-memo.ts`)의 범위: 같은 질의가 같은 답을 내는 엔진인가. 엔진 릴리스 · 가중치 · 떠 있는 WASM
+   * 변형 · 규칙 · 판 크기를 묶는다. 엔진이 떠 있지 않거나 네이티브 엔진(셸이 CPU 마다 다른 빌드를 고른다)이면 `null`
+   * 이고, 그때는 메모를 쓰지 않는다.
+   */
+  botMemoScope: () => string | null;
+  /**
+   * 봇 대국이 엔진을 쥐면 봇 설정(1 스레드 · 해시 16MB …)을 미리 보낸다. 바꿀 때마다 엔진이 스레드 풀과 해시를 다시
+   * 세우는데(데스크톱 0.7~0.85초), 그 일을 첫 봇 수가 아니라 사람이 첫 수를 고르는 동안 한다. 질의 때 설정은 같다
+   * (`botSearch` 가 다시 맞춘다. 바뀐 것만 나간다). 엔진이 놀 때만 보낸다.
+   */
+  botPrepare: () => void;
   stop: () => void;
   terminate: () => void;
   clearConsole: () => void;
@@ -693,6 +706,26 @@ export const useEngineStore = create<EngineState>((set, get) => {
       // 스레드 1 — 바뀔 때만 나간다(대국 중 봇 질의끼리는 그대로). 다음 분석이 사용자 값으로 되돌린다.
       flushConfig(c, botEngineInfo(opts.nodes, c.size), BOT_ENGINE.threads);
       return c.botSearch(stones, { nbest: opts.nbest });
+    },
+
+    botMemoScope: () => {
+      const v = get().engine.variant;
+      if (!client || !v || isNativeVariant(v)) return null;
+      return `${engineManifest.tag}|${engineManifest.data.sha256}|${v}|r${bootRule}|s${client.size}`;
+    },
+
+    botPrepare: () => {
+      let tries = 0;
+      const go = () => {
+        const c = client;
+        if (!c || get().owner !== "bot" || get().analyzing) return;
+        const st = c.currentStatus;
+        if (st === "ready") flushConfig(c, botEngineInfo(BOT_NODE_CAP, c.size), BOT_ENGINE.threads);
+        else if (st === "starting") c.whenReady().then(go, () => undefined);
+        // 막 끈 분석이 아직 멈추는 중이다. 탐색 중에는 스레드를 바꾸지 않는다.
+        else if (st === "searching" && tries++ < 30) setTimeout(go, 100);
+      };
+      go();
     },
 
     botForbidden: async (stones) => {

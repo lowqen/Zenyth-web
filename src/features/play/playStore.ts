@@ -39,6 +39,7 @@ import { center, label, moveKey, sameMove, type Move } from "../../core/model/mo
 import { swapAfterFirstMove } from "../../core/model/referee";
 import { db, type BotGameRow } from "../../data/db";
 import { EngineUnavailableError, storeEnginePort } from "../../engine/bot-port";
+import { appBotMemo } from "../../engine/bot-memo";
 import { useEngineStore, type EngineOwner } from "../../engine/engine-state";
 import { t } from "../../i18n/i18n";
 import { useClockStore } from "./clockStore";
@@ -161,7 +162,11 @@ const timed = () => IS_DESKTOP && clock().settings.enabled;
 /** 엔진 스토어 위의 봇 포트. 시험이 바꿔 끼운다. */
 let portFactory = (): EnginePort => {
   const s = engine();
-  return storeEnginePort({ botSearch: s.botSearch, botForbidden: s.botForbidden });
+  // 봇 대국만 질의 메모를 쓴다(측정 도구 `/dev/node-cap` · `/dev/bot-check` 는 메모 없이 엔진이 읽는다).
+  return storeEnginePort(
+    { botSearch: s.botSearch, botForbidden: s.botForbidden },
+    { memo: appBotMemo(), scope: () => engine().botMemoScope() },
+  );
 };
 export function setPlayEnginePortForTest(f: () => EnginePort): void {
   portFactory = f;
@@ -209,6 +214,8 @@ export const usePlayStore = create<PlayState>((set, get) => {
       return false;
     }
     set({ busy: null });
+    // 봇 엔진 설정을 미리(첫 봇 수가 스레드 풀을 다시 세우지 않게). 이미 맞으면 아무것도 나가지 않는다.
+    engine().botPrepare();
     return true;
   };
   const dropLock = () => engine().release("bot");
@@ -331,6 +338,11 @@ export const usePlayStore = create<PlayState>((set, get) => {
   const place = (m: Move, byHuman: boolean) => {
     const g = get().game;
     if (!g) return;
+    // 사용자 정의 모드의 평가 읽기(`humanTurn`)가 아직 돌면 끊는다. 그 값은 이제 지난 국면이라 버려지고, 봇의 수가
+    // 그 뒤에 서서 기다리지 않는다. 봇 읽기는 이 정지보다 뒤에 나가므로 닿지 않는다. 단일 변형은 탐색 중에 멈출 수
+    // 없어 보내지 않는다.
+    if (byHuman && get().reading && engine().owner === "bot" && engine().engine.threaded)
+      engine().stop();
     const moves = [...g.moves, m];
     set({ game: { ...g, moves }, hint: null, forbidden: [], forbiddenPly: null });
     if (timed()) {
@@ -379,6 +391,13 @@ export const usePlayStore = create<PlayState>((set, get) => {
       clearTimeout(timer);
     }
   };
+
+  /**
+   * 봇이 고른 수 뒤 사람 차례의 금수를, 봇이 «생각 시간»을 기다리는 동안 미리 묻는다(엔진이 노는 때다). 사람 차례
+   * (`humanTurn`)가 같은 판 · 같은 수순이면 이 답을 쓴다. 답은 같은 질의의 답이라 그대로다.
+   */
+  let forbidAhead: { e: number; key: string; ban: Promise<Move[] | null> } | null = null;
+  const movesKey = (moves: readonly Move[]) => moves.map((m) => `${m.x},${m.y}`).join(";");
 
   /** 봇의 «생각 시간» 중 엔진이 쓰고 남은 만큼 기다린다. */
   const waitThink = async (e: number, t0: number, ms: number): Promise<boolean> => {
@@ -519,6 +538,11 @@ export const usePlayStore = create<PlayState>((set, get) => {
             botThreats: threatsAt(grid, d.move),
           });
       }
+      const after = { ...g0, moves: [...g0.moves, moveTo] };
+      if (needsForbidden(after)) {
+        const next = after.moves;
+        forbidAhead = { e, key: movesKey(next), ban: ask(e, (port) => port.forbidden(next)) };
+      }
       if (!(await waitThink(e, t0, think))) return;
       if (nextState) {
         // 무르기가 이 수를 걷으면 이 상태로 되돌린다(지각 실수 한도 · 급변 기준값 · 말풍선 · 적응형 단계).
@@ -551,7 +575,12 @@ export const usePlayStore = create<PlayState>((set, get) => {
     const e = epoch;
     const ply = g.moves.length;
     if (needsForbidden(g)) {
-      const ban = await ask(e, (port) => port.forbidden(g.moves));
+      const ahead = forbidAhead;
+      forbidAhead = null;
+      let ban: Move[] | null = null;
+      if (ahead && ahead.e === e && ahead.key === movesKey(g.moves)) ban = await ahead.ban;
+      // 미리 묻지 않았거나(봇이 아닌 수 · 새로고침) 그 답을 못 받았으면 지금 묻는다.
+      if (ban === null && e === epoch) ban = await ask(e, (port) => port.forbidden(g.moves));
       if (ban && get().game?.moves.length === ply) set({ forbidden: ban, forbiddenPly: ply });
     }
     if (g.setup.mode === "custom" && ply > 0 && get().game?.moves.length === ply) {
@@ -979,9 +1008,17 @@ if (typeof localStorage !== "undefined") {
       if (ev.key === STORE_KEY && ev.storageArea === localStorage)
         usePlayStore.getState().adoptSaved(ev.newValue);
     });
+  // 봇의 수 하나가 판을 서너 번 고친다(수 · 상태 · 무르기 자리 …). 판 전체를 그때마다 JSON 으로 쓰지 않고, 같은
+  // 작업이 끝난 뒤(마이크로태스크) 마지막 모양을 한 번 쓴다. 이벤트 루프로 돌아가기 전이라 새로고침에 잃지 않는다.
+  let queued = false;
   usePlayStore.subscribe((s, prev) => {
     if (s.game === prev.game && s.setup === prev.setup) return;
-    if (adopting) return;
-    writeJsonPref(STORE_KEY, { setup: s.setup, game: s.game });
+    if (adopting || queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      const now = usePlayStore.getState();
+      writeJsonPref(STORE_KEY, { setup: now.setup, game: now.game });
+    });
   });
 }

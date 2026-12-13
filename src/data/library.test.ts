@@ -108,12 +108,13 @@ describe("v6 이관", () => {
     d.close();
   });
 
-  it("새로 만드는 DB 도 v6 표를 갖는다(지금은 v7 — 봇 대국 기록)", async () => {
+  it("새로 만드는 DB 도 v6 표를 갖는다(지금은 v8: 봇 대국 기록 · 봇 질의 메모)", async () => {
     const d = new RapfiDb("mig-fresh");
     await d.open();
-    expect(d.verno).toBe(7);
+    expect(d.verno).toBe(8);
     expect(await d.libraryMeta.count()).toBe(0);
     expect(await d.botGames.count()).toBe(0);
+    expect(await d.botMemo.count()).toBe(0);
     d.close();
   });
 });

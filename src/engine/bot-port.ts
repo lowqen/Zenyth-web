@@ -2,6 +2,7 @@ import { sameMove, type Move } from "../core/model/move";
 import type { BotPlacement, EnginePort, EngineSearchResult } from "../core/bots/engine-port";
 import type { Candidate } from "../core/bots/values";
 import type { AnalysisSnapshot, Placement } from "./engine-types";
+import { memoKey, type BotMemo } from "./bot-memo";
 
 /**
  * 봇 정책(`core/bots`)이 쓰는 엔진 틀을 앱의 엔진 스토어 위에 세운다. 스토어를 직접 import 하지 않고
@@ -43,14 +44,33 @@ export class EngineUnavailableError extends Error {
   }
 }
 
-export function storeEnginePort(h: BotEngineHandles): EnginePort {
+/**
+ * 질의 메모(`bot-memo.ts`)를 쓸 때. `scope` 가 `null` 이면(엔진이 아직 안 떴거나 네이티브) 그 질의는 메모를 건너뛴다.
+ * **봇 대국만 넘긴다.** 기기 성능 · 엔진 검증 도구는 넘기지 않는다. 측정은 늘 엔진이 실제로 읽어야 한다.
+ */
+export interface PortMemo {
+  memo: BotMemo;
+  scope: () => string | null;
+}
+
+export function storeEnginePort(h: BotEngineHandles, memo?: PortMemo): EnginePort {
   const toPlacements = (stones: readonly BotPlacement[]): Placement[] =>
     stones.map((p) => ({ move: p.move, own: p.own }));
   return {
     async search(stones, opts) {
+      const before = memo?.scope() ?? null;
+      if (memo && before) {
+        const hit = await memo.memo.get(memoKey(before, stones, opts), stones.length);
+        if (hit) return hit;
+      }
       const s = await h.botSearch(toPlacements(stones), opts);
       if (!s) throw new EngineUnavailableError();
-      return snapshotCandidates(s);
+      const r = snapshotCandidates(s);
+      // 범위는 읽은 뒤에 다시 본다. 첫 질의가 엔진을 띄웠거나, 그 사이 다른 변형으로 다시 떴을 수 있다.
+      const after = memo?.scope() ?? null;
+      if (memo && after && !s.partial && (before === null || before === after))
+        memo.memo.put(memoKey(after, stones, opts), stones.length, r);
+      return r;
     },
     async forbidden(moves) {
       // 흑 차례 국면만 묻는다(정책이 그렇게 부른다) — 흑 돌이 둘 차례 쪽(own)이다.

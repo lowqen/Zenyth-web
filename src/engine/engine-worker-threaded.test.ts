@@ -225,7 +225,8 @@ describe("엔진 워커 — 멀티 변형", () => {
     await sleep(80);
     send({ type: "stop" });
     await until(() => done(7) !== undefined, 1000);
-    expect(done(7)!.reason).toBe("finished");
+    // 끊긴 읽기는 «stopped» 로 알린다. 봇 질의 메모가 이 답을 담지 않는다(노드 상한까지 가지 않았다).
+    expect(done(7)!.reason).toBe("stopped");
     expect(sent.slice(from).map((s) => s.head)).toContain("YXSTOP");
   });
 

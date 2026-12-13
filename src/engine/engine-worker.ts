@@ -1167,6 +1167,8 @@ async function handle(msg: ToWorker, epoch: number): Promise<void> {
         sendCommand([`INFO timeout_turn ${Math.max(100, Math.round(msg.turnMs))}`]);
         // 대국 예산은 쓰지 않는다(0 = 무제한). 앞 명령이 남긴 값이 새어 들지 않게 매번 보낸다.
         sendCommand(["INFO timeout_match 0"]);
+        // 끊긴 읽기(정지 · 시간 초과)는 끝을 그렇게 알린다. 질의 메모가 노드 상한까지 간 답만 담는다.
+        let reason: SearchEndReason = "finished";
         if (!threaded) {
           sendAll(msg.commands); // 단일 변형: 탐색이 이 호출 안에서 끝나고 좌표가 올라간다
         } else {
@@ -1193,6 +1195,8 @@ async function handle(msg: ToWorker, epoch: number): Promise<void> {
               fault("멀티스레드 엔진이 봇 읽기 명령에 답하지 않습니다(입력 경합)"),
             );
           }
+          if (first === "stop") reason = "stopped";
+          else if (first === "late") reason = "timeout";
           if (first !== "done" && engineBusy) {
             // 정지이거나, 예산을 넉넉히 넘겼다 — 멈춰 세우고 그때의 최선수를 받는다.
             sendAll([{ kind: "stop" }]);
@@ -1210,7 +1214,7 @@ async function handle(msg: ToWorker, epoch: number): Promise<void> {
           type: "searchDone",
           id: msg.id,
           mode: "move",
-          reason: "finished",
+          reason,
           elapsedMs: Math.round(performance.now() - t0),
         });
         break;
