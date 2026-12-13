@@ -17,6 +17,7 @@ import {
   type ToWorker,
 } from "./engine-types";
 import { loadWeights } from "./weights-cache";
+import { EngineFault, fault, fillFault, type FaultText } from "./engine-fault";
 import type { Move } from "../core/model/move";
 
 /**
@@ -112,13 +113,27 @@ const RENJU_RULE_ID = 4 as const;
  * **평범한 객체**라, 화면에 «[object Object]» 만 뜨고 원인이 통째로 사라진다 —
  * 실제로 그렇게 나와서 한 런을 헤맸다.
  */
+const exitFault = (status: unknown) =>
+  fault("엔진이 종료했습니다 (ExitStatus {status}): 분석 중 exit 가 불렸습니다", {
+    status: String(status),
+  });
+
+/** 화면이 옮길 수 있는 오류면 그 열쇠(`engine-fault`). 모르는 예외(Emscripten 등)는 원문 그대로 간다. */
+function faultOf(e: unknown): { fault?: FaultText } {
+  if (e instanceof EngineFault) return { fault: e.fault };
+  const o = e as Record<string, unknown> | null;
+  if (o && typeof o === "object" && (o.name === "ExitStatus" || typeof o.status === "number"))
+    return { fault: exitFault(o.status) };
+  return {};
+}
+
 function describe(e: unknown): string {
   if (e instanceof Error) return e.stack ?? e.message;
   if (typeof e === "string") return e;
   if (e && typeof e === "object") {
     const o = e as Record<string, unknown>;
     if (o.name === "ExitStatus" || typeof o.status === "number") {
-      return `엔진이 종료했습니다 (ExitStatus ${String(o.status)}): 분석 중 exit 가 불렸습니다`;
+      return fillFault(exitFault(o.status));
     }
     try {
       return JSON.stringify(e) ?? String(e);
@@ -278,7 +293,7 @@ const nextMove = () =>
 
 /** 특정 줄을 기다리는 쪽들 — 기동 핸드셰이크가 쓴다. */
 const lineWaiters: { re: RegExp; resolve: (line: string) => void }[] = [];
-function waitLine(re: RegExp, ms: number, what: string): Promise<string> {
+function waitLine(re: RegExp, ms: number, what: FaultText): Promise<string> {
   return new Promise((resolve, reject) => {
     const w = { re, resolve };
     lineWaiters.push(w);
@@ -286,7 +301,7 @@ function waitLine(re: RegExp, ms: number, what: string): Promise<string> {
       const i = lineWaiters.indexOf(w);
       if (i >= 0) {
         lineWaiters.splice(i, 1);
-        reject(new Error(`${what}: ${ms}ms 안에 답이 없습니다`));
+        reject(new EngineFault(fault("{what}: {ms}ms 안에 답이 없습니다", { what, ms })));
       }
     }, ms);
   });
@@ -305,9 +320,12 @@ const settle = <T>(p: Promise<T | null>, ms: number): Promise<T | null> =>
   Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 
 /** 기다림에 한도를 둔다. 넘기면 던진다 — 멀티 엔진이 멈춘 것이다. */
-function within<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+function within<T>(p: Promise<T>, ms: number, what: FaultText): Promise<T> {
   return new Promise((resolve, reject) => {
-    const id = setTimeout(() => reject(new Error(`${what}: ${ms}ms 안에 답이 없습니다`)), ms);
+    const id = setTimeout(
+      () => reject(new EngineFault(fault("{what}: {ms}ms 안에 답이 없습니다", { what, ms }))),
+      ms,
+    );
     p.then(
       (v) => {
         clearTimeout(id);
@@ -481,7 +499,7 @@ function loadFactory(baseUrl: string, variant: string): ModuleFactory {
   importScripts(url);
   const factory = (self as unknown as Record<string, unknown>)["Rapfi"];
   if (typeof factory !== "function") {
-    throw new Error(`엔진 글루가 전역 Rapfi 를 정의하지 않았습니다: ${url}`);
+    throw new EngineFault(fault("엔진 글루가 전역 Rapfi 를 정의하지 않았습니다: {url}", { url }));
   }
   return factory as ModuleFactory;
 }
@@ -619,7 +637,7 @@ async function boot(msg: Extract<ToWorker, { type: "boot" }>) {
   if (msg.weights) post({ type: "phase", phase: "engine" });
   mod = await factory(opts);
   if (typeof mod.sendCommand !== "function") {
-    throw new Error("Module.sendCommand 가 없습니다: preamble.js 가 빠진 빌드입니다");
+    throw new EngineFault(fault("Module.sendCommand 가 없습니다: preamble.js 가 빠진 빌드입니다"));
   }
   await handshake(msg, t0, weights);
 }
@@ -635,9 +653,13 @@ async function handshake(
   // START 의 OK 가 핸드셰이크다: 멀티 엔진이 떠 있지 않으면(pthread 를 못 세웠다 등)
   // 여기서 시간이 넘고, 클라이언트가 단일 변형으로 물러선다.
   const hs = msg.handshakeMs ?? HANDSHAKE_MS;
-  const ok = waitLine(/^OK$/, hs, `${msg.variant} 기동 핸드셰이크(START)`);
-  const aboutLine = waitLine(/version\s*=/i, HANDSHAKE_MS, "ABOUT").catch(() => null);
-  const maxLine = waitLine(/MAX_THREAD_NUM/, HANDSHAKE_MS, "yxshowinfo").catch(() => null);
+  const ok = waitLine(
+    /^OK$/,
+    hs,
+    fault("{variant} 기동 핸드셰이크(START)", { variant: msg.variant }),
+  );
+  const aboutLine = waitLine(/version\s*=/i, HANDSHAKE_MS, fault("ABOUT")).catch(() => null);
+  const maxLine = waitLine(/MAX_THREAD_NUM/, HANDSHAKE_MS, fault("yxshowinfo")).catch(() => null);
 
   // 기동 직후 상세 모드로 바꾼다. 이걸 안 보내면 INFO PV/DEPTH/EVAL/WINRATE 가
   // 한 줄도 오지 않고 분석 UI 가 통째로 빈다(데스크톱도 init_engine 에서 같은 짝을 보낸다).
@@ -729,11 +751,11 @@ async function warmup(budgetMs: number): Promise<number> {
       ]);
       watch.cancel();
       if (first === "silent") {
-        throw new Error("멀티스레드 엔진이 예열 탐색에 답하지 않습니다(입력 경합)");
+        throw new EngineFault(fault("멀티스레드 엔진이 예열 탐색에 답하지 않습니다(입력 경합)"));
       }
       if (first === "late") {
         sendAll([{ kind: "stop" }]);
-        await within(done, STOP_GRACE_MS, "멀티스레드 엔진이 예열 정지에 답하지 않습니다");
+        await within(done, STOP_GRACE_MS, fault("멀티스레드 엔진이 예열 정지에 답하지 않습니다"));
       }
       await quiet(); // 좌표 뒤 동기화 — 다음 명령(해시 비우기)이 버려지지 않게
     }
@@ -889,12 +911,16 @@ async function searchThreaded(
   if (first === "silent") {
     // 탐색 명령이 엔진 입력에서 사라졌다 — 동기화가 막아야 할 사고다. 이 엔진은
     // 믿을 수 없으므로 올려 보내고, 클라이언트가 단일 스레드 엔진으로 다시 띄운다.
-    throw new Error("멀티스레드 엔진이 탐색 명령에 답하지 않습니다(입력 경합)");
+    throw new EngineFault(fault("멀티스레드 엔진이 탐색 명령에 답하지 않습니다(입력 경합)"));
   }
   if (first === "stop") {
     if (engineBusy) {
       sendAll([{ kind: "stop" }]);
-      await within(done, STOP_GRACE_MS, "멀티스레드 엔진이 정지(YXSTOP)에 좌표로 답하지 않습니다");
+      await within(
+        done,
+        STOP_GRACE_MS,
+        fault("멀티스레드 엔진이 정지(YXSTOP)에 좌표로 답하지 않습니다"),
+      );
     }
     return "stopped";
   }
@@ -1032,7 +1058,7 @@ async function fsOp(msg: Extract<ToWorker, { type: "fs" }>) {
   // 공식 엔진은 저널(db6)을 모르고 `YXCOMPACTDATABASE` 를 받지 않는다.
   if (nativeLink && (msg.op === "save" || msg.op === "compact")) {
     try {
-      const saved = waitLine(NATIVE_SAVED, DB_SAVE_MS, "DB 저장");
+      const saved = waitLine(NATIVE_SAVED, DB_SAVE_MS, fault("DB 저장"));
       sendCommand(["YXSAVEDATABASE"]);
       await saved;
       reply({ ok: true, native: true });
@@ -1093,7 +1119,7 @@ async function fsOp(msg: Extract<ToWorker, { type: "fs" }>) {
         // 저널 파일이 있다 = db6 엔진이 저널을 쓰고 있다 — 그때만 새 명령을 보낸다(옛 엔진은 모른다).
         const cmd = msg.op === "compact" && sigOf(jpath) ? "YXCOMPACTDATABASE" : "YXSAVEDATABASE";
         // 단일 변형은 이 명령 안에서 저장까지 끝나고 줄도 동기로 온다 — 기다림을 먼저 건다.
-        const saved = waitLine(/Saved database file/i, DB_SAVE_MS, "DB 저장");
+        const saved = waitLine(/Saved database file/i, DB_SAVE_MS, fault("DB 저장"));
         sendCommand([cmd]);
         await saved;
         const sig = sigOf(msg.path);
@@ -1163,12 +1189,18 @@ async function handle(msg: ToWorker, epoch: number): Promise<void> {
           watch.cancel();
           explicitStopWaiter = null;
           if (first === "silent") {
-            throw new Error("멀티스레드 엔진이 봇 읽기 명령에 답하지 않습니다(입력 경합)");
+            throw new EngineFault(
+              fault("멀티스레드 엔진이 봇 읽기 명령에 답하지 않습니다(입력 경합)"),
+            );
           }
           if (first !== "done" && engineBusy) {
             // 정지이거나, 예산을 넉넉히 넘겼다 — 멈춰 세우고 그때의 최선수를 받는다.
             sendAll([{ kind: "stop" }]);
-            await within(done, STOP_GRACE_MS, "멀티스레드 엔진이 봇 읽기 정지에 답하지 않습니다");
+            await within(
+              done,
+              STOP_GRACE_MS,
+              fault("멀티스레드 엔진이 봇 읽기 정지에 답하지 않습니다"),
+            );
           }
         }
         searching = false;
@@ -1203,6 +1235,6 @@ async function handle(msg: ToWorker, epoch: number): Promise<void> {
     searching = false;
     engineBusy = false;
     explicitStopWaiter = null;
-    post({ type: "fatal", message: describe(e) });
+    post({ type: "fatal", message: describe(e), ...faultOf(e) });
   }
 }

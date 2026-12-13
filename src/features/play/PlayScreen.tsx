@@ -769,6 +769,7 @@ function ResultCard({ game }: { game: PlayGame }) {
   const nextBot = usePlayStore((s) => s.nextBot);
   const leave = usePlayStore((s) => s.leave);
   const navigate = useNavigate();
+  const recordFailed = usePlayStore((s) => s.recordFailed);
   const r = game.result!;
   const me = game.humanBlack ? "black" : "white";
   const head = r.winner === null ? t("비겼어요") : r.winner === me ? t("이겼어요") : t("졌어요");
@@ -789,6 +790,11 @@ function ResultCard({ game }: { game: PlayGame }) {
         {t(END_TEXT[r.end] ?? "")} · {t("{n}수", { n: game.moves.length })}
       </p>
       <ResultRatingLine />
+      {recordFailed && (
+        <p className="panel__hint" role="alert" data-k="play-record-failed">
+          {t("이 판을 기록에 남기지 못했어요. 내 레이팅 추정에도 들지 않아요")}
+        </p>
+      )}
       <div className="panel__actions">
         <button type="button" className="button--primary" onClick={toReview}>
           {t("리뷰하기")}

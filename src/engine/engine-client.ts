@@ -22,6 +22,7 @@ import {
   type NativeBridge,
 } from "./engine-transport";
 import { t } from "../i18n/i18n";
+import { fillFault } from "./engine-fault";
 import {
   isNativeVariant,
   isMultiVariant,
@@ -523,19 +524,22 @@ export class EngineClient {
           if (this.worker === worker) this.failBotWaiters();
           this.setStatus("idle");
           break;
-        case "fatal":
+        case "fatal": {
+          // 워커에는 언어가 없다 — 열쇠가 오면 여기서 옮긴다(`engine-fault`).
+          const text = m.fault ? fillFault(m.fault, (ko) => t(ko)) : m.message;
           // 기동 중의 오류는 `start` 가 받아 다음 변형을 시도한다.
-          if (failBoot(m.message)) break;
+          if (failBoot(text)) break;
           // 봇이 기다리던 답은 오지 않는다 — 빈손으로 풀어 대국이 «다시 시도»를 보이게 한다.
           if (this.worker === worker) this.failBotWaiters();
           // 떠 있던 멀티 엔진이 멈췄다(입력 경합·정지 무응답 등) — 단일로 다시 띄운다.
           if (isMultiVariant(this.variant) && this.worker === worker) {
-            void this.recoverToSingle(m.message);
+            void this.recoverToSingle(text);
             break;
           }
-          this.events.onError?.(m.message);
+          this.events.onError?.(text);
           this.setStatus("error");
           break;
+        }
         case "wire":
           // 네이티브 전송이 가로챈다 — 여기까지 오지 않는다.
           break;

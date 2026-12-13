@@ -121,6 +121,8 @@ interface PlayState {
   attached: boolean;
   /** 저장된 판을 잇지 못해 걷었을 때의 알림(`msg` 열쇠, 화면이 번역한다). */
   restoreNote: string | null;
+  /** 끝난 판을 기록(IndexedDB)에 남기지 못했다 — 결과 칸이 알린다(조용히 사라지면 추정에서 빠진 까닭을 모른다). */
+  recordFailed: boolean;
 
   setSetup: (patch: Partial<PlaySetup>) => void;
   start: () => void;
@@ -304,11 +306,15 @@ export const usePlayStore = create<PlayState>((set, get) => {
       if (a && first) rememberAdaptiveLevel(a.id, nextRemembered(a, g.adaptive.level, row.score));
     }
     if (g.reference && first) useMyRatingStore.getState().nextRound();
-    if (!d) return;
+    const failed = () => {
+      // 대국은 그대로 잇되, 이 판이 기록 · 추정에 들지 않았음을 알린다.
+      if (get().game?.gameId === g.gameId) set({ recordFailed: true });
+    };
+    if (!d) return failed();
     try {
       await d.botGames.add(row);
     } catch {
-      /* 저장이 안 돼도 대국은 그대로 */
+      return failed();
     }
     await useMyRatingStore.getState().refresh();
   };
@@ -669,6 +675,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
       evalBlack: null,
       stalled: false,
       restoreNote: null,
+      recordFailed: false,
       bubble: lineOf(botOf(g), "greet", rngFor(g, 47), t("잘 부탁해요")),
     });
     clock().reset();
@@ -692,6 +699,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
     stalled: false,
     attached: false,
     restoreNote: saved.note,
+    recordFailed: false,
 
     setSetup: (patch) => {
       const setup = { ...get().setup, ...patch };
@@ -883,6 +891,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
         stalled: false,
         reading: false,
         restoreNote: null,
+        recordFailed: false,
       });
     },
 

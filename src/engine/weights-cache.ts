@@ -1,4 +1,5 @@
 import type { WeightsSpec } from "./engine-types";
+import { EngineFault, fault, fillFault, type FaultText } from "./engine-fault";
 
 /**
  * 가중치(.data, ~20MB) 캐시 계층 — 엔진 워커가 기동할 때 부른다.
@@ -70,10 +71,13 @@ async function verify(
   buf: ArrayBuffer,
   spec: WeightsSpec,
   deps: WeightsDeps,
-): Promise<string | null> {
-  if (buf.byteLength !== spec.size) return `크기 ${buf.byteLength} ≠ ${spec.size}`;
+): Promise<FaultText | null> {
+  if (buf.byteLength !== spec.size)
+    return fault("크기 {got} ≠ {want}", { got: buf.byteLength, want: spec.size });
   const got = await deps.sha256(buf);
-  return got === spec.sha256 ? null : `SHA-256 ${short(got)}… ≠ ${short(spec.sha256)}…`;
+  return got === spec.sha256
+    ? null
+    : fault("SHA-256 {got}… ≠ {want}…", { got: short(got), want: short(spec.sha256) });
 }
 
 async function download(
@@ -82,7 +86,10 @@ async function download(
   init?: RequestInit,
 ): Promise<ArrayBuffer> {
   const res = await deps.fetch(spec.url, init);
-  if (!res.ok) throw new Error(`가중치를 받지 못했습니다: HTTP ${res.status} ${spec.url}`);
+  if (!res.ok)
+    throw new EngineFault(
+      fault("가중치를 받지 못했습니다: HTTP {status} {url}", { status: res.status, url: spec.url }),
+    );
   return res.arrayBuffer();
 }
 
@@ -122,10 +129,13 @@ export async function loadWeights(
   let bad = await verify(buf, spec, deps);
   if (bad) {
     // HTTP 캐시가 옛 파일을 내줬을 수 있다(같은 URL 에 다른 내용) — 건너뛰고 한 번 더.
-    notes.push(`받은 가중치가 맞지 않아(${bad}) HTTP 캐시를 건너뛰고 다시 받습니다`);
+    notes.push(`받은 가중치가 맞지 않아(${fillFault(bad)}) HTTP 캐시를 건너뛰고 다시 받습니다`);
     buf = await download(spec, deps, { cache: "reload" });
     bad = await verify(buf, spec, deps);
-    if (bad) throw new Error(`가중치 무결성 검사 실패: ${bad} (${spec.url})`);
+    if (bad)
+      throw new EngineFault(
+        fault("가중치 무결성 검사 실패: {bad} ({url})", { bad, url: spec.url }),
+      );
   }
 
   if (cache) {

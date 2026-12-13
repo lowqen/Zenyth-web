@@ -1,4 +1,5 @@
 import type { Move } from "../core/model/move";
+import type { FaultText } from "./engine-fault";
 
 /**
  * 엔진 계층의 타입 — 명령·응답·집계 결과·워커 메시지.
@@ -381,7 +382,8 @@ export type FromWorker =
       elapsedMs: number;
     }
   | { type: "exit"; code: number }
-  | { type: "fatal"; message: string }
+  /** `message` 는 한국어 원문, `fault` 가 있으면 화면이 그것을 옮긴다(`engine-fault`). */
+  | { type: "fatal"; message: string; fault?: FaultText }
   /**
    * 네이티브 엔진에 쓸 명령(여러 줄 블록은 개행으로 이은 한 덩어리). 전송 계층이 받아 셸로 넘긴다 —
    * 클라이언트까지 가지 않는다.

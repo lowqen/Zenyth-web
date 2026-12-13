@@ -871,6 +871,31 @@ export const EN: Readonly<Record<string, string>> = {
     "The multi thread engine stalled while running: {why}",
   "{v} 엔진이 120초 안에 기동하지 않았습니다": "The {v} engine did not start within 120 seconds",
   "{v} 엔진이 기동 중에 종료했습니다 ({code})": "The {v} engine exited during startup ({code})",
+  // 엔진 워커의 오류(`engine-fault`: 워커가 열쇠를 보내고 화면이 옮긴다)
+  "{what}: {ms}ms 안에 답이 없습니다": "{what}: no reply within {ms}ms",
+  "엔진 글루가 전역 Rapfi 를 정의하지 않았습니다: {url}":
+    "The engine glue did not define the global Rapfi: {url}",
+  "Module.sendCommand 가 없습니다: preamble.js 가 빠진 빌드입니다":
+    "Module.sendCommand is missing: the build lacks preamble.js",
+  "멀티스레드 엔진이 예열 탐색에 답하지 않습니다(입력 경합)":
+    "The multithreaded engine did not answer the warmup search (input race)",
+  "멀티스레드 엔진이 예열 정지에 답하지 않습니다":
+    "The multithreaded engine did not answer the warmup stop",
+  "멀티스레드 엔진이 탐색 명령에 답하지 않습니다(입력 경합)":
+    "The multithreaded engine did not answer the search command (input race)",
+  "멀티스레드 엔진이 정지(YXSTOP)에 좌표로 답하지 않습니다":
+    "The multithreaded engine did not answer the stop (YXSTOP) with a move",
+  "멀티스레드 엔진이 봇 읽기 명령에 답하지 않습니다(입력 경합)":
+    "The multithreaded engine did not answer the bot read command (input race)",
+  "멀티스레드 엔진이 봇 읽기 정지에 답하지 않습니다":
+    "The multithreaded engine did not answer the bot read stop",
+  "{variant} 기동 핸드셰이크(START)": "{variant} startup handshake (START)",
+  "엔진이 종료했습니다 (ExitStatus {status}): 분석 중 exit 가 불렸습니다":
+    "The engine exited (ExitStatus {status}): exit was called during analysis",
+  "크기 {got} ≠ {want}": "size {got} ≠ {want}",
+  "가중치를 받지 못했습니다: HTTP {status} {url}":
+    "Could not download the weights: HTTP {status} {url}",
+  "가중치 무결성 검사 실패: {bad} ({url})": "Weights integrity check failed: {bad} ({url})",
   "알 수 없는 워커 오류": "unknown worker error",
   "워커 오류: {what}": "Worker error: {what}",
   "워커 메시지를 복제하지 못했습니다(구조화 복제 실패)":
@@ -1934,6 +1959,8 @@ export const EN: Readonly<Record<string, string>> = {
   "비겼어요. 좋은 판이었어요": "A draw. Good game",
   "졌어요. 잘 두셨어요": "I lost. Well played",
   "이겼어요. 한 판 더 해요": "I won. Let's play again",
+  "이 판을 기록에 남기지 못했어요. 내 레이팅 추정에도 들지 않아요":
+    "This game couldn't be saved to your records, so it won't count toward your rating estimate",
   "색을 바꿀게요. 이제 제가 흑이에요": "I'll swap. Now I'm Black",
   "그대로 둘게요": "I'll keep my color",
   "색을 바꿀게요": "I'll swap",

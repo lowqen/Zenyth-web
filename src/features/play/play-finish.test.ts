@@ -119,6 +119,24 @@ describe("무르기", () => {
   });
 });
 
+describe("기록 실패", () => {
+  it("끝난 판을 기록에 못 남기면 결과 칸이 알리고, 새 판에서 지운다", async () => {
+    startWith({ color: "black", mode: "friendly" });
+    s().tap({ x: 7, y: 7 });
+    await settle();
+    expect(s().recordFailed).toBe(false);
+    const add = vi.spyOn(db()!.botGames, "add").mockRejectedValue(new Error("QuotaExceededError"));
+    s().resign();
+    await wait(30);
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(await rows()).toHaveLength(0);
+    expect(s().recordFailed).toBe(true);
+    add.mockRestore();
+    startWith({ color: "black", mode: "friendly" });
+    expect(s().recordFailed).toBe(false);
+  });
+});
+
 describe("걷은 판(§7.2)", () => {
   it("도전 모드에서 협상 뒤 내 수가 둘 이상이면 그만두기가 기권으로 남는다", async () => {
     startWith({ color: "black", mode: "challenge" });

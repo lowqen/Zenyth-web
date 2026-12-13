@@ -9,7 +9,7 @@
 # 엔진이 무응답이었다(docs/engineering-notes.md §1 C1).
 #
 # 헤더를 붙일 수 없는 호스팅(GitHub Pages 등)이나 격리를 모르는 브라우저에서는 앱이
-# 이것을 감지해 **단일 스레드 엔진으로 물러선다**(engine-client.ts detectCapabilities)
+# 이것을 감지해 **단일 스레드 엔진으로 물러선다**(engine-variants.ts detectCapabilities)
 # — 이 파일이 없어도 앱은 돈다, 느린 쪽으로.
 #
 # require-corp 이므로 다른 출처의 자원(폰트 CDN·외부 이미지 등)은 CORP/CORS 없이
