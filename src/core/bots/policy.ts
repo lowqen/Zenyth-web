@@ -206,6 +206,67 @@ export async function openingGuard(a: {
   };
 }
 
+/**
+ * 중반 확인 읽기(`skill.midGuard`, 2026-12-13 체감 진단). 초반 가드가 끝난 뒤(`plies` 수부터) 엔진 1순위가 아닌 수를
+ * 고르면 그 수를 두고 `nodes` 로 다시 읽는다. 봇의 최선 값보다 `maxLoss` 넘게 나쁘면 `keep` 확률로만 두고, 아니면 그 수를
+ * 빼고 다시 고른다. 확인은 수마다 `checks` 번까지이고, 다 떨어지면 1순위를 둔다.
+ *
+ * 왜(진단): 15 ~ 17단계는 중반(16 ~ 60수)에 팽팽한 국면을 한 수에 승률 5% 아래로 만드는 비율이 같은 레이팅 사람의
+ * 두 배였다(24% · 13%). 그 수의 절반은 봇 눈에 0.5 ~ 2 로짓 «조금 나쁜 수»였다 — 후보 6 ~ 8개를 한 번에 읽어(multipv)
+ * 1순위 밖의 값이 거칠다. 사람이 중반에 판을 터뜨리는 만큼(`keep` · `maxLoss`, `fit-skill.ts` 가 맞춤)만 남긴다.
+ *
+ * 기기 시간: 봇 탐색이 후보마다 `ownNodes` 넘게 읽었으면(5만 노드 · 후보 6) 다시 읽지 않고 봇 값으로 견준다. 그 밖에는
+ * 수마다 최대 `checks` × `nodes`(A16 초당 약 3.3만 노드에서 약 0.5초)이고, 1순위를 고르면 0 이다.
+ */
+export const MID_GUARD = {
+  plies: OPENING_GUARD.plies,
+  nodes: 8_000,
+  checks: 2,
+  ownNodes: 6_000,
+} as const;
+
+/** 거르는 값의 한도(승률 로짓 5). 메이트 값끼리의 차이로 «더 빨리 짐»을 손실로 읽지 않게. */
+const GUARD_CLAMP = 1000;
+const guardClamp = (v: number) => Math.max(-GUARD_CLAMP, Math.min(GUARD_CLAMP, v));
+
+export async function midGuardPick(a: {
+  moves: readonly Move[];
+  cands: readonly Candidate[];
+  values: readonly number[];
+  weights: readonly number[];
+  first: number;
+  guard: { maxLoss: number; keep: number };
+  skill: { nodes: number; nbest: number };
+  engine: EnginePort;
+  rng: Rng;
+}): Promise<number> {
+  let top = -1;
+  for (let k = 0; k < a.values.length; k++)
+    if (a.weights[k]! > 0 && (top < 0 || a.values[k]! > a.values[top]!)) top = k;
+  if (top < 0) return a.first;
+  const own = a.skill.nodes / Math.max(1, a.skill.nbest) >= MID_GUARD.ownNodes;
+  const w = [...a.weights];
+  let i = a.first;
+  for (let check = 0; check < MID_GUARD.checks; check++) {
+    if (i === top) return i;
+    let v = a.values[i]!;
+    if (!own) {
+      const r = await a.engine.search(placementsFor([...a.moves, a.cands[i]!.move]), {
+        nodes: MID_GUARD.nodes,
+        nbest: 1,
+      });
+      const reply = candidatesOf(r)[0];
+      if (reply) v = -rawValue(reply);
+    }
+    if ((guardClamp(a.values[top]!) - guardClamp(v)) / EV_SCALE <= a.guard.maxLoss) return i;
+    if (a.rng.next() < a.guard.keep) return i;
+    w[i] = 0;
+    if (!w.some((x) => x > 0)) return top;
+    i = pick(w, a.rng);
+  }
+  return i === top ? i : top;
+}
+
 export type DecisionReason = "win" | "block" | "lost" | "select" | "lapse" | "book";
 
 export interface BotDecision {
@@ -542,7 +603,26 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
   }
   weights = applyStyle(weights, values, features, bot.style);
   if (banned) weights = weights.map((w, k) => (banned[k] ? 0 : w));
-  const i = pick(weights, rng);
+  let i = pick(weights, rng);
+  if (
+    skill.midGuard &&
+    bot.tier !== "L" &&
+    lapseClass === null &&
+    !shapeOnly &&
+    !dead &&
+    moves.length >= MID_GUARD.plies
+  )
+    i = await midGuardPick({
+      moves,
+      cands,
+      values,
+      weights,
+      first: i,
+      guard: skill.midGuard,
+      skill,
+      engine,
+      rng,
+    });
   const chosen = cands[i]!;
   state.lastValue = lapseClass === null && !shapeOnly ? clampEv(rawValue(chosen)) : null;
   return done(

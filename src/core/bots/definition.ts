@@ -49,6 +49,13 @@ export interface BotSkill {
    * 사람 1500 이상의 봇만 켠다 — 그 아래는 이런 실수도 그 세기의 몫이다.
    */
   lossGuard?: boolean;
+  /**
+   * 중반 확인 읽기(2026-12-13 체감 진단, §3.6). 초반 가드 뒤에 엔진 1순위가 아닌 수를 고르면 그 수를 두고 다시 읽어
+   * (`policy.ts` 의 `MID_GUARD`), 봇의 최선보다 `maxLoss`(승률 로짓) 넘게 나쁘면 `keep` 확률로만 그대로 두고 아니면
+   * 버리고 다시 고른다. 후보를 한 번에 얕게 읽어(multipv) «조금 나쁜 수»로 보인 판 끝내는 수를, 사람이 중반에 판을
+   * 터뜨리는 비율만큼만 남긴다. M · H 엔진 봇만.
+   */
+  midGuard?: { maxLoss: number; keep: number };
 }
 
 export interface BotStyle {
@@ -203,6 +210,13 @@ export function botIssues(x: unknown): string[] {
     if (s.vcfVision !== null) needNum(s, "vcfVision", "skill.", out, 0, 225);
     if (s.lossGuard !== undefined && typeof s.lossGuard !== "boolean")
       out.push("skill.lossGuard: 참 · 거짓이에요");
+    if (s.midGuard !== undefined) {
+      if (!isObj(s.midGuard)) out.push("skill.midGuard: 객체가 필요해요");
+      else {
+        needNum(s.midGuard, "maxLoss", "skill.midGuard.", out, 0.05, 20);
+        needNum(s.midGuard, "keep", "skill.midGuard.", out, 0, 1);
+      }
+    }
     if (!isObj(s.lapse)) out.push("skill.lapse: 객체가 필요해요");
     else {
       const l = s.lapse;
