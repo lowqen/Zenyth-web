@@ -29,11 +29,18 @@ export const adaptiveBot = (id: string): AdaptiveBot | undefined =>
 
 /** 옮기는 규칙. */
 export const ADAPT = {
-  /** 봇 쪽 값(승률 로짓)이 이만큼 넘게 기울면 옮긴다. */
-  swing: 1.5,
-  /** 한 번 옮긴 뒤 이만큼 수(plies)가 지나야 또 옮긴다(봇 수 둘). */
-  gapPlies: 4,
-  /** 판 안에서 시작 단계에서 벗어날 수 있는 단계 수. */
+  /**
+   * 봇 쪽 값(승률 로짓)이 이만큼 넘게 기울면 옮긴다. 2026-12-15 final-fix 에서 1.5 → 1(약 73%): 1.5 는 이미 판이 기운
+   * 뒤라 첫 판에 상대가 범위 끝 쪽이면 따라가지 못했다(재조사 적응형: 메아리 대 17단계 첫 판 10%).
+   */
+  swing: 1,
+  /** 한 번 옮긴 뒤 이만큼 수(plies)가 지나야 또 옮긴다(봇 수 하나, 2026-12-15 final-fix 에서 4 → 2). */
+  gapPlies: 2,
+  /**
+   * 판 안에서 시작 단계에서 벗어날 수 있는 단계 수. 위아래 같은 폭이고 범위 끝에서 줄어든다(`driftOf`): 범위 끝에서
+   * 시작하면 한쪽으로만 옮겨져, 위 끝에서는 이길 때 약해지기만 하고(물결 12 · 메아리 17 셋째 판 10~20%), 아래 끝에서는
+   * 질 때 세지기만 했다(새싹 1 셋째 판 83~85%, 재조사 2026-12-15).
+   */
   maxDrift: 3,
   /**
    * 모양 점수 단계(L)의 판세를 읽는 엔진 노드. 봇 값이 모양 점수라, 둔 뒤 국면을 엔진에 짧게 물어 봇 쪽 값을 낸다
@@ -53,6 +60,10 @@ export interface AdaptState {
   /** 봇 수마다의 단계(기록). */
   path: number[];
 }
+
+/** 시작 단계에서 위아래로 옮길 수 있는 폭: `maxDrift` 와 범위 끝까지의 거리 중 작은 것. */
+export const driftOf = (b: AdaptiveBot, start: number): number =>
+  Math.max(0, Math.min(ADAPT.maxDrift, start - b.levels[0], b.levels[1] - start));
 
 const clampTo = (b: AdaptiveBot, n: number) =>
   Math.max(b.levels[0], Math.min(b.levels[1], Math.round(n)));
@@ -125,7 +136,8 @@ export function adaptStep(
   let lastShift = st.lastShift;
   if (signal !== null && a.ply - st.lastShift >= ADAPT.gapPlies) {
     const want = signal >= ADAPT.swing ? level - 1 : signal <= -ADAPT.swing ? level + 1 : level;
-    const bounded = Math.max(st.start - ADAPT.maxDrift, Math.min(st.start + ADAPT.maxDrift, want));
+    const d = driftOf(b, st.start);
+    const bounded = Math.max(st.start - d, Math.min(st.start + d, want));
     const next = clampTo(b, bounded);
     if (next !== level) {
       level = next;

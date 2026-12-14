@@ -247,7 +247,10 @@ describe("초반 가드(자유 렌주 북 밖 1 ~ 8수)", () => {
     expect(openingGuardOn(bot({ tier: "L" }), 1)).toBe(false);
     expect(openingGuardOn(anyBot("miro")!, 1)).toBe(false);
     expect(openingGuardOn(anyBot("yeou")!, 1)).toBe(true);
-    for (let lv = 8; lv <= 25; lv++) expect(openingGuardOn(levelOf(lv).bot, 1)).toBe(true);
+    // 엔진 단계(L 밖) 모두. 8단계는 2026-12-15 final-fix 로 모양 점수(L) 봇이 되어 9단계부터예요.
+    for (let lv = 1; lv <= 25; lv++)
+      expect(openingGuardOn(levelOf(lv).bot, 1)).toBe(levelOf(lv).bot.tier !== "L");
+    expect(levelOf(9).bot.tier).not.toBe("L");
     for (let lv = 1; lv <= 25; lv++) expect(secondMoveGuardOn(levelOf(lv).bot, 1)).toBe(true);
     expect(secondMoveGuardOn(bot({ tier: "L" }), 3)).toBe(false);
     expect(secondMoveGuardOn(anyBot("kongi")!, 1)).toBe(true);

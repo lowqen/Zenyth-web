@@ -161,7 +161,7 @@ for (const [bot, m] of seen) {
   const same = rep.filter((s) => s.moves.size === 1).length / rep.length;
   put(bot, {
     rule: "자유 렌주 되풀이",
-    pass: bot === "max" ? null : same <= RULES.repeatMax,
+    pass: bot === "max" || bot === "best" ? null : same <= RULES.repeatMax,
     value: `${(100 * same).toFixed(0)}%(${rep.length})`,
   });
 }

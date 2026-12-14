@@ -80,8 +80,10 @@ export async function botWantsSwap(a: {
   const n = a.moves.length;
   const band = humanBand(ratingOf(a.bot));
   const base = T10_HUMAN.swapRate[Math.min(5, Math.max(1, n)) - 1]![band]!;
-  // 5수 뒤는 표 값을 먼저(흑 쪽 = 방금 둔 색), 없으면 엔진.
-  const table = n === 5 ? tableValue(a.moves) : null;
+  // 5수 뒤는 표 값을 먼저(흑 쪽 = 방금 둔 색), 없거나 «동등»(0)이면 엔진. 동등 등급은 넓어서, 그 안의 차이를 엔진으로
+  // 가린다(2026-12-15 final-fix: 17~20단계 타라구치-10 흑 이점 +78, 사람 −4. 5수가 거의 모두 동등 등급이었다).
+  const t5 = n === 5 ? tableValue(a.moves) : null;
+  const table = t5 === 0 ? null : t5;
   const gain = table !== null ? table / EV_SCALE : -(await evaluate(a.engine, a.moves)) / EV_SCALE; // 바꾸면 얻는 색(방금 둔 색)의 이점
   const slope = T10_HUMAN.slope[band]!;
   // 크게 기울면 레이팅과 무관하게 따른다(누구나 알아보는 판).
@@ -121,6 +123,7 @@ export async function botZoneMove(a: {
   const free = (m: Move) => grid.isEmpty(m.x, m.y) && inZone(m, n, size);
   if (a.bot.tier !== "L") {
     const eq = tableMoves(a.moves, free).moves;
+    if (eq.length > 1 && n === 5) return balancedFifth(a, eq);
     if (eq.length > 0) return eq[Math.min(eq.length - 1, Math.floor(a.rng.next() * eq.length))]!;
   }
   const r = await a.engine.search(placementsFor(a.moves), { nodes: OPENING_NODES, nbest: 12 });
@@ -134,6 +137,32 @@ export async function botZoneMove(a: {
   const level = cands.map((c) => -Math.abs(rawValue(c)));
   if (a.bot.tier === "L") return cands[choose(level, a.bot, a.rng)]!.move;
   return cands[level.indexOf(Math.max(...level))]!.move;
+}
+
+/** 5수에서 표가 같은 등급으로 보는 수가 여럿일 때 엔진으로 견줄 수의 수(`PICK_NODES` 씩, 합쳐 한 수 시간 안팎). */
+export const FIFTH_PROBE = 6;
+
+/**
+ * 표의 동등 줄기 5수 중 엔진이 가장 고르게 보는 수(2026-12-15 final-fix). 상대가 5수 뒤 색을 바꿀 수 있으니 흑을 쥔
+ * 쪽은 동등을 찾는데, 표의 «동등» 등급 안에서도 엔진 값이 흑 쪽으로 기운 수가 섞여 높은 단계끼리 흑이 많이 이겼다.
+ * 무작위로 `FIFTH_PROBE` 개를 골라 백 차례 값의 절댓값이 가장 작은 수를 둔다.
+ */
+async function balancedFifth(
+  a: { engine: EnginePort; moves: readonly Move[]; rng: Rng },
+  eq: readonly Move[],
+): Promise<Move> {
+  const pool = [...eq];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(a.rng.next() * (i + 1));
+    [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+  }
+  let best = pool[0]!;
+  let bestAbs = Infinity;
+  for (const m of pool.slice(0, FIFTH_PROBE)) {
+    const v = Math.abs(await evaluate(a.engine, [...a.moves, m], PICK_NODES));
+    if (v < bestAbs) [best, bestAbs] = [m, v];
+  }
+  return best;
 }
 
 /** 5수 표 등급(흑 기준 −5 ~ +5)을 흑 쪽 ev 로. ±5 는 승패에 가까운 큰 값이다. */

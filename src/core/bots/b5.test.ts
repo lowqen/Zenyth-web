@@ -3,6 +3,7 @@ import {
   ADAPT,
   ADAPTIVE,
   adaptStep,
+  driftOf,
   adaptiveValue,
   adaptiveDefinition,
   adaptiveIssues,
@@ -276,19 +277,33 @@ describe("적응형 봇", () => {
       (st = adaptStep(b, st, { ply, value: logit * EV_SCALE }));
     step(10, -2);
     expect(st.level).toBe(15);
-    step(12, -2); // 틈 4 수 안
+    step(11, -2); // 틈 2 수 안
     expect(st.level).toBe(15);
+    step(12, -2);
     step(14, -2);
-    step(18, -2);
-    step(22, -2);
+    step(16, -2);
     expect(st.level).toBe(14 + ADAPT.maxDrift);
-    step(26, 3);
+    step(18, 3);
     expect(st.level).toBe(16);
-    step(30, 0.5);
+    step(20, 0.5);
     expect(st.level).toBe(16);
     expect(st.path).toHaveLength(7);
+  });
+
+  it("엔진 단계: 범위 끝에서 시작하면 위아래 모두 그만큼만 옮긴다", () => {
+    const b = ADAPTIVE.find((x) => x.id === "meari")!;
+    expect(driftOf(b, 17)).toBe(0);
+    expect(driftOf(b, 16)).toBe(1);
+    expect(driftOf(b, 14)).toBe(ADAPT.maxDrift);
+    let st = newAdaptState(17);
+    st = adaptStep(b, st, { ply: 10, value: 3 * EV_SCALE });
+    expect(st.level).toBe(17);
+    st = newAdaptState(16);
+    st = adaptStep(b, st, { ply: 10, value: 3 * EV_SCALE });
+    st = adaptStep(b, st, { ply: 12, value: 3 * EV_SCALE });
+    expect(st.level).toBe(15);
     const def = adaptiveDefinition(b, st.level);
-    expect(def.skill).toEqual(levelOf(16).bot.skill);
+    expect(def.skill).toEqual(levelOf(st.level).bot.skill);
     expect(def.id).toBe("meari");
     expect(def.category).toBe("adaptive");
   });

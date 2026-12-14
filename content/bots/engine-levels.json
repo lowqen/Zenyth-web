@@ -23,13 +23,13 @@
     {
       "level": 1,
       "target": 250,
-      "arenaBot": "457L",
-      "arena": 359,
-      "arenaSe": 61,
-      "games": 240,
+      "arenaBot": "50L",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-01",
-        "version": 1,
+        "version": 5,
         "name": {
           "ko": "엔진 1단계",
           "en": "Engine level 1"
@@ -37,8 +37,8 @@
         "category": "engine",
         "color": "#389e5a",
         "target": 250,
-        "rating": 289,
-        "ratingCi": 128,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -53,17 +53,73 @@
         "lines": {},
         "tier": "L",
         "skill": {
-          "theta": 0.457,
+          "theta": 0.05,
           "nodes": 1,
           "nbest": 1,
-          "s": 0.5296634438916578,
+          "s": 1.847849797422291,
           "c": 1,
           "vcfVision": null,
           "lapse": {
             "rates": {
-              "four": 0,
-              "openThree": 0.38960000000000006,
-              "splitThree": 0.4758,
+              "four": 0.2,
+              "openThree": 0.6,
+              "splitThree": 0.7,
+              "indirect": 0
+            },
+            "diagonalFactor": 1.3,
+            "multiFactor": 1.2,
+            "nearFactor": 0.7,
+            "scale": 1,
+            "perGame": 5,
+            "swingThreshold": 400
+          }
+        }
+      }
+    },
+    {
+      "level": 2,
+      "target": 400,
+      "arenaBot": "334L",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
+      "bot": {
+        "id": "engine-02",
+        "version": 5,
+        "name": {
+          "ko": "엔진 2단계",
+          "en": "Engine level 2"
+        },
+        "category": "engine",
+        "color": "#389e50",
+        "target": 400,
+        "rating": null,
+        "ratingCi": null,
+        "style": {
+          "attack": 0,
+          "defense": 0,
+          "center": 0,
+          "trap": 0,
+          "window": 0.3
+        },
+        "think": {
+          "minMs": 500,
+          "maxMs": 2500
+        },
+        "lines": {},
+        "tier": "L",
+        "skill": {
+          "theta": 0.334,
+          "nodes": 1,
+          "nbest": 1,
+          "s": 0.7726805850957024,
+          "c": 1,
+          "vcfVision": null,
+          "lapse": {
+            "rates": {
+              "four": 0.058,
+              "openThree": 0.45520000000000005,
+              "splitThree": 0.5496,
               "indirect": 0
             },
             "diagonalFactor": 1.3,
@@ -77,24 +133,24 @@
       }
     },
     {
-      "level": 2,
-      "target": 400,
+      "level": 3,
+      "target": 550,
       "arenaBot": "595L",
-      "arena": 457,
-      "arenaSe": 58,
-      "games": 320,
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
-        "id": "engine-02",
-        "version": 1,
+        "id": "engine-03",
+        "version": 5,
         "name": {
-          "ko": "엔진 2단계",
-          "en": "Engine level 2"
+          "ko": "엔진 3단계",
+          "en": "Engine level 3"
         },
         "category": "engine",
-        "color": "#389e50",
-        "target": 400,
-        "rating": 394,
-        "ratingCi": 122,
+        "color": "#389e46",
+        "target": 550,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -133,71 +189,15 @@
       }
     },
     {
-      "level": 3,
-      "target": 550,
-      "arenaBot": "720L",
-      "arena": 591,
-      "arenaSe": 55,
-      "games": 320,
-      "bot": {
-        "id": "engine-03",
-        "version": 1,
-        "name": {
-          "ko": "엔진 3단계",
-          "en": "Engine level 3"
-        },
-        "category": "engine",
-        "color": "#389e46",
-        "target": 550,
-        "rating": 538,
-        "ratingCi": 117,
-        "style": {
-          "attack": 0,
-          "defense": 0,
-          "center": 0,
-          "trap": 0,
-          "window": 0.3
-        },
-        "think": {
-          "minMs": 500,
-          "maxMs": 2500
-        },
-        "lines": {},
-        "tier": "L",
-        "skill": {
-          "theta": 0.72,
-          "nodes": 1,
-          "nbest": 1,
-          "s": 0.2362290662634462,
-          "c": 1,
-          "vcfVision": null,
-          "lapse": {
-            "rates": {
-              "four": 0,
-              "openThree": 0.24933333333333335,
-              "splitThree": 0.318,
-              "indirect": 0
-            },
-            "diagonalFactor": 1.3,
-            "multiFactor": 1.2,
-            "nearFactor": 0.7,
-            "scale": 1,
-            "perGame": 1,
-            "swingThreshold": 400
-          }
-        }
-      }
-    },
-    {
       "level": 4,
       "target": 700,
-      "arenaBot": "868L",
-      "arena": 757,
-      "arenaSe": 54,
-      "games": 320,
+      "arenaBot": "736L",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-04",
-        "version": 1,
+        "version": 5,
         "name": {
           "ko": "엔진 4단계",
           "en": "Engine level 4"
@@ -205,8 +205,8 @@
         "category": "engine",
         "color": "#389e3c",
         "target": 700,
-        "rating": 717,
-        "ratingCi": 113,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -221,17 +221,17 @@
         "lines": {},
         "tier": "L",
         "skill": {
-          "theta": 0.868,
+          "theta": 0.736,
           "nodes": 1,
           "nbest": 1,
-          "s": 0.14996848355023737,
+          "s": 0.22490546058357808,
           "c": 1,
           "vcfVision": null,
           "lapse": {
             "rates": {
               "four": 0,
-              "openThree": 0.1704,
-              "splitThree": 0.2292,
+              "openThree": 0.24080000000000001,
+              "splitThree": 0.3084,
               "indirect": 0
             },
             "diagonalFactor": 1.3,
@@ -247,13 +247,13 @@
     {
       "level": 5,
       "target": 850,
-      "arenaBot": "976L",
-      "arena": 888,
-      "arenaSe": 51,
-      "games": 320,
+      "arenaBot": "853L",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-05",
-        "version": 1,
+        "version": 5,
         "name": {
           "ko": "엔진 5단계",
           "en": "Engine level 5"
@@ -261,8 +261,64 @@
         "category": "engine",
         "color": "#3e9e38",
         "target": 850,
-        "rating": 858,
-        "ratingCi": 107,
+        "rating": null,
+        "ratingCi": null,
+        "style": {
+          "attack": 0,
+          "defense": 0,
+          "center": 0,
+          "trap": 0,
+          "window": 0.3
+        },
+        "think": {
+          "minMs": 500,
+          "maxMs": 2500
+        },
+        "lines": {},
+        "tier": "L",
+        "skill": {
+          "theta": 0.853,
+          "nodes": 1,
+          "nbest": 1,
+          "s": 0.15703628043335527,
+          "c": 1,
+          "vcfVision": null,
+          "lapse": {
+            "rates": {
+              "four": 0,
+              "openThree": 0.1784,
+              "splitThree": 0.2382,
+              "indirect": 0
+            },
+            "diagonalFactor": 1.3,
+            "multiFactor": 1.2,
+            "nearFactor": 0.7,
+            "scale": 1,
+            "perGame": 1,
+            "swingThreshold": 400
+          }
+        }
+      }
+    },
+    {
+      "level": 6,
+      "target": 1000,
+      "arenaBot": "976L",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
+      "bot": {
+        "id": "engine-06",
+        "version": 5,
+        "name": {
+          "ko": "엔진 6단계",
+          "en": "Engine level 6"
+        },
+        "category": "engine",
+        "color": "#489e38",
+        "target": 1000,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -301,71 +357,15 @@
       }
     },
     {
-      "level": 6,
-      "target": 1000,
-      "arenaBot": "1102L",
-      "arena": 1029,
-      "arenaSe": 47,
-      "games": 320,
-      "bot": {
-        "id": "engine-06",
-        "version": 1,
-        "name": {
-          "ko": "엔진 6단계",
-          "en": "Engine level 6"
-        },
-        "category": "engine",
-        "color": "#489e38",
-        "target": 1000,
-        "rating": 1010,
-        "ratingCi": 98,
-        "style": {
-          "attack": 0,
-          "defense": 0,
-          "center": 0,
-          "trap": 0,
-          "window": 0.3
-        },
-        "think": {
-          "minMs": 500,
-          "maxMs": 2500
-        },
-        "lines": {},
-        "tier": "L",
-        "skill": {
-          "theta": 1.102,
-          "nodes": 1,
-          "nbest": 1,
-          "s": 0.07311390834834174,
-          "c": 1,
-          "vcfVision": null,
-          "lapse": {
-            "rates": {
-              "four": 0,
-              "openThree": 0.0456,
-              "splitThree": 0.08879999999999999,
-              "indirect": 0
-            },
-            "diagonalFactor": 1.3,
-            "multiFactor": 1.2,
-            "nearFactor": 0.7,
-            "scale": 1,
-            "perGame": 1,
-            "swingThreshold": 400
-          }
-        }
-      }
-    },
-    {
       "level": 7,
       "target": 1100,
-      "arenaBot": "1240L",
-      "arena": 1126,
-      "arenaSe": 45,
-      "games": 400,
+      "arenaBot": "1056L",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-07",
-        "version": 1,
+        "version": 5,
         "name": {
           "ko": "엔진 7단계",
           "en": "Engine level 7"
@@ -373,8 +373,8 @@
         "category": "engine",
         "color": "#529e38",
         "target": 1100,
-        "rating": 1115,
-        "ratingCi": 94,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -389,17 +389,17 @@
         "lines": {},
         "tier": "L",
         "skill": {
-          "theta": 1.24,
+          "theta": 1.056,
           "nodes": 1,
           "nbest": 1,
-          "s": 0.04786300923226383,
+          "s": 0.08420411841782875,
           "c": 1,
           "vcfVision": null,
           "lapse": {
             "rates": {
               "four": 0,
-              "openThree": 0.02,
-              "splitThree": 0.03,
+              "openThree": 0.07013333333333334,
+              "splitThree": 0.11639999999999999,
               "indirect": 0
             },
             "diagonalFactor": 1.3,
@@ -415,13 +415,13 @@
     {
       "level": 8,
       "target": 1200,
-      "arenaBot": "1400x16s9.5k1b0.7",
-      "arena": 1215,
-      "arenaSe": 45,
-      "games": 320,
+      "arenaBot": "1161L",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-08",
-        "version": 4,
+        "version": 5,
         "name": {
           "ko": "엔진 8단계",
           "en": "Engine level 8"
@@ -429,8 +429,64 @@
         "category": "engine",
         "color": "#5c9e38",
         "target": 1200,
-        "rating": 1211,
-        "ratingCi": 95,
+        "rating": null,
+        "ratingCi": null,
+        "style": {
+          "attack": 0,
+          "defense": 0,
+          "center": 0,
+          "trap": 0,
+          "window": 0.3
+        },
+        "think": {
+          "minMs": 500,
+          "maxMs": 2500
+        },
+        "lines": {},
+        "tier": "L",
+        "skill": {
+          "theta": 1.161,
+          "nodes": 1,
+          "nbest": 1,
+          "s": 0.061000491368287925,
+          "c": 1,
+          "vcfVision": null,
+          "lapse": {
+            "rates": {
+              "four": 0,
+              "openThree": 0.02,
+              "splitThree": 0.05339999999999999,
+              "indirect": 0
+            },
+            "diagonalFactor": 1.3,
+            "multiFactor": 1.2,
+            "nearFactor": 0.7,
+            "scale": 1,
+            "perGame": 1,
+            "swingThreshold": 400
+          }
+        }
+      }
+    },
+    {
+      "level": 9,
+      "target": 1300,
+      "arenaBot": "1400x16s9.5k1b0.7",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
+      "bot": {
+        "id": "engine-09",
+        "version": 5,
+        "name": {
+          "ko": "엔진 9단계",
+          "en": "Engine level 9"
+        },
+        "category": "engine",
+        "color": "#659e38",
+        "target": 1300,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -477,79 +533,15 @@
       }
     },
     {
-      "level": 9,
-      "target": 1300,
-      "arenaBot": "1400x16s9.5k1",
-      "arena": 1318,
-      "arenaSe": 40,
-      "games": 930,
-      "bot": {
-        "id": "engine-09",
-        "version": 4,
-        "name": {
-          "ko": "엔진 9단계",
-          "en": "Engine level 9"
-        },
-        "category": "engine",
-        "color": "#659e38",
-        "target": 1300,
-        "rating": 1321,
-        "ratingCi": 85,
-        "style": {
-          "attack": 0,
-          "defense": 0,
-          "center": 0,
-          "trap": 0,
-          "window": 0.3
-        },
-        "think": {
-          "minMs": 500,
-          "maxMs": 2500
-        },
-        "lines": {},
-        "tier": "M",
-        "skill": {
-          "theta": 1.4,
-          "nodes": 1585,
-          "nbest": 16,
-          "s": 9.5,
-          "c": 1.5,
-          "vcfVision": 3.340196085910261,
-          "openGuard": {
-            "maxLoss": 5,
-            "keep": 0.5
-          },
-          "midGuard": {
-            "maxLoss": 1.5,
-            "keep": 1
-          },
-          "lapse": {
-            "rates": {
-              "four": 0.01699,
-              "openThree": 0.05274,
-              "splitThree": 0.05833,
-              "indirect": 0.18
-            },
-            "diagonalFactor": 2,
-            "multiFactor": 1.2,
-            "nearFactor": 1,
-            "scale": 1,
-            "perGame": 3,
-            "swingThreshold": 400
-          }
-        }
-      }
-    },
-    {
       "level": 10,
       "target": 1400,
-      "arenaBot": "1391",
-      "arena": 1382,
-      "arenaSe": 38,
-      "games": 1220,
+      "arenaBot": "1391x16s7",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-10",
-        "version": 4,
+        "version": 5,
         "name": {
           "ko": "엔진 10단계",
           "en": "Engine level 10"
@@ -557,8 +549,8 @@
         "category": "engine",
         "color": "#6f9e38",
         "target": 1400,
-        "rating": 1390,
-        "ratingCi": 80,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -575,8 +567,8 @@
         "skill": {
           "theta": 1.391,
           "nodes": 1585,
-          "nbest": 8,
-          "s": 5,
+          "nbest": 16,
+          "s": 7,
           "c": 1.5,
           "vcfVision": 3.340196085910261,
           "openGuard": {
@@ -607,13 +599,13 @@
     {
       "level": 11,
       "target": 1500,
-      "arenaBot": "1484g",
-      "arena": 1487,
-      "arenaSe": 38,
-      "games": 320,
+      "arenaBot": "1436go2q0.3",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-11",
-        "version": 4,
+        "version": 5,
         "name": {
           "ko": "엔진 11단계",
           "en": "Engine level 11"
@@ -621,8 +613,8 @@
         "category": "engine",
         "color": "#799e38",
         "target": 1500,
-        "rating": 1503,
-        "ratingCi": 81,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -637,26 +629,26 @@
         "lines": {},
         "tier": "M",
         "skill": {
-          "theta": 1.484,
+          "theta": 1.436,
           "nodes": 1585,
           "nbest": 8,
-          "s": 4.533864430720485,
+          "s": 5,
           "c": 1.5,
           "vcfVision": 3.340196085910261,
           "openGuard": {
-            "maxLoss": 5,
-            "keep": 0.5
+            "maxLoss": 2,
+            "keep": 0.3
           },
           "midGuard": {
             "maxLoss": 1.5,
-            "keep": 0.2
+            "keep": 0.228
           },
           "lapse": {
             "rates": {
-              "four": 0.01786,
-              "openThree": 0.04296,
-              "splitThree": 0.05461,
-              "indirect": 0.1548
+              "four": 0.01699,
+              "openThree": 0.05274,
+              "splitThree": 0.05833,
+              "indirect": 0.1692
             },
             "diagonalFactor": 2,
             "multiFactor": 1.2,
@@ -672,13 +664,13 @@
     {
       "level": 12,
       "target": 1600,
-      "arenaBot": "1577g",
-      "arena": 1591,
-      "arenaSe": 31,
-      "games": 320,
+      "arenaBot": "1530go2q0.3",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-12",
-        "version": 4,
+        "version": 5,
         "name": {
           "ko": "엔진 12단계",
           "en": "Engine level 12"
@@ -686,8 +678,8 @@
         "category": "engine",
         "color": "#839e38",
         "target": 1600,
-        "rating": 1615,
-        "ratingCi": 66,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -702,15 +694,15 @@
         "lines": {},
         "tier": "M",
         "skill": {
-          "theta": 1.577,
-          "nodes": 2469,
+          "theta": 1.53,
+          "nodes": 1884,
           "nbest": 8,
-          "s": 3.7495,
+          "s": 3.9716516434745675,
           "c": 1.5,
-          "vcfVision": 4.629891302543946,
+          "vcfVision": 3.843042019660952,
           "openGuard": {
-            "maxLoss": 5,
-            "keep": 0.5
+            "maxLoss": 2,
+            "keep": 0.3
           },
           "midGuard": {
             "maxLoss": 1.5,
@@ -718,10 +710,10 @@
           },
           "lapse": {
             "rates": {
-              "four": 0.01811,
-              "openThree": 0.02259,
-              "splitThree": 0.04151,
-              "indirect": 0.12689999999999999
+              "four": 0.01904,
+              "openThree": 0.02973,
+              "splitThree": 0.04957,
+              "indirect": 0.141
             },
             "diagonalFactor": 2,
             "multiFactor": 1.2,
@@ -737,13 +729,13 @@
     {
       "level": 13,
       "target": 1700,
-      "arenaBot": "1670g",
-      "arena": 1680,
-      "arenaSe": 31,
-      "games": 320,
+      "arenaBot": "1623go2q0.3",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-13",
-        "version": 4,
+        "version": 5,
         "name": {
           "ko": "엔진 13단계",
           "en": "Engine level 13"
@@ -751,8 +743,8 @@
         "category": "engine",
         "color": "#8d9e38",
         "target": 1700,
-        "rating": 1712,
-        "ratingCi": 65,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -767,15 +759,15 @@
         "lines": {},
         "tier": "M",
         "skill": {
-          "theta": 1.67,
-          "nodes": 4217,
+          "theta": 1.623,
+          "nodes": 3218,
           "nbest": 8,
-          "s": 3.065271450423355,
+          "s": 3.509306601331425,
           "c": 1.5,
-          "vcfVision": 6.187524126799585,
+          "vcfVision": 5.400826466412172,
           "openGuard": {
-            "maxLoss": 3,
-            "keep": 0.5
+            "maxLoss": 2,
+            "keep": 0.3
           },
           "midGuard": {
             "maxLoss": 1.5,
@@ -783,10 +775,10 @@
           },
           "lapse": {
             "rates": {
-              "four": 0.01301,
-              "openThree": 0.01731,
-              "splitThree": 0.02478,
-              "indirect": 0.099
+              "four": 0.01564,
+              "openThree": 0.02024,
+              "splitThree": 0.03151,
+              "indirect": 0.11309999999999999
             },
             "diagonalFactor": 2,
             "multiFactor": 1.2,
@@ -802,13 +794,13 @@
     {
       "level": 14,
       "target": 1800,
-      "arenaBot": "1762g",
-      "arena": 1776,
-      "arenaSe": 29,
-      "games": 320,
+      "arenaBot": "1717go2q0.3",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-14",
-        "version": 4,
+        "version": 5,
         "name": {
           "ko": "엔진 14단계",
           "en": "Engine level 14"
@@ -816,8 +808,8 @@
         "category": "engine",
         "color": "#979e38",
         "target": 1800,
-        "rating": 1815,
-        "ratingCi": 60,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -832,15 +824,15 @@
         "lines": {},
         "tier": "M",
         "skill": {
-          "theta": 1.762,
-          "nodes": 7162,
+          "theta": 1.717,
+          "nodes": 5528,
           "nbest": 8,
-          "s": 2.0369220867071074,
+          "s": 2.5495912101172946,
           "c": 1.5,
-          "vcfVision": 7.728729921728424,
+          "vcfVision": 6.975205830253151,
           "openGuard": {
-            "maxLoss": 5,
-            "keep": 0.5
+            "maxLoss": 2,
+            "keep": 0.3
           },
           "midGuard": {
             "maxLoss": 1.5,
@@ -848,10 +840,10 @@
           },
           "lapse": {
             "rates": {
-              "four": 0.00791,
-              "openThree": 0.01016,
-              "splitThree": 0.0198,
-              "indirect": 0.07139999999999999
+              "four": 0.01024,
+              "openThree": 0.01365,
+              "splitThree": 0.02275,
+              "indirect": 0.08489999999999999
             },
             "diagonalFactor": 2,
             "multiFactor": 1.2,
@@ -867,13 +859,13 @@
     {
       "level": 15,
       "target": 1900,
-      "arenaBot": "1855g",
-      "arena": 1867,
-      "arenaSe": 27,
-      "games": 320,
+      "arenaBot": "1811go2q0.3",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-15",
-        "version": 4,
+        "version": 5,
         "name": {
           "ko": "엔진 15단계",
           "en": "Engine level 15"
@@ -881,8 +873,8 @@
         "category": "engine",
         "color": "#9e9b38",
         "target": 1900,
-        "rating": 1912,
-        "ratingCi": 57,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -897,26 +889,26 @@
         "lines": {},
         "tier": "M",
         "skill": {
-          "theta": 1.855,
-          "nodes": 12233,
+          "theta": 1.811,
+          "nodes": 9496,
           "nbest": 8,
-          "s": 1.7998040453433388,
+          "s": 1.8259,
           "c": 1.5,
-          "vcfVision": 9.286470937418429,
+          "vcfVision": 8.549522729841783,
           "openGuard": {
-            "maxLoss": 5,
-            "keep": 0.5
+            "maxLoss": 2,
+            "keep": 0.3
           },
           "midGuard": {
             "maxLoss": 1.5,
-            "keep": 0.1
+            "keep": 0.178
           },
           "lapse": {
             "rates": {
-              "four": 0.0051,
-              "openThree": 0.00329,
-              "splitThree": 0.00836,
-              "indirect": 0.0435
+              "four": 0.00639,
+              "openThree": 0.00638,
+              "splitThree": 0.01356,
+              "indirect": 0.0567
             },
             "diagonalFactor": 2,
             "multiFactor": 1.2,
@@ -932,13 +924,13 @@
     {
       "level": 16,
       "target": 2000,
-      "arenaBot": "1948g",
-      "arena": 1948,
-      "arenaSe": 23,
-      "games": 320,
+      "arenaBot": "1892g",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-16",
-        "version": 4,
+        "version": 5,
         "name": {
           "ko": "엔진 16단계",
           "en": "Engine level 16"
@@ -946,8 +938,8 @@
         "category": "engine",
         "color": "#9e9138",
         "target": 2000,
-        "rating": 1999,
-        "ratingCi": 48,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -962,26 +954,26 @@
         "lines": {},
         "tier": "M",
         "skill": {
-          "theta": 1.948,
-          "nodes": 20894,
+          "theta": 1.892,
+          "nodes": 15137,
           "nbest": 8,
-          "s": 1.3771035200226884,
+          "s": 1.6179390706810868,
           "c": 1.5,
-          "vcfVision": 10.844144655476269,
+          "vcfVision": 9.90626673321208,
           "openGuard": {
             "maxLoss": 5,
             "keep": 0.5
           },
           "midGuard": {
             "maxLoss": 1.5,
-            "keep": 0.004
+            "keep": 0.1
           },
           "lapse": {
             "rates": {
-              "four": 0.00381,
-              "openThree": 0.00184,
-              "splitThree": 0.00399,
-              "indirect": 0.0156
+              "four": 0.00459,
+              "openThree": 0.00272,
+              "splitThree": 0.00663,
+              "indirect": 0.0324
             },
             "diagonalFactor": 2,
             "multiFactor": 1.2,
@@ -997,13 +989,13 @@
     {
       "level": 17,
       "target": 2100,
-      "arenaBot": "2041g",
-      "arena": 2045,
-      "arenaSe": 23,
-      "games": 320,
+      "arenaBot": "1969g",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-17",
-        "version": 4,
+        "version": 5,
         "name": {
           "ko": "엔진 17단계",
           "en": "Engine level 17"
@@ -1011,8 +1003,8 @@
         "category": "engine",
         "color": "#9e8738",
         "target": 2100,
-        "rating": 2105,
-        "ratingCi": 48,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1025,28 +1017,28 @@
           "maxMs": 2500
         },
         "lines": {},
-        "tier": "H",
+        "tier": "M",
         "skill": {
-          "theta": 2.041,
-          "nodes": 35689,
-          "nbest": 6,
-          "s": 1.873813569496949,
+          "theta": 1.969,
+          "nodes": 23579,
+          "nbest": 8,
+          "s": 1.3692,
           "c": 1.5,
-          "vcfVision": 12.401980341076138,
+          "vcfVision": 11.195920062425445,
           "openGuard": {
-            "maxLoss": 20,
-            "keep": 1
+            "maxLoss": 5,
+            "keep": 0.5
           },
           "midGuard": {
-            "maxLoss": 1,
-            "keep": 0.218
+            "maxLoss": 1.5,
+            "keep": 0
           },
           "lapse": {
             "rates": {
-              "four": 0.00197,
-              "openThree": 0.00101,
-              "splitThree": 0.00295,
-              "indirect": 0
+              "four": 0.0034,
+              "openThree": 0.00164,
+              "splitThree": 0.0037,
+              "indirect": 0.0093
             },
             "diagonalFactor": 2,
             "multiFactor": 1.2,
@@ -1062,13 +1054,13 @@
     {
       "level": 18,
       "target": 2200,
-      "arenaBot": "2134g",
-      "arena": 2128,
-      "arenaSe": 28,
-      "games": 320,
+      "arenaBot": "2085g",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-18",
-        "version": 4,
+        "version": 5,
         "name": {
           "ko": "엔진 18단계",
           "en": "Engine level 18"
@@ -1076,8 +1068,8 @@
         "category": "engine",
         "color": "#9e7e38",
         "target": 2200,
-        "rating": 2194,
-        "ratingCi": 58,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1092,25 +1084,25 @@
         "lines": {},
         "tier": "H",
         "skill": {
-          "theta": 2.134,
-          "nodes": 50000,
+          "theta": 2.085,
+          "nodes": 45976,
           "nbest": 6,
-          "s": 1.4337204302200686,
+          "s": 1.6508766832331854,
           "c": 1.5,
-          "vcfVision": 13.383099029051326,
+          "vcfVision": 13.138958933641796,
           "openGuard": {
             "maxLoss": 20,
             "keep": 1
           },
           "midGuard": {
             "maxLoss": 1,
-            "keep": 0.032
+            "keep": 0.13
           },
           "lapse": {
             "rates": {
-              "four": 0.00117,
-              "openThree": 0.00082,
-              "splitThree": 0.00146,
+              "four": 0.00153,
+              "openThree": 0.00088,
+              "splitThree": 0.00227,
               "indirect": 0
             },
             "diagonalFactor": 2,
@@ -1257,13 +1249,13 @@
     {
       "level": 21,
       "target": 2490,
-      "arenaBot": "2403g",
-      "arena": 2391,
-      "arenaSe": 34,
-      "games": 320,
+      "arenaBot": "2477g",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-21",
-        "version": 4,
+        "version": 5,
         "name": {
           "ko": "엔진 21단계",
           "en": "Engine level 21"
@@ -1271,73 +1263,8 @@
         "category": "engine",
         "color": "#9e6038",
         "target": 2490,
-        "rating": 2477,
-        "ratingCi": 71,
-        "style": {
-          "attack": 0,
-          "defense": 0,
-          "center": 0,
-          "trap": 0,
-          "window": 0.3
-        },
-        "think": {
-          "minMs": 500,
-          "maxMs": 2500
-        },
-        "lines": {},
-        "tier": "H",
-        "skill": {
-          "theta": 2.403,
-          "nodes": 50000,
-          "nbest": 6,
-          "s": 0.41469696692433633,
-          "c": 1.5,
-          "vcfVision": 13.383099029051326,
-          "openGuard": {
-            "maxLoss": 20,
-            "keep": 1
-          },
-          "midGuard": {
-            "maxLoss": 0.3,
-            "keep": 0
-          },
-          "lapse": {
-            "rates": {
-              "four": 0.0007,
-              "openThree": 0.00044,
-              "splitThree": 0.00076,
-              "indirect": 0
-            },
-            "diagonalFactor": 2,
-            "multiFactor": 1.2,
-            "nearFactor": 1,
-            "scale": 1,
-            "perGame": 3,
-            "swingThreshold": 400
-          },
-          "lossGuard": true
-        }
-      }
-    },
-    {
-      "level": 22,
-      "target": 2570,
-      "arenaBot": "2477g",
-      "arena": 2500,
-      "arenaSe": 35,
-      "games": 320,
-      "bot": {
-        "id": "engine-22",
-        "version": 4,
-        "name": {
-          "ko": "엔진 22단계",
-          "en": "Engine level 22"
-        },
-        "category": "engine",
-        "color": "#9e5638",
-        "target": 2570,
-        "rating": 2594,
-        "ratingCi": 75,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1371,6 +1298,71 @@
               "four": 0.00072,
               "openThree": 0.00038,
               "splitThree": 0.00086,
+              "indirect": 0
+            },
+            "diagonalFactor": 2,
+            "multiFactor": 1.2,
+            "nearFactor": 1,
+            "scale": 1,
+            "perGame": 3,
+            "swingThreshold": 400
+          },
+          "lossGuard": true
+        }
+      }
+    },
+    {
+      "level": 22,
+      "target": 2570,
+      "arenaBot": "2800x5g",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
+      "bot": {
+        "id": "engine-22",
+        "version": 5,
+        "name": {
+          "ko": "엔진 22단계",
+          "en": "Engine level 22"
+        },
+        "category": "engine",
+        "color": "#9e5638",
+        "target": 2570,
+        "rating": null,
+        "ratingCi": null,
+        "style": {
+          "attack": 0,
+          "defense": 0,
+          "center": 0,
+          "trap": 0,
+          "window": 0.3
+        },
+        "think": {
+          "minMs": 500,
+          "maxMs": 2500
+        },
+        "lines": {},
+        "tier": "H",
+        "skill": {
+          "theta": 2.8,
+          "nodes": 50000,
+          "nbest": 5,
+          "s": 0.05,
+          "c": 1.5,
+          "vcfVision": 13.383099029051326,
+          "openGuard": {
+            "maxLoss": 20,
+            "keep": 1
+          },
+          "midGuard": {
+            "maxLoss": 0.3,
+            "keep": 0
+          },
+          "lapse": {
+            "rates": {
+              "four": 0.00015,
+              "openThree": 0,
+              "splitThree": 0.00013,
               "indirect": 0
             },
             "diagonalFactor": 2,
@@ -1452,13 +1444,13 @@
     {
       "level": 24,
       "target": 2740,
-      "arenaBot": "2800x2s0.05g",
-      "arena": 2670,
-      "arenaSe": 40,
-      "games": 320,
+      "arenaBot": "2800x2s0.07g",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-24",
-        "version": 4,
+        "version": 5,
         "name": {
           "ko": "엔진 24단계",
           "en": "Engine level 24"
@@ -1466,8 +1458,8 @@
         "category": "engine",
         "color": "#9e4238",
         "target": 2740,
-        "rating": 2778,
-        "ratingCi": 85,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1485,7 +1477,7 @@
           "theta": 2.8,
           "nodes": 50000,
           "nbest": 2,
-          "s": 0.05,
+          "s": 0.07,
           "c": 1.5,
           "vcfVision": 13.383099029051326,
           "openGuard": {
@@ -1517,13 +1509,13 @@
     {
       "level": 25,
       "target": null,
-      "arenaBot": "max",
-      "arena": 2719,
-      "arenaSe": 42,
-      "games": 770,
+      "arenaBot": "best",
+      "arena": null,
+      "arenaSe": null,
+      "games": 0,
       "bot": {
         "id": "engine-25",
-        "version": 4,
+        "version": 5,
         "name": {
           "ko": "엔진 25단계",
           "en": "Engine level 25"
@@ -1531,8 +1523,8 @@
         "category": "engine",
         "color": "#9e3838",
         "target": 2830,
-        "rating": 2830,
-        "ratingCi": 89,
+        "rating": null,
+        "ratingCi": null,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1549,22 +1541,22 @@
         "skill": {
           "theta": 2.8,
           "nodes": 50000,
-          "nbest": 2,
+          "nbest": 1,
           "s": 0.001,
           "c": 1.5,
           "vcfVision": null,
           "lapse": {
             "rates": {
-              "four": 0.00015,
+              "four": 0,
               "openThree": 0,
-              "splitThree": 0.00013,
+              "splitThree": 0,
               "indirect": 0
             },
-            "diagonalFactor": 2,
-            "multiFactor": 1.2,
+            "diagonalFactor": 1,
+            "multiFactor": 1,
             "nearFactor": 1,
-            "scale": 1,
-            "perGame": 3,
+            "scale": 0,
+            "perGame": 0,
             "swingThreshold": 400
           }
         }

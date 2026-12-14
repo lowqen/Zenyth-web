@@ -353,7 +353,16 @@ const better = MODELS.map((_, k) => {
   return sum(d) / d.length > (2 * sd(d)) / Math.sqrt(d.length);
 });
 /** 직선보다 확실히 나은 식이 있으면 그중 떼어 둔 오차가 가장 작은 것. */
-const chosen = better.reduce((k, ok, i) => (ok && rmse(errs[i]!) < rmse(errs[k]!) ? i : k), 0);
+const ruleChoice = better.reduce((k, ok, i) => (ok && rmse(errs[i]!) < rmse(errs[k]!) ? i : k), 0);
+/**
+ * `--model 직선`: 규칙이 고른 식 대신 이 식을 쓴다(규칙 예외, 까닭은 설계 문서에 적는다). 2026-12-15 P2 에서 꺾인 직선이
+ * 규칙상 골라졌지만, 아래 끝은 사람 자료 바닥(1,421) · 위 끝은 5만 노드 한계에 기대 생긴 착시라 직선을 유지했다.
+ */
+const forced = opt("model") ? MODELS.findIndex(([n]) => n === opt("model")) : -1;
+if (opt("model") && forced < 0) throw new Error(`모르는 식: ${opt("model")}`);
+const chosen = forced >= 0 ? forced : ruleChoice;
+if (forced >= 0 && forced !== ruleChoice)
+  console.log(`규칙 예외: 규칙은 «${MODELS[ruleChoice]![0]}», ${MODELS[forced]![0]} 을 써요`);
 
 // 오차
 const { a, b } = lineAB(pts);
@@ -508,6 +517,7 @@ if (opt("out"))
           ].map((v) => +v.toFixed(1)),
         },
         chosen: MODELS[chosen]![0],
+        ...(forced >= 0 && forced !== ruleChoice ? { ruleChoice: MODELS[ruleChoice]![0] } : {}),
         looRmse: Object.fromEntries(MODELS.map(([n], k) => [n, +rmse(errs[k]!).toFixed(1)])),
         error: {
           residual: +Math.sqrt(residVar).toFixed(1),

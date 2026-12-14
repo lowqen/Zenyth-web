@@ -32,6 +32,8 @@ const opt = (k: string, d = "") => {
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const BOOT = Number(opt("boot", "1000"));
 const TOLERANCE = 50;
+/** final-fix 로 정의를 바꾼 단계의 판본(명단 봇은 roster.json 에서 직접 올린다). */
+const FIX_VERSION = 5;
 const engine = sha(join(ROOT, WASM_FILE));
 
 function readGames(dirs: string): GameResult[] {
@@ -160,6 +162,9 @@ const fixOf = new Map<number, string>(
     .map((s) => s.split("=") as [string, string])
     .map(([lv, bot]) => [Number(lv), bot]),
 );
+/** final-fix 로 새로 잰 봇(`final` 판에 없고 `--extra` 판에만 있다). ±50 을 넘어도 다시 고르지 않는다(한 번만). */
+const isFix = (level: number, bot: string) =>
+  fixOf.has(level) || (!fit.rating.has(bot) && (fixedFit?.rating.has(bot) ?? false));
 const rows = LEVELS.map((l) => {
   const bot = fixOf.get(l.level) ?? l.bot;
   const arena = rating.get(bot);
@@ -173,13 +178,14 @@ rows.forEach((r, i) => {
   const step = prev ? (r.arena - prev.arena) * a : null;
   const off = r.target === null ? null : r.display - r.target;
   const bad = (off !== null && Math.abs(off) > TOLERANCE) || (step !== null && step <= 0);
-  if (bad && !fixOf.has(r.level)) retune.push(r.level);
+  if (bad && !isFix(r.level, r.bot)) retune.push(r.level);
   console.log(
     `${String(r.level).padStart(2)}  ${(r.target ?? "—").toString().padStart(5)}  ${r.bot.padEnd(13)} ${r.display.toFixed(0).padStart(5)}` +
       (off === null ? "       " : `  ${(off >= 0 ? "+" : "") + off.toFixed(0)}`.padEnd(7)) +
       `  ±${(1.96 * r.se * a).toFixed(0).padStart(3)}` +
       (step === null ? "" : `   +${step.toFixed(0)}`) +
       (bad ? "  ✗" : "") +
+      (isFix(r.level, r.bot) ? "  (final-fix)" : "") +
       (changed.has(r.bot) ? "  (P0: 수가 바뀐 봇)" : ""),
   );
 });
@@ -242,7 +248,12 @@ if (args.includes("--write")) {
   const levels = rows.map((r) => {
     const prev = old.levels.find((x) => x.level === r.level)!.bot;
     const base = arenaBot(r.bot);
-    const bumped = changed.has(r.bot) || fixOf.has(r.level);
+    // 판본: P0 에서 수가 바뀐 봇은 3 이상, final-fix 로 정의를 바꾼 단계는 5 이상(2026-12-14 B 가 4 로 올렸다). 내리지 않는다.
+    const version = isFix(r.level, r.bot)
+      ? Math.max(prev.version, FIX_VERSION)
+      : changed.has(r.bot)
+        ? Math.max(prev.version, 3)
+        : prev.version;
     return {
       level: r.level,
       target: r.target,
@@ -256,7 +267,7 @@ if (args.includes("--write")) {
         tier: base.tier,
         style: base.style,
         book: base.book,
-        version: bumped ? 3 : prev.version,
+        version,
         target: r.target ?? Math.round(r.display),
         rating: Math.round(r.display),
         ratingCi: Math.round(1.96 * r.se * a),
@@ -285,7 +296,7 @@ if (args.includes("--write")) {
     const r = roster.find((x) => x.b.id === def.id)!;
     return {
       ...def,
-      version: changed.has(r.n) ? 3 : def.version,
+      version: changed.has(r.n) ? Math.max(def.version, 3) : def.version,
       rating: Math.round(r.display),
       ratingCi: Math.round(1.96 * seOf.get(r.n)! * a),
       measured: {

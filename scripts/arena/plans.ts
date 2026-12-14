@@ -515,6 +515,105 @@ function finalColor(kind: "free" | "swap" | "t10", from: number): GameSpec[] {
 }
 
 /**
+ * 4단계 `final` 을 한 번에 맞춘 아레나 값(2026-12-15 P1, `final` 39,480판만, `2000` 고정). `final-fix` 의 상대를 고르는
+ * 데만 쓴다 — 레이팅은 `final-fit.ts --extra` 가 `final` 판으로 다시 맞춘 표에 고정해 낸다. 얼려 둬서 대진표가 바뀌지 않는다.
+ */
+export const FINAL_ARENA: Readonly<Record<string, number>> = {
+  "bot:kongi@5bedba12d1b2fd20": 398,
+  "457L": 471,
+  "bot:baram@880be0beeaa05d0b": 496,
+  "bot:dotori@6611f34c1ca7a745": 524,
+  "595L": 545,
+  "bot:byeori@292d529dec989066": 598,
+  "bot:morae@26ae8df8b606aaa1": 605,
+  "720L": 667,
+  "868L": 845,
+  "976L": 971,
+  "1102L": 1112,
+  "1240L": 1211,
+  "1400x16s9.5k1": 1232,
+  "1400x16s9.5k1b0.7": 1244,
+  "bot:bulkkot@4033b6f95a69a1cb": 1249,
+  "1391": 1436,
+  "1484g": 1477,
+  "bot:miro@c0dcf1e1d431bb90": 1483,
+  "1500": 1506,
+  "1577g": 1554,
+  "1600": 1562,
+  "bot:seongbyeok@a52448d088c6eeff": 1573,
+  "1700": 1660,
+  "1670g": 1661,
+  "bot:beongae@30fc9ffba4ffebff": 1716,
+  "1762g": 1742,
+  "1800": 1754,
+  "bot:yeou@6392aa108672b8ea": 1848,
+  "1855g": 1852,
+  "1900": 1902,
+  "1948g": 1983,
+  "2000": 2000,
+  "2041g": 2050,
+  "2100": 2109,
+  "bot:seogo@06db764e1996689d": 2139,
+  "2134g": 2139,
+  "2200": 2186,
+  "2227g": 2215,
+  "2300": 2256,
+  "2319g": 2265,
+  "2403g": 2316,
+  "2400": 2327,
+  "2477g": 2357,
+  "2700": 2386,
+  "2500": 2393,
+  "2600": 2399,
+  "2800x4": 2467,
+  "2800x3g": 2514,
+  "2800x2s0.05g": 2588,
+  "2800x2": 2597,
+  max: 2618,
+};
+
+/**
+ * ±50 규칙 · 사람 닮음의 `final-fix`(§8 «4단계» P1, 2026-12-15): `final` 에 없는 새 봇(지금 `LEVELS` · 명단 중 이름이
+ * `FINAL_ARENA` 에 없는 것)마다 `final` 의 사다리 봇 중 아레나 값이 짐작(목표의 아레나 값)에 가장 가까운 셋과 80쌍씩,
+ * 균형 개시. 짐작은 단계 목표(25단계는 `max` 값), 명단은 목표다.
+ */
+export function finalFixBots(): { bot: string; guess: number; L: boolean }[] {
+  const out: { bot: string; guess: number; L: boolean }[] = [];
+  for (const l of LEVELS)
+    out.push({
+      bot: l.bot,
+      guess: l.target === null ? FINAL_ARENA["max"]! : toArena(l.target),
+      L: l.bot.endsWith("L"),
+    });
+  for (const b of ROSTER)
+    out.push({ bot: rosterName(b), guess: toArena(b.target), L: b.tier === "L" });
+  return out.filter(
+    (x, i) => !(x.bot in FINAL_ARENA) && out.findIndex((y) => y.bot === x.bot) === i,
+  );
+}
+
+function finalFix(): { bot: string; L: boolean; games: GameSpec[] }[] {
+  const ladder = FINAL.filter((n) => n in FINAL_ARENA);
+  return finalFixBots().map((x, i) => {
+    const refs = [...ladder]
+      .sort((p, q) => Math.abs(FINAL_ARENA[p]! - x.guess) - Math.abs(FINAL_ARENA[q]! - x.guess))
+      .slice(0, 3);
+    return {
+      bot: x.bot,
+      L: x.L,
+      games: refs.flatMap((ref, k) => match(x.bot, ref, 80, 2_500_000 + i * 1000 + k * 200)),
+    };
+  });
+}
+
+/** `final-fix` 의 채점 몫: 모양 점수(L) 밖 새 봇의 대진마다 앞 15쌍(사람 닮음 · 숨은 위협 · 터짐). */
+function finalFixScore(): GameSpec[] {
+  return finalFix()
+    .filter((x) => !x.L)
+    .flatMap((x) => x.games.filter((_, k) => k % 160 < 30));
+}
+
+/**
  * 정책 수정 확인 표본(2026-12-13 중반 확인 읽기): 엔진 25단계가 바로 위 단계와, 명단 봇은 목표가 가장 가까운 단계와
  * 균형 개시 20쌍씩. 모두 채점해 `blunder-diag.ts` 로 초반 · 중반 · 외길 표를 다시 낸다. 레이팅은 재지 않는다.
  */
@@ -594,6 +693,12 @@ export function plan(name: string): GameSpec[] {
   if (name === "final") return [...finalLadder().flatMap((m) => m.games), ...finalRoster()];
   if (name === "final-score") return finalScore(25);
   if (name === "final-profile") return finalProfile();
+  // final-fix(2026-12-15): 새 봇의 세기 · 사람 닮음, 바뀐 정책(타라구치-10 5수)과 새 단계 이름으로 자유 렌주 · 타라구치-10 을
+  // 다시(판 번호를 옮겨 재조사 판과 섞이지 않게).
+  if (name === "final-fix") return finalFix().flatMap((x) => x.games);
+  if (name === "final-fix-score") return finalFixScore();
+  if (name === "fix-free") return finalColor("free", 1_500_000);
+  if (name === "fix-t10") return finalColor("t10", 1_600_000);
   if (name === "roster-all") return roster(`roster:${ROSTER.map((b) => b.id).join(",")}`);
   if (name.startsWith("roster")) return roster(name);
   switch (name) {

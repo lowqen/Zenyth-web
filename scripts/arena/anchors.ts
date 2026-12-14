@@ -175,7 +175,9 @@ export function shapeAnchor(r: number): BotDefinition {
       vcfVision: null,
       lapse: {
         rates: {
-          four: clip((450 - r) / 2000, 0, 0.1),
+          // 250 아래는 4 놓침 상한을 넓힌다(2026-12-15 final-fix: 1단계 목표 250 이 0.1 상한 · 판당 3번에서 닿지 않았다).
+          // 250 위의 정의는 그대로다.
+          four: clip((450 - r) / 2000, 0, r < 250 ? 0.25 : 0.1),
           openThree: clip(0.1 + 0.4 * x, 0.02, 0.6),
           splitThree: clip(0.15 + 0.45 * x, 0.03, 0.7),
           indirect: 0,
@@ -184,7 +186,8 @@ export function shapeAnchor(r: number): BotDefinition {
         multiFactor: 1.2,
         nearFactor: 0.7,
         scale: 1,
-        perGame: r >= 600 ? 1 : 3,
+        // 250 아래는 판당 횟수도 늘린다(4 놓침 상한과 같은 까닭, 250 위는 그대로).
+        perGame: r >= 600 ? 1 : r >= 250 ? 3 : 5,
         swingThreshold: NO_LAPSE.swingThreshold,
       },
     },
@@ -224,7 +227,10 @@ export function anchor(r: number): BotDefinition {
   });
 }
 
-/** 노드 상한에서 엔진의 1순위(또는 거의 같은 2순위)를 두는 봇(25단계). */
+/**
+ * 노드 상한에서 엔진의 1순위(또는 거의 같은 2순위)를 두는 봇. 4단계 `final` 의 25단계였다 — 그 판의 앵커로 남긴다.
+ * 지금 25단계는 `bestBot` 이다.
+ */
 export function maxBot(): BotDefinition {
   const top = anchor(2800);
   // 거의 늘 1순위라 중반 확인은 쓸 일이 없다(정의에서도 뺀다). 후보 둘 중 «같은 수»(`EQUAL_BAND` 안)끼리는 섞는다 —
@@ -237,6 +243,19 @@ export function maxBot(): BotDefinition {
     ...base("max", 3000),
     skill,
   });
+}
+
+/**
+ * 25단계(2026-12-15 사용자 결정 «Option B»): 노드 상한에서 늘 엔진의 1순위 한 수만 둔다. 후보 하나 · 지각 실수 없음 ·
+ * 확인 읽기 없음 · 섞음 없음. 세기는 잰 값을 그대로 보인다. 아레나 이름 `best`.
+ */
+export function bestBot(): BotDefinition {
+  const top = anchor(2800);
+  const skill = { ...top.skill, nbest: 1, s: 0.001, vcfVision: null, lapse: { ...NO_LAPSE } };
+  delete skill.midGuard;
+  delete skill.openGuard;
+  delete skill.lossGuard;
+  return parseBot({ ...top, ...base("best", 3000), skill });
 }
 
 /**
@@ -263,28 +282,33 @@ export const rosterName = (b: BotDefinition): string => `bot:${b.id}@${strengthH
 /**
  * 봇 이름 → 정의. 명단 봇은 `rosterName`(지금 정의와 해시가 같아야 한다). `1700` · 모양 점수 `700L` · `max`, 엔진 봇 뒤에는 손잡이를 붙인다: 후보 수 `x3`, s `s0.2`,
  * 경계 실수 `b0.5`(`bridgeLapse`), 패배 가드 `g`(`skill.lossGuard`, B4 마감), 중반 확인 읽기의 손실 한도 `m1.5` 와 그래도
- * 두는 확률 `k0.1`(`skill.midGuard`, `k` 가 없으면 0). 예: `2800x2s0.05`, `1400x16b0.5`, `1957g`, `1957gm1.5k0.1`.
+ * 두는 확률 `k0.1`(`skill.midGuard`, `k` 가 없으면 0), 초반 확인의 손실 한도 `o2` 와 그래도 두는 확률 `q0.3`
+ * (`skill.openGuard`, 2026-12-15 final-fix). 예: `2800x2s0.05`, `1400x16b0.5`, `1957g`, `1957gm1.5k0.1`, `1484go2q0.3`.
+ * `best` 는 25단계(`bestBot`).
  */
 export function arenaBot(name: string): BotDefinition {
   if (name === "max") return maxBot();
+  if (name === "best") return bestBot();
   if (name.startsWith("bot:")) {
     const b = ROSTER.find((x) => rosterName(x) === name);
     if (!b) throw new Error(`명단에 없거나 정의가 바뀐 봇: ${name}`);
     return b;
   }
-  const m = /^(\d+)(?:(L)|((?:[xsbmk]\d+(?:\.\d+)?|g)*))$/.exec(name);
+  const m = /^(\d+)(?:(L)|((?:[xsbmkoq]\d+(?:\.\d+)?|g)*))$/.exec(name);
   if (!m) throw new Error(`모르는 봇: ${name}`);
   if (m[2]) return shapeAnchor(Number(m[1]));
   const bot = anchor(Number(m[1]));
   if (!m[3]) return bot;
   const skill = { ...bot.skill };
-  for (const [, k, v] of m[3].matchAll(/([xsbmkg])(\d+(?:\.\d+)?)?/g)) {
+  for (const [, k, v] of m[3].matchAll(/([xsbmkgoq])(\d+(?:\.\d+)?)?/g)) {
     const x = Number(v);
     if (k === "g") skill.lossGuard = true;
     else if (k === "x") skill.nbest = x;
     else if (k === "s") skill.s = x;
     else if (k === "m") skill.midGuard = { maxLoss: x, keep: skill.midGuard?.keep ?? 0 };
     else if (k === "k") skill.midGuard = { maxLoss: skill.midGuard?.maxLoss ?? 20, keep: x };
+    else if (k === "o") skill.openGuard = { maxLoss: x, keep: skill.openGuard?.keep ?? 0 };
+    else if (k === "q") skill.openGuard = { maxLoss: skill.openGuard?.maxLoss ?? 20, keep: x };
     else skill.lapse = bridgeLapse(x);
   }
   return parseBot({ ...bot, id: `anchor-${name.toLowerCase().replace(/\./g, "-")}`, skill });
