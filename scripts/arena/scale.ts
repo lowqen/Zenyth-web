@@ -110,8 +110,9 @@ function histsOf(pairs: readonly number[], variant: Variant): Map<string, Hist> 
   const out = new Map(scaleBots.map((b) => [b, newHist()]));
   for (const p of pairs)
     for (const [bot, rows] of posOf.get(p) ?? []) {
-      const t = out.get(bot)!;
-      const w = weightOf.get(bot)!;
+      const t = out.get(bot);
+      const w = weightOf.get(bot);
+      if (!t || !w) continue; // 앵커 후보가 아닌 봇(명단 · L)의 국면
       for (const r of rows)
         if (variant !== "cut60" || r.ply < 60)
           t[phaseOf(r.ply)]![r.bin]! += variant === "raw" ? 1 : w[plyBin(r.ply)]!;

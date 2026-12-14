@@ -5,6 +5,7 @@
  * 같은 값을 내는 레이팅(«닮은 레이팅»)을 거꾸로 읽는다. 오차는 판을 다시 뽑는 부트스트랩(95%)이다.
  *
  *   pnpm exec tsx scripts/arena/profile.ts --games work/deep/out --scores work/deep/out [--human work/b1h/agg] [--json f]
+ *     [--color black|white]
  *     [--windows 5,7,9,11,15]   단계 대신 이 경계로 자른 구간(수 번호, 0부터)
  *     [--skip-first k]   사람 판마다 처음 채점한 수(북을 벗어난 수)부터 k 수(plies)는 뺀다 — 북을 벗어나는 수에 실수가
  *                        몰리는 선택 편향을 재는 민감도 확인용
@@ -40,8 +41,7 @@ const WIN_ARG = args.indexOf("--windows");
 /** 단계 구간(수 번호, 0부터). `--windows 5,8,11,15` 처럼 경계를 주면 그 구간으로 잘게 본다. */
 export const WINDOWS: readonly (readonly [number, number])[] =
   WIN_ARG >= 0
-    ? args[WIN_ARG + 1]!
-        .split(",")
+    ? args[WIN_ARG + 1]!.split(",")
         .map(Number)
         .flatMap((x, k, a) => (k + 1 < a.length ? [[x, a[k + 1]!] as const] : []))
     : [
@@ -172,6 +172,8 @@ const read = <T>(dir: string, re: RegExp): T[] =>
             .map((l) => JSON.parse(l) as T),
         ),
     );
+/** `--color black|white`: 그 색의 수만(흑백 이점을 가를 때). */
+const COLOR = opt("color") === "black" ? 0 : opt("color") === "white" ? 1 : null;
 const games = new Map(read<GameResult>(opt("games"), /^games-\d+\.jsonl$/).map((g) => [g.id, g]));
 const scores = read<ScoreRec>(opt("scores"), /^scores-\d+\.jsonl$/);
 const kindOf = (g: GameResult) =>
@@ -192,6 +194,7 @@ for (const s of scores) {
     const at = p.f!.c.find((c) => c[0] === played);
     const own = at ? raw(at) : -raw(p.ch!.c[0]!);
     const best = Math.max(...p.f!.c.map(raw));
+    if (COLOR !== null && p.i % 2 !== COLOR) continue;
     const bot = p.i % 2 === 0 ? g.black : g.white;
     const key = `${bot}\t${p.i % 2}`;
     const a = sides.get(key) ?? WINDOWS.map(acc);

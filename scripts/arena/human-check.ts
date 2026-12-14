@@ -83,7 +83,12 @@ interface Check {
   value: string;
 }
 const checks = new Map<string, Check[]>();
-const put = (bot: string, c: Check) => checks.set(bot, [...(checks.get(bot) ?? []), c]);
+const pushAt = <T>(m: Map<string, T[]>, k: string, x: T) => {
+  const xs = m.get(k);
+  if (xs) xs.push(x);
+  else m.set(k, [x]);
+};
+const put = (bot: string, c: Check) => pushAt(checks, bot, c);
 const overlaps = (ci: readonly number[], t: number) =>
   ci[0]! <= t + RULES.tol && ci[1]! >= t - RULES.tol;
 const judged = (t: number | null): t is number =>
@@ -170,7 +175,7 @@ for (const { id, t } of traces) {
   if (!g) continue;
   for (const row of t) {
     const bot = row[0] % 2 === 0 ? g.black : g.white;
-    secs.set(bot, [...(secs.get(bot) ?? []), row[8] / RULES.a16NodesPerSec]);
+    pushAt(secs, bot, row[8] / RULES.a16NodesPerSec);
   }
 }
 for (const [bot, xs] of secs) {
@@ -262,7 +267,7 @@ if (adaptiveDir) {
     const [lo, hi] = range.get(r.bot) ?? [0, 99];
     if (r.opp < lo || r.opp > hi) continue; // 범위 밖 상대는 참고만
     const k = `${r.bot}|${r.opp}|${r.start}|${(r.game ?? 0) === 0 ? "첫 판" : (r.game ?? 0) >= 2 ? "셋째 판부터" : "둘째 판"}`;
-    grp.set(k, [...(grp.get(k) ?? []), r.botScore]);
+    pushAt(grp, k, r.botScore);
   }
   for (const [k, xs] of grp) {
     if (k.endsWith("둘째 판")) continue;

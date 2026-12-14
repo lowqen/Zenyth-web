@@ -127,7 +127,10 @@ for (const g of games) {
   if (g.openingName === "t10") continue;
   for (const side of [0, 1] as const) {
     const bot = side === 0 ? g.black : g.white;
-    byBot.set(bot, [...(byBot.get(bot) ?? []), tally(g, side, trapBots.has(bot))]);
+    const t = tally(g, side, trapBots.has(bot));
+    const xs = byBot.get(bot);
+    if (xs) xs.push(t);
+    else byBot.set(bot, [t]);
   }
 }
 
