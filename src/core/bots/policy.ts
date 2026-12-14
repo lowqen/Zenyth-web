@@ -8,7 +8,7 @@ import { BLACK, EMPTY, WHITE, Grid, colorToMove, opponentOf, type Color } from "
 import { heuristicCandidates } from "./heuristic";
 import type { Rng } from "./rng";
 import { classifyThreat, lapseProbability, type ThreatClass, type ThreatInfo } from "./salience";
-import { applyStyle, pick, reganWeights, type StyleFeatures } from "./select";
+import { EQUAL_BAND, applyStyle, pick, reganWeights, type StyleFeatures } from "./select";
 import {
   RENJU,
   fivePoints,
@@ -17,7 +17,7 @@ import {
   type FiveRule,
   type Threat,
 } from "./shapes";
-import { EV_SCALE, rawValue, type Candidate } from "./values";
+import { EV_SCALE, attackerMoves, rawValue, type Candidate } from "./values";
 import { guardLosses, valuesWithVision } from "./vision";
 
 /**
@@ -50,6 +50,13 @@ export interface BotGameState {
 }
 export const newBotGameState = (): BotGameState => ({ lapsesUsed: 0, lastValue: null });
 
+/** 시야를 비운 상태 — 적응형 봇이 단계를 옮기면 다음 엔진 수에서 새 단계의 `vcfVision` 으로 다시 뽑는다. */
+export function withoutVision(s: BotGameState): BotGameState {
+  const out = { ...s };
+  delete out.vision;
+  return out;
+}
+
 /**
  * 간접 위협(평가 급변)을 잴 때 값의 한도. 메이트 값(±20000)이 그대로 들어가면 «이기던 판에서 조금 덜 이김»이
  * 급변으로 읽힌다. 1000 ev ≈ 로짓 5(승률 99.3%).
@@ -58,19 +65,15 @@ const SWING_CLAMP = 1000;
 const clampEv = (v: number) => Math.max(-SWING_CLAMP, Math.min(SWING_CLAMP, v));
 
 /**
- * 초반 가드. 북 밖 초반(봇이 두는 수가 `plies` 번째 이하)에서 엔진 봇(M · H)은 돌에 붙여 두고, 최선 · 준최선만 둔다.
+ * 초반 가드. 북 밖 초반(봇이 두는 수가 `plies` 번째 이하)에서 엔진 봇(M · H)은 돌에 붙여 둔다.
  *
- *  - **거리**: 백은 흑 돌에서 체비쇼프 `whiteDist`(1, 직접 · 간접 붙임) 안, 흑은 아무 돌에서 `blackDist` 안.
- *  - **손실**: 엔진 1순위(`nodes`, 봇 탐색이 얕을 때만 따로 묻는다)와 거리 안 후보 중 봇 값이 좋은 것을 합쳐
- *    `probe` 개를 **두고 다시 읽어**(`nodes`, nbest 1) 그중 최선보다 `maxLoss`(승률 로짓) 넘게 나쁜 수는 고르지
- *    않는다. 문턱을 통과한 수는 `confirmNodes` 로 한 번 더 읽어 두 값 중 나쁜 쪽으로 다시 견준다. 고른 수의 값도
- *    다시 읽은 값이다.
- *  - 거리 안 엔진 후보가 없으면 거리 안 빈칸을 모양 점수로 채워 같은 방법으로 읽는다.
- *
- * 왜 다시 읽나(2026-12-13 진단): 8 ~ 14단계의 탐색(1.6 ~ 6.6천 노드, 후보 8 ~ 16개를 한 번에 — multipv)은 후보마다
- * 수백 노드뿐이라, 실제로 1 ~ 2.5 로짓 잃는 수를 «손실 0»으로 보곤 했다. 그래서 «거리 2 · 손실 1» 가드를 통과해
- * 2수가 2칸 떨어지고(8 ~ 12단계 2수의 75 ~ 100%), 4 · 6수가 크게 잃었다. 두고 읽은 값(1.2만 노드)은 같은 국면을
- * 4만 노드로 두고 읽은 값과 대개 0.3 로짓 안에서 맞는다(대칭인 수끼리도 0.6 까지는 어긋난다 — 엔진 잡음의 바닥).
+ *  - **거리**: 백은 흑 돌에서 체비쇼프 `whiteDist`(1, 직접 · 간접 붙임) 안, 흑은 아무 돌에서 `blackDist` 안. 거리 밖
+ *    후보는 고르지 않는다(돌을 버리고 엉뚱한 곳에 두지 않는다, 2026-12-13 사용자 확인 — 2026-12-14 에도 그대로).
+ *  - **손실**: 고른 수를 확인 읽기(`confirmPick`, `nodes`)로 봇의 최선과 같은 노드에서 두고 읽어 견준다. 한도와 그래도
+ *    두는 확률은 단계마다(`skill.openGuard`, 없으면 `maxLoss` · 0). 2026-12-14 전수 조사: 손실 0.3 고정 한도로 모든 엔진
+ *    봇이 6 · 8수를 거의 최선으로 둬(평균 손실 0.3 로짓), 사람 1,500 의 2.1 · 2,500 의 0.5 와 달리 초반만 2,800 처럼
+ *    두었다.
+ *  - 거리 안 엔진 후보가 없으면 거리 안 빈칸을 모양 점수로 채워 `probe` 개를 두고 다시 읽어 그 값으로 고른다.
  *
  * 입문(L)과 드문 수를 즐기는 북 봇(온도 음수, `미로`)은 빼고, 지각 실수 수도 건드리지 않는다. 2수의 붙임만은 입문도
  * 지킨다(`secondMoveGuardOn`).
@@ -82,11 +85,11 @@ export const OPENING_GUARD = {
   plies: 8,
   whiteDist: 1,
   blackDist: 2,
+  /** `skill.openGuard` 가 없을 때의 한도(로짓). */
   maxLoss: 0.3,
   probe: 4,
+  /** 확인 읽기 노드. 8천 노드는 초반 국면을 자주 잘못 읽었다(2026-12-13). */
   nodes: 12_000,
-  /** 손실 문턱을 통과한 수를 한 번 더 두고 읽는 노드 — 두 값 중 나쁜 쪽을 쓴다. */
-  confirmNodes: 20_000,
   bookMaxLoss: 2,
 } as const;
 
@@ -118,8 +121,9 @@ function nearCells(grid: Grid, moves: readonly Move[], me: Color, ban: readonly 
 }
 
 /**
- * 초반 가드를 적용한 후보 · 값 · 막음. 거리 안 후보를 `probe` 개까지 두고 다시 읽어 값을 바꾸고, 최선보다 `maxLoss`
- * 넘게 나쁜 수를 막는다. 후보는 거리 안에서 읽은 것만 남는다.
+ * 초반 가드의 거리 조건을 적용한 후보 · 값 · 막음. 거리 밖 후보는 막는다. 거리 안 엔진 후보가 없으면 거리 안 빈칸
+ * `probe` 개를 두고 다시 읽어(`nodes`) 그 값을 쓴다 — 모양 점수는 엔진 값과 눈금이 다르다. 손실은 고른 뒤
+ * `confirmPick` 이 본다.
  */
 export async function openingGuard(a: {
   moves: readonly Move[];
@@ -130,38 +134,10 @@ export async function openingGuard(a: {
   banned: readonly boolean[] | null;
   engine: EnginePort;
   forbidden: readonly Move[];
-  /** 봇 탐색의 노드 · 후보 수. 후보마다 `nodes` 넘게 읽었으면 엔진 1순위를 따로 묻지 않는다. */
-  skill: { nodes: number; nbest: number };
 }): Promise<{ cands: Candidate[]; values: number[]; banned: boolean[] }> {
-  const order = a.cands
-    .map((c, k) => ({ c, v: a.values[k]!, k }))
-    .filter((x) => !a.banned?.[x.k] && openingNear(a.moves, x.c.move))
-    .sort((x, y) => y.v - x.v)
-    .map((x) => x.c);
-  // 봇 탐색이 얕으면 진짜 최선이 상위 후보에서 빠질 수 있다 — 그러면 남은 것 중 «최선»이 0.6 로짓 잃는 수였다
-  // (WASM, h8 i9 h7 h9 g9 뒤 g7 · 최선 i7). 엔진 1순위를 `nodes` 로 한 번 물어 읽을 후보 맨 앞에 둔다.
-  if (a.skill.nodes / Math.max(1, a.skill.nbest) < OPENING_GUARD.nodes) {
-    const r = await a.engine.search(placementsFor(a.moves), {
-      nodes: OPENING_GUARD.nodes,
-      nbest: 1,
-    });
-    const top = candidatesOf(r)[0];
-    if (
-      top &&
-      !isPass(top.move) &&
-      a.grid.isEmpty(top.move.x, top.move.y) &&
-      !a.forbidden.some((f) => sameMove(f, top.move)) &&
-      openingNear(a.moves, top.move)
-    ) {
-      const rest = order.filter((c) => !sameMove(c.move, top.move));
-      order.splice(0, order.length, top, ...rest);
-    }
-  }
-  let pool = order.slice(0, OPENING_GUARD.probe);
-  // 엔진 후보가 거리 안에 없으면 모양 점수 칸 — 그 값은 엔진 값과 눈금이 달라 하나뿐이어도 두고 다시 읽는다.
-  const engineValued = pool.length > 0;
-  if (pool.length === 0)
-    pool = nearCells(a.grid, a.moves, a.me, a.forbidden).slice(0, OPENING_GUARD.probe);
+  const far = a.cands.map((c, k) => (a.banned?.[k] ?? false) || !openingNear(a.moves, c.move));
+  if (far.some((x) => !x)) return { cands: [...a.cands], values: [...a.values], banned: far };
+  const pool = nearCells(a.grid, a.moves, a.me, a.forbidden).slice(0, OPENING_GUARD.probe);
   if (pool.length === 0) {
     // 거리 안에 둘 곳이 없다(판 가장자리의 금수 등) — 가드 없이 원래대로.
     return {
@@ -172,52 +148,29 @@ export async function openingGuard(a: {
   }
   const values: number[] = [];
   for (const c of pool) {
-    if (pool.length === 1 && engineValued) {
-      values.push(rawValue(c));
-      break;
-    }
     const r = await a.engine.search(placementsFor([...a.moves, c.move]), {
       nodes: OPENING_GUARD.nodes,
       nbest: 1,
     });
     const reply = candidatesOf(r)[0];
-    // 상대 응수가 없으면(판이 끝남 — 초반엔 거의 없다) 봇 값 그대로.
-    values.push(reply ? -rawValue(reply) : rawValue(c));
+    values.push(reply ? -rawValue(reply) : 0);
   }
-  // 통과한 수를 더 깊게 한 번 더 읽어 나쁜 쪽 값을 쓴다(2026-12-13). 1.2만 노드에서 반복이 덜 끝나 반박을 못 본 수가
-  // 통과했다: h8 i9 h7 h9 g9 뒤 g7 은 1 ~ 1.2만 노드에서 −2.00, 1.4 ~ 2.4만 노드에서 −2.83, 최선 i7 은 줄곧 −1.93(WASM).
-  if (pool.length > 1) {
-    const top = Math.max(...values);
-    for (let k = 0; k < pool.length; k++) {
-      if ((top - values[k]!) / EV_SCALE > OPENING_GUARD.maxLoss) continue;
-      const r = await a.engine.search(placementsFor([...a.moves, pool[k]!.move]), {
-        nodes: OPENING_GUARD.confirmNodes,
-        nbest: 1,
-      });
-      const reply = candidatesOf(r)[0];
-      if (reply) values[k] = Math.min(values[k]!, -rawValue(reply));
-    }
-  }
-  const best = Math.max(...values);
   return {
     cands: pool.map((c, k) => ({ move: c.move, ev: values[k]!, mate: null })),
     values,
-    banned: values.map((v) => (best - v) / EV_SCALE > OPENING_GUARD.maxLoss),
+    banned: values.map(() => false),
   };
 }
 
 /**
- * 중반 확인 읽기(`skill.midGuard`, 2026-12-13 체감 진단). 초반 가드가 끝난 뒤(`plies` 수부터) 엔진 1순위가 아닌 수를
- * 고르면 그 수를 두고 `nodes` 로 다시 읽는다. 봇의 최선 값보다 `maxLoss` 넘게 나쁘면 `keep` 확률로만 두고, 아니면 그 수를
- * 빼고 다시 고른다. 확인은 수마다 `checks` 번까지이고, 다 떨어지면 1순위를 둔다.
+ * 중반 확인 읽기의 노드와 횟수(`skill.midGuard`, 2026-12-13 체감 진단). 초반 가드가 끝난 뒤(`plies` 수부터) 쓴다.
  *
  * 왜(진단): 15 ~ 17단계는 중반(16 ~ 60수)에 팽팽한 국면을 한 수에 승률 5% 아래로 만드는 비율이 같은 레이팅 사람의
  * 두 배였다(24% · 13%). 그 수의 절반은 봇 눈에 0.5 ~ 2 로짓 «조금 나쁜 수»였다 — 후보 6 ~ 8개를 한 번에 읽어(multipv)
- * 1순위 밖의 값이 거칠다. 사람이 중반에 판을 터뜨리는 만큼(`keep` · `maxLoss`, `fit-guard.ts` 가 맞춤)만 남긴다.
+ * 1순위 밖의 값이 거칠다. 사람이 중반에 판을 터뜨리는 만큼(`keep` · `maxLoss`)만 남긴다.
  *
- * 기기 시간: 봇 탐색이 후보마다 `ownNodes` 넘게 읽었으면(5만 노드 · 후보 6) 다시 읽지 않고 봇 값으로 견준다. 그 밖에는
- * 수마다 최대 `checks` × `nodes`(A16 초당 약 3.3만 노드에서 약 0.25초)이고, 1순위를 고르면 0 이다. 확인 4,000노드는
- * 8,000노드와 맞춤 결과가 거의 같아(2026-12-13) 싼 쪽을 골랐다.
+ * 기기 시간: 봇 탐색이 후보마다 `ownNodes` 넘게 읽었으면 다시 읽지 않고 봇 값으로 견준다(한 탐색의 값끼리라 잣대가
+ * 같다). 그 밖에는 수마다 최대 (1 + `checks`) × `nodes`(A16 초당 약 3.3만 노드에서 약 0.4초)이고, 1순위를 고르면 0 이다.
  */
 export const MID_GUARD = {
   plies: OPENING_GUARD.plies,
@@ -230,42 +183,70 @@ export const MID_GUARD = {
 const GUARD_CLAMP = 1000;
 const guardClamp = (v: number) => Math.max(-GUARD_CLAMP, Math.min(GUARD_CLAMP, v));
 
-export async function midGuardPick(a: {
+/**
+ * 확인 읽기 하나(초반 · 중반, 2026-12-14 전수 조사로 합침). 고른 수가 봇의 최선(`top`)이 아니면 고른 수와 최선을 **같은
+ * 노드로** 두고 다시 읽어 견준다(예전 중반 확인은 고른 수만 다시 읽어 최선의 얕은 값과 견줘 잣대가 달랐다). 손실이
+ * `maxLoss` 를 넘으면 `keep` 확률로만 그대로 두고, 아니면 그 수를 빼고 다시 고른다. 확인은 `checks` 번까지이고, 다
+ * 떨어지면 최선을 둔다.
+ *
+ * **시야**: 다시 읽은 값이 봇의 시야(`vision`, 공격하는 쪽의 수)보다 긴 승패 수순이면 그 값은 봇이 «모르는» 것이라
+ * 봇의 값을 그대로 쓴다. 예전에는 4천 노드가 찾은 긴 숨은 수순까지 봐서 14 ~ 20단계가 숨은 위협을 사람보다 잘 막았다.
+ *
+ * `value` 는 둔 수를 다시 읽은 값이다(봇 상태 · 말풍선 · 적응형이 쓴다). 다시 읽지 않았으면 null.
+ */
+export async function confirmPick(a: {
   moves: readonly Move[];
   cands: readonly Candidate[];
   values: readonly number[];
   weights: readonly number[];
   first: number;
   guard: { maxLoss: number; keep: number };
-  skill: { nodes: number; nbest: number };
+  nodes: number;
+  /** 다시 읽지 않고 봇의 값으로 견준다(봇 탐색이 이미 깊다). */
+  own: boolean;
+  vision: number | null;
   engine: EnginePort;
   rng: Rng;
-}): Promise<number> {
+}): Promise<{ i: number; value: number | null }> {
   let top = -1;
   for (let k = 0; k < a.values.length; k++)
     if (a.weights[k]! > 0 && (top < 0 || a.values[k]! > a.values[top]!)) top = k;
-  if (top < 0) return a.first;
-  const own = a.skill.nodes / Math.max(1, a.skill.nbest) >= MID_GUARD.ownNodes;
+  // 늘 그대로 두는 한도(초반 손실 한도 없음, `OPEN_FREE`)는 읽지 않는다.
+  if (top < 0 || a.guard.keep >= 1) return { i: a.first, value: null };
+  const reread = new Map<number, number>();
+  const valueOf = async (k: number): Promise<number> => {
+    if (a.own) return a.values[k]!;
+    const hit = reread.get(k);
+    if (hit !== undefined) return hit;
+    const r = await a.engine.search(placementsFor([...a.moves, a.cands[k]!.move]), {
+      nodes: a.nodes,
+      nbest: 1,
+    });
+    const reply = candidatesOf(r)[0];
+    // 시야 밖의 승패 수순은 봇이 모른다 — 봇의 값 그대로.
+    const unseen =
+      reply?.mate !== null &&
+      reply?.mate !== undefined &&
+      a.vision !== null &&
+      attackerMoves(reply.mate) > a.vision;
+    const v = reply && !unseen ? -rawValue(reply) : a.values[k]!;
+    reread.set(k, v);
+    return v;
+  };
   const w = [...a.weights];
   let i = a.first;
   for (let check = 0; check < MID_GUARD.checks; check++) {
-    if (i === top) return i;
-    let v = a.values[i]!;
-    if (!own) {
-      const r = await a.engine.search(placementsFor([...a.moves, a.cands[i]!.move]), {
-        nodes: MID_GUARD.nodes,
-        nbest: 1,
-      });
-      const reply = candidatesOf(r)[0];
-      if (reply) v = -rawValue(reply);
-    }
-    if ((guardClamp(a.values[top]!) - guardClamp(v)) / EV_SCALE <= a.guard.maxLoss) return i;
-    if (a.rng.next() < a.guard.keep) return i;
+    if (i === top) return { i, value: reread.get(i) ?? null };
+    const v = await valueOf(i);
+    const best = await valueOf(top);
+    if ((guardClamp(best) - guardClamp(v)) / EV_SCALE <= a.guard.maxLoss)
+      return { i, value: reread.get(i) ?? null };
+    if (a.rng.next() < a.guard.keep) return { i, value: reread.get(i) ?? null };
     w[i] = 0;
-    if (!w.some((x) => x > 0)) return top;
+    if (!w.some((x) => x > 0)) break;
     i = pick(w, a.rng);
   }
-  return i === top ? i : top;
+  return { i: top, value: reread.get(top) ?? null };
 }
 
 export type DecisionReason = "win" | "block" | "lost" | "select" | "lapse" | "book";
@@ -385,7 +366,6 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
   const near = last ? nearBotLast(threats, last, botLast) : false;
   const mayLapse =
     last !== null &&
-    bot.tier !== "H" &&
     state.lapsesUsed < lapse.perGame &&
     lapse.scale > 0 &&
     !hiddenBlockedBot(grid, last, me, rule);
@@ -574,7 +554,6 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
       banned,
       engine,
       forbidden: await forbidden(),
-      skill,
     }));
   } else if (lapseClass === null && secondMoveGuardOn(bot, moves.length)) {
     // 입문(L) · 모양 점수로 고르는 2수: 흑 첫 돌에 붙인 후보만(없으면 붙인 빈칸을 모양 점수로).
@@ -591,7 +570,7 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
       if (!both.every(Boolean)) banned = both;
     }
   }
-  let weights = reganWeights(values, skill.s, skill.c);
+  let weights = reganWeights(values, skill.s, skill.c, shapeOnly ? 0 : EQUAL_BAND);
   const features = styleFeatures(grid, cands, me, rule);
   if (bot.style.trap !== 0 && me === WHITE) {
     // 손실이 작아 스타일이 닿는 후보만 엔진에 묻는다.
@@ -605,33 +584,42 @@ export async function chooseMove(a: ChooseArgs): Promise<BotDecision> {
   weights = applyStyle(weights, values, features, bot.style);
   if (banned) weights = weights.map((w, k) => (banned[k] ? 0 : w));
   let i = pick(weights, rng);
-  if (
-    skill.midGuard &&
-    bot.tier !== "L" &&
-    lapseClass === null &&
-    !shapeOnly &&
-    !dead &&
-    moves.length >= MID_GUARD.plies
-  )
-    i = await midGuardPick({
+  /** 둔 수를 확인 읽기로 다시 읽은 값(없으면 null). */
+  let confirmed: number | null = null;
+  const confirmable = bot.tier !== "L" && lapseClass === null && !shapeOnly && !dead;
+  const opening = openingGuardOn(bot, moves.length);
+  const guard = opening
+    ? (skill.openGuard ?? { maxLoss: OPENING_GUARD.maxLoss, keep: 0 })
+    : moves.length >= MID_GUARD.plies
+      ? skill.midGuard
+      : undefined;
+  if (confirmable && guard) {
+    const nodes = opening ? OPENING_GUARD.nodes : MID_GUARD.nodes;
+    const c = await confirmPick({
       moves,
       cands,
       values,
       weights,
       first: i,
-      guard: skill.midGuard,
-      skill,
+      guard,
+      nodes,
+      own: !opening && skill.nodes / Math.max(1, skill.nbest) >= MID_GUARD.ownNodes,
+      vision: state.vision ?? null,
       engine,
       rng,
     });
+    i = c.i;
+    confirmed = c.value;
+  }
   const chosen = cands[i]!;
-  state.lastValue = lapseClass === null && !shapeOnly ? clampEv(rawValue(chosen)) : null;
+  state.lastValue =
+    lapseClass === null && !shapeOnly ? clampEv(confirmed ?? rawValue(chosen)) : null;
   return done(
     {
       move: chosen.move,
       reason: lapseClass === null ? "select" : "lapse",
       lapse: lapseClass,
-      value: shapeOnly && bot.tier !== "L" ? null : values[i]!,
+      value: shapeOnly && bot.tier !== "L" ? null : (confirmed ?? values[i]!),
       considered: cands.map((c, k) => ({ move: c.move, value: values[k]!, weight: weights[k]! })),
     },
     threats.length,

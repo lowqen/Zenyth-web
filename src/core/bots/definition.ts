@@ -53,9 +53,15 @@ export interface BotSkill {
    * 중반 확인 읽기(2026-12-13 체감 진단, §3.6). 초반 가드 뒤에 엔진 1순위가 아닌 수를 고르면 그 수를 두고 다시 읽어
    * (`policy.ts` 의 `MID_GUARD`), 봇의 최선보다 `maxLoss`(승률 로짓) 넘게 나쁘면 `keep` 확률로만 그대로 두고 아니면
    * 버리고 다시 고른다. 후보를 한 번에 얕게 읽어(multipv) «조금 나쁜 수»로 보인 판 끝내는 수를, 사람이 중반에 판을
-   * 터뜨리는 비율만큼만 남긴다. M · H 엔진 봇만.
+   * 터뜨리는 비율만큼만 남긴다. M · H 엔진 봇만. 2026-12-14 부터 봇의 최선도 같은 노드로 두고 읽어 같은 잣대로 견준다.
    */
   midGuard?: { maxLoss: number; keep: number };
+  /**
+   * 초반 확인 읽기(2026-12-14 전수 조사). 초반 가드 구간(`OPENING_GUARD.plies` 앞)에서 거리 조건을 지킨 수 중 고른 수와
+   * 봇의 최선을 두고 다시 읽어 견주는 한도와 그래도 두는 확률이다. 없으면 `OPENING_GUARD.maxLoss` 와 0(늘 거름).
+   * 같은 레이팅 사람의 초반(6 · 8수) 손실에 맞춘다 — 거리 조건(엉뚱한 곳에 두지 않음)은 이 값과 상관없이 늘 지킨다.
+   */
+  openGuard?: { maxLoss: number; keep: number };
 }
 
 export interface BotStyle {
@@ -210,13 +216,14 @@ export function botIssues(x: unknown): string[] {
     if (s.vcfVision !== null) needNum(s, "vcfVision", "skill.", out, 0, 225);
     if (s.lossGuard !== undefined && typeof s.lossGuard !== "boolean")
       out.push("skill.lossGuard: 참 · 거짓이에요");
-    if (s.midGuard !== undefined) {
-      if (!isObj(s.midGuard)) out.push("skill.midGuard: 객체가 필요해요");
-      else {
-        needNum(s.midGuard, "maxLoss", "skill.midGuard.", out, 0.05, 20);
-        needNum(s.midGuard, "keep", "skill.midGuard.", out, 0, 1);
+    for (const k of ["midGuard", "openGuard"] as const)
+      if (s[k] !== undefined) {
+        if (!isObj(s[k])) out.push(`skill.${k}: 객체가 필요해요`);
+        else {
+          needNum(s[k], "maxLoss", `skill.${k}.`, out, 0.05, 20);
+          needNum(s[k], "keep", `skill.${k}.`, out, 0, 1);
+        }
       }
-    }
     if (!isObj(s.lapse)) out.push("skill.lapse: 객체가 필요해요");
     else {
       const l = s.lapse;

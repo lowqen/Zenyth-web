@@ -7,7 +7,7 @@ import { heuristicCandidates } from "./heuristic";
 import { chooseMove, newBotGameState } from "./policy";
 import { seededRng } from "./rng";
 import { classifyThreat, lapseProbability } from "./salience";
-import { reganWeights } from "./select";
+import { EQUAL_BAND, reganWeights } from "./select";
 import { fivePoints, threatsAt } from "./shapes";
 import { attackerMoves, mateSign, rawValue, type Candidate } from "./values";
 import { valuesWithVision } from "./vision";
@@ -275,7 +275,7 @@ describe("봇의 한 수", () => {
         })
       ).considered;
     const M = await at("M");
-    expect(M.map((x) => x.weight)).toEqual(reganWeights([100, 0], 0.3, 1.2));
+    expect(M.map((x) => x.weight)).toEqual(reganWeights([100, 0], 0.3, 1.2, EQUAL_BAND));
     const L = await at("L");
     const v = L.map((x) => x.value);
     expect(L.map((x) => x.weight)).toEqual(reganWeights(v, 0.3, 1.2));

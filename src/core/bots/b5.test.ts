@@ -3,6 +3,7 @@ import {
   ADAPT,
   ADAPTIVE,
   adaptStep,
+  adaptiveValue,
   adaptiveDefinition,
   adaptiveIssues,
   newAdaptState,
@@ -10,6 +11,7 @@ import {
   nextRemembered,
   startLevel,
 } from "./adaptive";
+import type { EnginePort } from "./engine-port";
 import { ENGINE_LEVELS, levelOf, ratingOf, shownRating } from "./levels";
 import {
   CONFIRM,
@@ -32,7 +34,6 @@ import {
   referenceRound,
 } from "./reference";
 import { RATED_BOTS, botInfo } from "./roster";
-import type { Threat } from "./shapes";
 import { EV_SCALE } from "./values";
 
 const DAY = 86_400_000;
@@ -255,8 +256,6 @@ describe("내 렌주 레이팅 — 확정 · 추천", () => {
   });
 });
 
-const four: Threat = { kind: "four", dir: 0, diagonal: false, split: false, points: [] };
-
 describe("적응형 봇", () => {
   it("정의: 다섯, 범위가 단계 안, 문구에 대시 없음 · 영어에 한글 없음", () => {
     expect(ADAPTIVE).toHaveLength(5);
@@ -274,7 +273,7 @@ describe("적응형 봇", () => {
     const b = ADAPTIVE.find((x) => x.id === "meari")!;
     let st = newAdaptState(14);
     const step = (ply: number, logit: number) =>
-      (st = adaptStep(b, st, { ply, value: logit * EV_SCALE, humanThreats: [], botThreats: [] }));
+      (st = adaptStep(b, st, { ply, value: logit * EV_SCALE }));
     step(10, -2);
     expect(st.level).toBe(15);
     step(12, -2); // 틈 4 수 안
@@ -294,12 +293,23 @@ describe("적응형 봇", () => {
     expect(def.category).toBe("adaptive");
   });
 
-  it("모양 점수 단계: 상대의 강한 위협이 이어지면 세게", () => {
+  it("모양 점수 단계: 둔 뒤 국면을 엔진에 짧게 물어 판세를 읽는다(지고 있으면 세게)", async () => {
     const b = ADAPTIVE[0]!;
+    const asked: { nodes: number; nbest: number }[] = [];
+    const engine: EnginePort = {
+      async search(_stones, opts) {
+        asked.push(opts);
+        // 상대 응수 +400: 봇 쪽 −2 로짓.
+        return { candidates: [{ move: { x: 0, y: 0 }, ev: 400, mate: null }], best: null };
+      },
+      forbidden: async () => [],
+    };
+    const v = await adaptiveValue(3, { value: 9999, reason: "select" }, [{ x: 7, y: 7 }], engine);
+    expect(v).toBe(-400);
+    expect(asked).toEqual([{ nodes: ADAPT.evalNodes, nbest: 1 }]);
+    expect(await adaptiveValue(16, { value: 123, reason: "select" }, [], engine)).toBe(123);
     let st = newAdaptState(3);
-    st = adaptStep(b, st, { ply: 8, value: 5, humanThreats: [four], botThreats: [] });
-    expect(st.level).toBe(3);
-    st = adaptStep(b, st, { ply: 10, value: 5, humanThreats: [four], botThreats: [] });
+    st = adaptStep(b, st, { ply: 8, value: v });
     expect(st.level).toBe(4);
   });
 

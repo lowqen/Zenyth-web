@@ -9,7 +9,9 @@
  * 가중치가 없으면 건너뛴다. 대상은 엔진 단계 1 ~ 25 · 적응형 봇(범위 가운데 단계) · 명단 봇이다.
  * 검사(지각 실수 수는 보지 않는다):
  *   - 2수: 입문 포함 모든 봇(`미로` 빼고)이 흑 첫 돌에서 체비쇼프 1(직접 · 간접 붙임).
- *   - 엔진 봇(M · H)이 고른 4 · 6수: 흑 돌에서 체비쇼프 `whiteDist`(1) 안이고, 손실 ≤ `maxLoss` + `NOISE`.
+ *   - 엔진 봇(M · H)이 고른 4 · 6수: 흑 돌에서 체비쇼프 `whiteDist`(1) 안(엉뚱한 구석 금지, 모든 단계). 손실은 단계의
+ *     초반 한도(`skill.openGuard`, 없으면 `OPENING_GUARD.maxLoss`)가 «늘 지킴»(keep 0)일 때만 ≤ 한도 + `NOISE` 로 본다 —
+ *     낮은 단계는 사람처럼 초반에도 손실을 내도록 한도를 넓히거나 일부를 그냥 둔다(2026-12-14 전수 조사 B).
  *   - 북 · 5수 표의 수: 돌에서 2칸 안이고 손실 ≤ `bookMaxLoss` + `NOISE`.
  * 손실은 봇 값이 아니라 **두고 다시 읽은 값**이다: 그 국면의 엔진 후보 6개와 봇의 수를 각각 두고 `CHECK_NODES` 로
  * 읽어, 가장 좋은 것과의 차(승률 로짓). 결과 요약과 실패만 찍는다.
@@ -196,10 +198,13 @@ async function main() {
           if (engineMove ? !openingNear(before, d.move) : dist(d.move, before) > 2)
             fails.push(`${where}: 돌에서 ${dist(d.move, before)}칸`);
           const loss = await lossOf(before, d.move);
-          const limit = (engineMove ? OPENING_GUARD.maxLoss : OPENING_GUARD.bookMaxLoss) + NOISE;
+          const og = bot.skill.openGuard;
+          const limit =
+            (engineMove ? (og?.maxLoss ?? OPENING_GUARD.maxLoss) : OPENING_GUARD.bookMaxLoss) + NOISE;
           worst = Math.max(worst, loss);
           lossSum += loss;
-          if (loss > limit) fails.push(`${where}: 손실 ${loss.toFixed(2)} > ${limit.toFixed(1)}`);
+          if (loss > limit && !(engineMove && (og?.keep ?? 0) > 0))
+            fails.push(`${where}: 손실 ${loss.toFixed(2)} > ${limit.toFixed(1)}`);
         }
       }
     }

@@ -2,6 +2,7 @@ import { create } from "zustand";
 import {
   ADAPTIVE,
   adaptStep,
+  adaptiveValue,
   adaptiveBot,
   newAdaptState,
   nextRemembered,
@@ -29,6 +30,7 @@ import {
   NoMoveError,
   chooseMove,
   newBotGameState,
+  withoutVision,
   type BotGameState,
 } from "../../core/bots/policy";
 import { clampReferenceLevel, referenceRound } from "../../core/bots/reference";
@@ -530,13 +532,13 @@ export const usePlayStore = create<PlayState>((set, get) => {
         }
         talk = { ...talk, prevValue: d.value };
         const ab = g0.adaptive && adaptiveBot(g0.botId);
-        if (ab)
-          nextAdapt = adaptStep(ab, g0.adaptive!, {
-            ply: n,
-            value: d.value,
-            humanThreats,
-            botThreats: threatsAt(grid, d.move),
-          });
+        if (ab) {
+          const after = [...g0.moves, d.move];
+          const value = await ask(e, (port) => adaptiveValue(g0.adaptive!.level, d, after, port));
+          nextAdapt = adaptStep(ab, g0.adaptive!, { ply: n, value });
+          // 단계가 바뀌면 시야는 새 단계의 값으로 다시 뽑는다(예전에는 첫 단계의 시야를 판 내내 썼다).
+          if (nextAdapt.level !== g0.adaptive!.level) nextState = withoutVision(nextState);
+        }
       }
       const after = { ...g0, moves: [...g0.moves, moveTo] };
       if (needsForbidden(after)) {

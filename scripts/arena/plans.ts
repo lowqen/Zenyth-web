@@ -346,8 +346,9 @@ function roster(spec: string, pairs = 40): GameSpec[] {
 }
 
 /**
- * 4단계 최종 아레나(§8 «4단계: 판단 규칙»)의 단계 · 앵커 40개. 엔진 25단계와 환산식 앵커(`SCALE`)를 합쳐, 4단계를
- * 시작할 때의 앵커 표(`arena-anchors.json`) 값 순서로 얼려 둔다 — 표를 새로 써도 대진표가 바뀌지 않는다.
+ * 4단계 최종 아레나(§8 «4단계: 판단 규칙»)의 단계 · 앵커 40개. 엔진 25단계와 환산식 앵커(`SCALE`)를 합쳐 세기 짐작
+ * (`FINAL_GUESS`) 순서로 얼려 둔다 — 표를 새로 써도 대진표가 바뀌지 않는다. 2026-12-14 전수 조사 B 에서 단계 이름이
+ * 바뀌어 다시 정렬했다.
  */
 export const FINAL: readonly string[] = [
   "457L",
@@ -357,34 +358,34 @@ export const FINAL: readonly string[] = [
   "976L",
   "1102L",
   "1240L",
-  "1400x16b0.7",
-  "1400x16",
-  "1400",
-  "1500g",
+  "1400x16s9.5k1b0.7",
+  "1400x16s9.5k1",
+  "1391",
+  "1484g",
   "1500",
-  "1556g",
+  "1577g",
   "1600",
-  "1640g",
+  "1670g",
   "1700",
-  "1749g",
+  "1762g",
   "1800",
-  "1851g",
+  "1855g",
   "1900",
-  "1957g",
+  "1948g",
   "2000",
-  "2055g",
+  "2041g",
   "2100",
-  "2189g",
+  "2134g",
   "2200",
+  "2227g",
   "2300",
-  "2355g",
+  "2319g",
   "2400",
+  "2403g",
+  "2477g",
   "2500",
-  "2552g",
   "2600",
   "2700",
-  "2734g",
-  "2800x4s0.2g",
   "2800x4",
   "2800x3g",
   "2800x2",
@@ -392,7 +393,10 @@ export const FINAL: readonly string[] = [
   "max",
 ];
 
-/** 4단계를 시작할 때 `FINAL` 봇의 아레나 값(명단 봇의 상대를 고르는 데만 쓴다). */
+/**
+ * `FINAL` 봇의 아레나 값 짐작(순서와 명단 봇의 상대를 고르는 데만 쓴다). 2026-12-14 전수 조사 B 뒤 앵커 길이 사람에
+ * 맞춰져 평범한 앵커는 이름 값 그대로, 노드 상한 위 손잡이 봇은 순서만 둔다.
+ */
 const FINAL_GUESS: Readonly<Record<string, number>> = {
   "457L": 359,
   "595L": 457,
@@ -401,39 +405,39 @@ const FINAL_GUESS: Readonly<Record<string, number>> = {
   "976L": 888,
   "1102L": 1029,
   "1240L": 1126,
-  "1400x16b0.7": 1215,
-  "1400x16": 1318,
-  "1400": 1382,
-  "1500g": 1487,
-  "1500": 1491,
-  "1556g": 1591,
-  "1600": 1636,
-  "1640g": 1680,
-  "1700": 1728,
-  "1749g": 1776,
-  "1800": 1820,
-  "1851g": 1867,
-  "1900": 1901,
-  "1957g": 1948,
+  "1400x16s9.5k1b0.7": 1215,
+  "1400x16s9.5k1": 1318,
+  "1391": 1391,
+  "1484g": 1484,
+  "1500": 1500,
+  "1577g": 1577,
+  "1600": 1600,
+  "1670g": 1670,
+  "1700": 1700,
+  "1762g": 1762,
+  "1800": 1800,
+  "1855g": 1855,
+  "1900": 1900,
+  "1948g": 1948,
   "2000": 2000,
-  "2055g": 2045,
-  "2100": 2104,
-  "2189g": 2128,
-  "2200": 2139,
-  "2300": 2163,
-  "2355g": 2254,
-  "2400": 2268,
-  "2500": 2276,
-  "2552g": 2308,
-  "2600": 2332,
-  "2700": 2369,
-  "2734g": 2391,
-  "2800x4s0.2g": 2500,
-  "2800x4": 2536,
-  "2800x3g": 2567,
-  "2800x2": 2636,
-  "2800x2s0.05g": 2670,
-  max: 2719,
+  "2041g": 2041,
+  "2100": 2100,
+  "2134g": 2134,
+  "2200": 2200,
+  "2227g": 2227,
+  "2300": 2300,
+  "2319g": 2319,
+  "2400": 2400,
+  "2403g": 2403,
+  "2477g": 2477,
+  "2500": 2500,
+  "2600": 2600,
+  "2700": 2700,
+  "2800x4": 2720,
+  "2800x3g": 2740,
+  "2800x2": 2760,
+  "2800x2s0.05g": 2780,
+  max: 2800,
 };
 
 /** 4단계 최종 사다리: 앞뒤 3칸까지 150쌍씩. 대진마다 판 묶음을 돌려준다(채점 몫을 고를 때 쓴다). */
@@ -473,6 +477,22 @@ function finalScore(pairs: number): GameSpec[] {
 }
 
 /**
+ * 재조사 · 4단계의 사람 닮음 채점 몫(2026-12-14 전수 조사 «재조사 = 최종 아레나»): 균형 개시는 `final-score` 가 맡고,
+ * 여기는 명단 봇(`final` 의 명단 대진마다 앞 15쌍)과 자유 렌주 · 타라구치-10(`final-free` · `final-t10` 의 대진마다 앞
+ * 10쌍, 두 봇 모두 L 도 `max` 도 아닌 대진)이다. 판은 `final` · `final-free` · `final-t10` 이 둔 것을 쓴다(`--games-from`).
+ */
+function finalProfile(): GameSpec[] {
+  const plain = (g: GameSpec) => [g.black, g.white].every((n) => !n.endsWith("L") && n !== "max");
+  const firstPairs = (games: GameSpec[], per: number, pairs: number) =>
+    games.filter((_, k) => k % (2 * per) < 2 * pairs);
+  return [
+    ...firstPairs(finalRoster(), 80, 15),
+    ...firstPairs(finalColor("free", 1_100_000), 40, 10).filter(plain),
+    ...firstPairs(finalColor("t10", 1_300_000), 40, 10).filter(plain),
+  ];
+}
+
+/**
  * 4단계 P4 흑백 이점: 엔진 25단계가 자기 자신과 · 바로 위 단계와 40쌍씩. `free` 는 가운데 한 점, `swap` 은 첫 수 이후
  * 교환에서 봇이 흑일 때의 첫 수(가장자리 h2, 백은 교환하지 않는다 — `swapAfterFirstMove`), `t10` 은 빈 판에서 협상부터.
  * 첫 수 이후 교환에서 흑이 가운데 쪽에 두면 봇이 교환해 흑을 가져가니 그때는 자유 렌주(가운데 한 점)와 같다.
@@ -498,17 +518,17 @@ function finalColor(kind: "free" | "swap" | "t10", from: number): GameSpec[] {
  * 정책 수정 확인 표본(2026-12-13 중반 확인 읽기): 엔진 25단계가 바로 위 단계와, 명단 봇은 목표가 가장 가까운 단계와
  * 균형 개시 20쌍씩. 모두 채점해 `blunder-diag.ts` 로 초반 · 중반 · 외길 표를 다시 낸다. 레이팅은 재지 않는다.
  */
-function sample(from: number): GameSpec[] {
+function sample(from: number, pairs = 20): GameSpec[] {
   const out: GameSpec[] = [];
   LEVELS.forEach((l, i) => {
     const b = LEVELS[i + 1];
-    if (b) out.push(...match(l.bot, b.bot, 20, from + out.length));
+    if (b) out.push(...match(l.bot, b.bot, pairs, from + out.length));
   });
   for (const b of ROSTER) {
     const ref = [...LEVELS].sort(
       (x, y) => Math.abs((x.target ?? 3000) - b.target) - Math.abs((y.target ?? 3000) - b.target),
     )[0]!;
-    out.push(...match(rosterName(b), ref.bot, 20, from + out.length));
+    out.push(...match(rosterName(b), ref.bot, pairs, from + out.length));
   }
   return out;
 }
@@ -566,11 +586,14 @@ export function plan(name: string): GameSpec[] {
   if (name === "deep") return deep().games;
   if (name === "deep-score") return deep().score;
   if (name === "sample") return sample(3_000_000);
+  // 재조사 전 확인 표본(2026-12-14 전수 조사 B): 맞춘 값이 사람 닮음 쪽으로 갔는지 10쌍씩 채점해 본다.
+  if (name === "check") return sample(3_500_000, 10);
   if (name === "final-free") return finalColor("free", 1_100_000);
   if (name === "final-swap") return finalColor("swap", 1_200_000);
   if (name === "final-t10") return finalColor("t10", 1_300_000);
   if (name === "final") return [...finalLadder().flatMap((m) => m.games), ...finalRoster()];
   if (name === "final-score") return finalScore(25);
+  if (name === "final-profile") return finalProfile();
   if (name === "roster-all") return roster(`roster:${ROSTER.map((b) => b.id).join(",")}`);
   if (name.startsWith("roster")) return roster(name);
   switch (name) {

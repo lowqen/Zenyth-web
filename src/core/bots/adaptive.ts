@@ -1,8 +1,9 @@
 import adaptiveJson from "../../../content/bots/adaptive.json";
 import type { BotDefinition, BotLine, LineEvent } from "./definition";
 import { ENGINE_LEVELS, levelOf, ratingOf } from "./levels";
-import type { Threat } from "./shapes";
-import { EV_SCALE } from "./values";
+import type { Move } from "../model/move";
+import { candidatesOf, placementsFor, type EnginePort } from "./engine-port";
+import { EV_SCALE, rawValue } from "./values";
 
 /**
  * 적응형 봇(docs/봇-대국-설계.md §6). 세기는 엔진 단계(이미 잰 정의)를 그대로 빌린다. 판 안에서는 봇이 크게 이기고
@@ -34,8 +35,12 @@ export const ADAPT = {
   gapPlies: 4,
   /** 판 안에서 시작 단계에서 벗어날 수 있는 단계 수. */
   maxDrift: 3,
-  /** 모양 점수 단계(L)의 기세: 지난 기세에 곱하는 값. */
-  momentumDecay: 0.6,
+  /**
+   * 모양 점수 단계(L)의 판세를 읽는 엔진 노드. 봇 값이 모양 점수라, 둔 뒤 국면을 엔진에 짧게 물어 봇 쪽 값을 낸다
+   * (2026-12-14 전수 조사 §2.8: 예전의 «누가 강한 위협을 더 만들었나»는 지는 쪽이 막으며 만든 3 · 4 를 이기는
+   * 것으로 읽어, 새싹이 지고 있을 때 오히려 약해졌다).
+   */
+  evalNodes: 2_000,
 } as const;
 
 export interface AdaptState {
@@ -45,8 +50,6 @@ export interface AdaptState {
   start: number;
   /** 마지막으로 옮긴 수 번호. */
   lastShift: number;
-  /** 모양 점수 단계의 기세(봇의 강한 위협 − 상대의 강한 위협, 지난 값은 줄여 간다). */
-  momentum: number;
   /** 봇 수마다의 단계(기록). */
   path: number[];
 }
@@ -87,37 +90,37 @@ export const newAdaptState = (level: number): AdaptState => ({
   level,
   start: level,
   lastShift: -ADAPT.gapPlies,
-  momentum: 0,
   path: [],
 });
 
-const strong = (ts: readonly Threat[]) =>
-  ts.some((t) => t.kind === "openFour" || t.kind === "four" || (t.kind === "three" && !t.split));
-
 /**
- * 봇이 한 수를 둔 뒤 상태를 옮긴다. 엔진 단계는 고른 수의 값(봇 쪽, 승률 로짓)을, 모양 점수 단계(L)는 값이 모양
- * 점수라 견줄 수 없어 «강한 위협을 누가 더 만들었나»의 기세를 본다.
+ * 판세 신호(봇 쪽 값): 엔진 단계는 고른 수의 값(확인 읽기로 다시 읽었으면 그 값), 모양 점수 단계(L)는 둔 뒤 국면을
+ * 엔진에 `evalNodes` 로 물은 값. `after` 는 봇의 수까지 둔 수순이다.
  */
+export async function adaptiveValue(
+  level: number,
+  decision: { value: number | null; reason: string },
+  after: readonly Move[],
+  engine: EnginePort,
+): Promise<number | null> {
+  if (levelOf(level).bot.tier !== "L") return decision.value;
+  if (decision.reason === "win") return null;
+  const r = await engine.search(placementsFor(after), { nodes: ADAPT.evalNodes, nbest: 1 });
+  const reply = candidatesOf(r)[0];
+  return reply ? -rawValue(reply) : null;
+}
+
+/** 봇이 한 수를 둔 뒤 상태를 옮긴다. 판세 신호(`adaptiveValue`)가 크게 기울면 한 단계 느슨하게 · 세게. */
 export function adaptStep(
   b: AdaptiveBot,
   st: AdaptState,
   a: {
     ply: number;
-    /** 봇이 고른 수의 값(엔진 ev, 봇 쪽). 모르면 null. */
+    /** 판세 신호(`adaptiveValue`, 엔진 ev 봇 쪽). 모르면 null. */
     value: number | null;
-    humanThreats: readonly Threat[];
-    botThreats: readonly Threat[];
   },
 ): AdaptState {
-  const tier = levelOf(st.level).bot.tier;
-  const momentum =
-    st.momentum * ADAPT.momentumDecay +
-    (strong(a.botThreats) ? 1 : 0) -
-    (strong(a.humanThreats) ? 1 : 0);
-  let signal: number | null;
-  if (tier === "L") signal = momentum;
-  else if (a.value === null) signal = null;
-  else signal = Math.max(-5, Math.min(5, a.value / EV_SCALE));
+  const signal = a.value === null ? null : Math.max(-5, Math.min(5, a.value / EV_SCALE));
   let level = st.level;
   let lastShift = st.lastShift;
   if (signal !== null && a.ply - st.lastShift >= ADAPT.gapPlies) {
@@ -129,7 +132,7 @@ export function adaptStep(
       lastShift = a.ply;
     }
   }
-  return { ...st, level, lastShift, momentum, path: [...st.path, st.level] };
+  return { ...st, level, lastShift, path: [...st.path, st.level] };
 }
 
 /** 그 단계의 엔진 정의에 적응형 봇의 이름 · 색 · 말을 입힌 것. 세기 칸은 단계 그대로다. */

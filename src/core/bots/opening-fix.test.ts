@@ -125,9 +125,8 @@ describe("초반 가드(자유 렌주 북 밖 1 ~ 8수)", () => {
     }
   });
 
-  it("봇 값으로는 같아 보여도 두고 읽어 크게 지는 수는 고르지 않는다", async () => {
-    // 4수 국면(h8 i9 h7 · 백 차례). 봇의 multipv 는 네 수를 거의 같게 보지만, 두고 읽으면 j7 · g8 은 1.2 · 1.5 로짓 진다
-    // (2026-12-13 실측: h8 i9 h7 h6 i7 뒤의 j7 이 바로 이 꼴이었다).
+  it("고른 수가 최선이 아니면 둘 다 두고 읽어, 한도를 넘게 지는 수는 고르지 않는다(openGuard 없으면 0.3)", async () => {
+    // 4수 국면(h8 i9 h7 · 백 차례). 봇의 multipv 는 네 수를 거의 같게 보지만, 두고 읽으면 g8 은 최선 j7 보다 1.5 로짓 진다.
     const three = L("h8 i9 h7");
     const own: Candidate[] = [
       { move: fromLabel("j7")!, ev: 0, mate: null },
@@ -135,13 +134,12 @@ describe("초반 가드(자유 렌주 북 밖 1 ~ 8수)", () => {
       { move: fromLabel("g8")!, ev: -10, mate: null },
       { move: fromLabel("i8")!, ev: -15, mate: null },
     ];
-    const after: Record<string, number> = { j7: -240, g9: 0, g8: -300, i8: -40 }; // 백 쪽
-    const e = new FakeEngine((stones) => {
+    const after: Record<string, number> = { j7: 0, g9: -20, g8: -300, i8: -40 }; // 백 쪽
+    const label = (p: Move) => ["j7", "g9", "g8", "i8"][own.findIndex((c) => c.move.x === p.x && c.move.y === p.y)]!;
+    const e = new FakeEngine((stones, opts) => {
       if (stones.length === 3) return own;
-      const last = stones[3]!.move;
-      const k = own.find((c) => c.move.x === last.x && c.move.y === last.y)!;
-      const label = ["j7", "g9", "g8", "i8"][own.indexOf(k)]!;
-      return [{ move: m(0, 0), ev: -after[label]!, mate: null }]; // 흑 쪽 응수 값
+      expect(opts.nodes).toBe(OPENING_GUARD.nodes);
+      return [{ move: m(0, 0), ev: -after[label(stones[3]!.move)]!, mate: null }]; // 흑 쪽 응수 값
     });
     const seen = new Set<string>();
     for (let seed = 1; seed <= 100; seed++) {
@@ -152,80 +150,55 @@ describe("초반 가드(자유 렌주 북 밖 1 ~ 8수)", () => {
         engine: e,
         state: newBotGameState(),
       });
-      seen.add(`${d.move.x},${d.move.y}`);
-      expect(has(L("g9 i8"), d.move), JSON.stringify(d.move)).toBe(true);
+      seen.add(label(d.move));
       expect(d.value).not.toBeNull();
     }
-    expect(seen.size).toBe(2); // 준최선(i8, 0.2 로짓)도 남는다
+    // j7 은 흑 돌에 붙지 않아(h7 에서 2칸) 거리 조건으로 빠지고, g8 은 손실 1.4 로짓이라 빠진다.
+    expect([...seen].sort()).toEqual(["g9", "i8"]);
+    // 한도를 풀면(낮은 단계) g8 도 둔다 — 거리 조건은 그대로.
+    const loose = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++)
+      loose.add(
+        label(
+          (
+            await chooseMove({
+              moves: three,
+              bot: bot({}, { openGuard: { maxLoss: 3, keep: 0 } }),
+              rng: seededRng(seed),
+              engine: e,
+              state: newBotGameState(),
+            })
+          ).move,
+        ),
+      );
+    expect(loose.has("g8")).toBe(true);
   });
 
-  it("봇 탐색이 얕아 진짜 최선이 후보에서 빠져도 엔진 1순위를 읽어 넣는다", async () => {
-    // h8 i9 h7 h9 g9 뒤(WASM 실측): 봇 후보 상위에 i7 이 없어 g7(0.6 로짓 손실)이 «최선»으로 통과했다.
-    const five = L("h8 i9 h7 h9 g9");
-    const own: Candidate[] = ["g7", "g8", "j8", "g10"].map((t, k) => ({
-      move: fromLabel(t)!,
-      ev: -k,
-      mate: null,
-    }));
-    const after: Record<string, number> = { i7: 0, g7: -120, g8: -145, j8: -300, g10: -330 };
-    const e = new FakeEngine((stones, opts) => {
-      if (stones.length === 5)
-        return opts.nbest === 1 && opts.nodes === OPENING_GUARD.nodes
-          ? [{ move: fromLabel("i7")!, ev: 0, mate: null }]
-          : own;
-      const p = stones[5]!.move;
-      const label = Object.keys(after).find((t) => {
-        const q = fromLabel(t)!;
-        return q.x === p.x && q.y === p.y;
-      })!;
-      return [{ move: m(0, 0), ev: -after[label]!, mate: null }];
-    });
-    for (let seed = 1; seed <= 50; seed++) {
+  it("다시 읽은 값이 봇 상태 · 결정 값으로 간다", async () => {
+    const three = L("h8 i9 h7");
+    const own: Candidate[] = [
+      { move: fromLabel("g9")!, ev: 0, mate: null },
+      { move: fromLabel("i8")!, ev: -5, mate: null },
+    ];
+    let hit = 0;
+    const e = new FakeEngine((stones) =>
+      stones.length === 3 ? own : [{ move: m(0, 0), ev: 33, mate: null }],
+    );
+    for (let seed = 1; seed <= 40; seed++) {
       const d = await chooseMove({
-        moves: five,
+        moves: three,
         bot: bot(),
         rng: seededRng(seed),
         engine: e,
         state: newBotGameState(),
       });
-      expect(d.move).toEqual(fromLabel("i7"));
+      if (d.move.x === own[1]!.move.x && d.move.y === own[1]!.move.y) {
+        expect(d.value).toBe(-33);
+        expect(d.state.lastValue).toBe(-33);
+        hit++;
+      }
     }
-  });
-
-  it("문턱을 통과한 수는 더 깊게 한 번 더 읽어, 나쁜 쪽 값으로 다시 견준다", async () => {
-    // h8 i9 h7 h9 g9 뒤(WASM 실측): g7 은 1.2만 노드에서 최선 i7 과 0.07 로짓 차이로 통과했지만 1.4 ~ 2.4만 노드에서는
-    // 0.9 로짓을 잃는다.
-    const five = L("h8 i9 h7 h9 g9");
-    const own: Candidate[] = ["i7", "g7", "j8"].map((t, k) => ({
-      move: fromLabel(t)!,
-      ev: -k,
-      mate: null,
-    }));
-    const shallow: Record<string, number> = { i7: -193, g7: -200, j8: -213 };
-    const deep: Record<string, number> = { i7: -193, g7: -283, j8: -213 };
-    const e = new FakeEngine((stones, opts) => {
-      if (stones.length === 5) return opts.nbest === 1 ? [own[0]!] : own;
-      const p = stones[5]!.move;
-      const label = Object.keys(shallow).find((t) => {
-        const q = fromLabel(t)!;
-        return q.x === p.x && q.y === p.y;
-      })!;
-      const v = (opts.nodes === OPENING_GUARD.confirmNodes ? deep : shallow)[label]!;
-      return [{ move: m(0, 0), ev: -v, mate: null }];
-    });
-    const seen = new Set<string>();
-    for (let seed = 1; seed <= 60; seed++) {
-      const d = await chooseMove({
-        moves: five,
-        bot: bot(),
-        rng: seededRng(seed),
-        engine: e,
-        state: newBotGameState(),
-      });
-      seen.add(`${d.move.x},${d.move.y}`);
-      expect(has(L("i7 j8"), d.move), JSON.stringify(d.move)).toBe(true);
-    }
-    expect(seen.has(`${fromLabel("g7")!.x},${fromLabel("g7")!.y}`)).toBe(false);
+    expect(hit).toBeGreaterThan(0);
   });
 
   it("백의 초반 수는 흑 돌에 붙이고, 거리 안 엔진 후보가 없으면 붙인 빈칸을 읽는다", async () => {

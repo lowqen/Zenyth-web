@@ -18,48 +18,109 @@ import {
 } from "../../src/core/bots/definition";
 import { ROSTER } from "../../src/core/bots/roster";
 import { BOT_NODE_CAP } from "../../src/core/bots/engine-port";
+import humanStats from "../../content/bots/human-stats.json";
+
+/**
+ * 보이는 위협을 못 보는 비율(B1h `threats.byClass`, 레이팅대 가운데 사이는 직선 보간). 봇의 기본 비율은 이것을 사람의
+ * 대각선 몫(약 1.5배)으로 나눈 값이다 — `lapseProbability` 가 대각선이면 `diagonalFactor` 2 를 곱한다
+ * (docs/봇-전수조사-2026-12-14.md §2.4 · §3 C: M · H 의 모양 위협 비율이 0 이라 지각 실수가 한 번도 안 났다).
+ */
+export function humanMiss(cls: "four" | "openThree" | "splitThree", r: number): number {
+  const bands = (
+    humanStats as unknown as {
+      threats: {
+        byClass: Record<string, { from: number | null; to: number | null; missRate: number }[]>;
+      };
+    }
+  ).threats.byClass[cls]!;
+  const pts = bands.map((b) => ({
+    r: b.from === null ? b.to! - 50 : b.to === null ? b.from + 50 : (b.from + b.to) / 2,
+    p: b.missRate,
+  }));
+  if (r <= pts[0]!.r) return pts[0]!.p;
+  if (r >= pts.at(-1)!.r) return pts.at(-1)!.p;
+  const i = pts.findIndex((x) => x.r >= r);
+  const t = (r - pts[i - 1]!.r) / (pts[i]!.r - pts[i - 1]!.r);
+  return pts[i - 1]!.p + t * (pts[i]!.p - pts[i - 1]!.p);
+}
+const DIAGONAL_SHARE = 1.5;
 
 /** 노드 상한. 기준 폰(갤럭시 A16)에서 한 수 약 2초(§4.3). */
 export const N_CAP = BOT_NODE_CAP;
 
 export const visionFor = (nodes: number): number => Math.max(1, 2 + 6.7 * Math.log10(nodes / 1000));
 
+/** 확인 읽기 한도: [손실 한도(로짓), 넘어도 그대로 두는 확률]. */
+type Guard = readonly [number, number];
 /**
- * [레이팅, s, 중반 확인 한도(로짓, null 은 확인 없음), 그래도 두는 확률]. 2000 에서 후보 수가 8 → 6 으로 바뀌어 M · H 를
- * 따로 둔다. 2026-12-13 다시 맞춤(`fit-guard.ts`, 확인 4,000노드): 중반에 한 수로 판을 터뜨리는 비율을 같은 레이팅대
- * 사람(1500 29% · 1900 15% · 2100 8%)에 맞추고, 남는 약함은 작고 중간 크기의 손실로 채운다. 1600 아래는 확인 없이도
- * 사람과 같았다. 2500 위는 사람 자료가 얇아 s 를 그전 길 그대로 두고 확인만 더했다.
+ * [레이팅, s, 초반 한도(6 · 8수, null 은 손실 한도 없음 · 거리 조건만), 중반 한도(9수부터, null 은 확인 없음)]. 2000 에서
+ * 후보 수가 8 → 6 으로 바뀌어 M · H 를 따로 둔다. 2026-12-14 전수 조사 B 에서 `fit-unified.ts` 로 맞춘 값이다: 조사 판의
+ * 국면마다 봇 후보를 300만 노드로 채점하고 후보마다 다시 읽은 값을 모아, 사람의 6~8 · 9~15 · 16~30 · 31~60수 평균
+ * 손실과 중반 터짐에 한꺼번에 맞췄다. 이웃 목표끼리 매끈하게(동적 계획, λ 0.3) 고른 길이고, s 는 0.05 ~ 5 에서 골랐다 —
+ * 더 넓히면(~21) 길 전체가 s 최대(후보를 거의 고르게)로 붙고 한도만으로 세기를 맞췄는데, 1600 위에서 오히려 덜 맞고
+ * 최선 수를 두는 비율이 사람답지 않게 낮아 버렸다. 1350 은 1400 과 같다(s 5 로도 더 약해지지 않는다).
  */
-type PathRow = readonly [number, number, number | null, number];
+type PathRow = readonly [number, number, Guard | null, Guard | null];
 const S_PATH: Record<"M" | "H", readonly PathRow[]> = {
   M: [
-    [1400, 9.5, null, 1],
-    [1500, 2.5, null, 1],
-    [1600, 1.55, null, 1],
-    [1700, 1.9, 3, 0.3],
-    [1800, 1.4, 3, 0.5],
-    [1900, 2.1, 1.5, 0.2],
-    [2000, 1.9, 1.5, 0],
+    [1350, 5, [5, 0.5], [1.5, 0.3]],
+    [1400, 5, [5, 0.5], [1.5, 0.3]],
+    [1450, 5, [5, 0.5], [1.5, 0.2]],
+    [1500, 4.3298, [5, 0.5], [1.5, 0.2]],
+    [1550, 3.7495, [5, 0.5], [1.5, 0.2]],
+    [1600, 3.7495, [5, 0.5], [1.5, 0.2]],
+    [1650, 3.2469, [3, 0.5], [1.5, 0.2]],
+    [1700, 2.8117, [3, 0.5], [1.5, 0.2]],
+    [1750, 2.1085, [5, 0.5], [1.5, 0.2]],
+    [1800, 1.8259, [5, 0.5], [1.5, 0.2]],
+    [1850, 1.8259, [5, 0.5], [1.5, 0.1]],
+    [1900, 1.5811, [5, 0.5], [1.5, 0.1]],
+    [1950, 1.3692, [5, 0.5], [1.5, 0]],
+    [2000, 1.3692, [5, 0.5], [1.5, 0]],
   ],
   H: [
-    [2000, 1.15, null, 1],
-    [2100, 1.5, 0.75, 0.5],
-    [2200, 0.85, 1.5, 0],
-    [2300, 0.75, 1, 0.1],
-    [2400, 0.75, 0.75, 0],
-    [2500, 0.5, 0.75, 0],
-    [2600, 0.3, 0.75, 0],
-    [2700, 0.2, 0.75, 0],
-    [2800, 0.09, 0.75, 0],
+    [2000, 2.1085, null, [1, 0.3]],
+    [2050, 1.8259, null, [1, 0.2]],
+    [2100, 1.5811, null, [1, 0.1]],
+    [2150, 1.3692, null, [1, 0]],
+    [2200, 1.0268, null, [0.75, 0.1]],
+    [2250, 0.77, null, [0.5, 0.2]],
+    [2300, 0.6668, null, [0.5, 0.1]],
+    [2350, 0.5774, null, [0.3, 0.1]],
+    [2400, 0.433, null, [0.3, 0]],
+    [2450, 0.2108, null, [0.3, 0]],
+    [2500, 0.0667, null, [0.3, 0]],
+    [2550, 0.05, null, [0.3, 0]],
+    [2600, 0.05, null, [0.3, 0]],
+    [2650, 0.05, null, [0.3, 0]],
+    [2700, 0.05, null, [0.3, 0]],
+    [2750, 0.05, null, [0.3, 0]],
+    [2800, 0.05, null, [0.3, 0]],
   ],
 };
-/** 확인 없음을 길 위에서 잇는 값: 한도 20 로짓 · 그래도 1 (`definition.ts` 의 한도 상한). */
-const NO_GUARD = { maxLoss: 20, keep: 1 } as const;
+/** 길의 첫 레이팅(이 아래 명단 봇은 길을 따르지 않는다, `apply-path.ts`). */
+export const PATH_FROM = 1350;
+/** 초반 손실 한도 없음(거리 조건만, `definition.ts` 의 한도 상한). */
+export const OPEN_FREE = { maxLoss: 20, keep: 1 } as const;
+
+/**
+ * 두 한도 사이를 잇는다. 한도는 선형, 한쪽이 없으면(null) 그쪽의 «그래도 둠»을 1 로 보고 한도는 있는 쪽 값을 쓴다 —
+ * 예전 기하 보간은 «없음»을 한도 20 으로 이어 13단계 한도가 9.4 로짓(사실상 꺼짐)이 되고 단계 순서가 흐트러졌다
+ * (2026-12-14 전수 조사 §2.5).
+ */
+function lerpGuard(a: Guard | null, b: Guard | null, t: number) {
+  if (!a && !b) return null;
+  const ma = a?.[0] ?? b![0];
+  const mb = b?.[0] ?? a![0];
+  const keep = +((a?.[1] ?? 1) + t * ((b?.[1] ?? 1) - (a?.[1] ?? 1))).toFixed(3);
+  return { maxLoss: +(ma + t * (mb - ma)).toFixed(3), keep };
+}
 
 export function pathSkill(r: number): {
   tier: "M" | "H";
   nodes: number;
   s: number;
+  openGuard: { maxLoss: number; keep: number };
   midGuard?: { maxLoss: number; keep: number };
 } {
   const tier = r < 2000 ? "M" : "H";
@@ -73,14 +134,14 @@ export function pathSkill(r: number): {
   );
   const [a, b] = [path[i]!, path[i + 1]!];
   const t = Math.min(1, Math.max(0, (r - a[0]) / (b[0] - a[0])));
-  const geo = (x: number, y: number) => x * (y / x) ** t;
-  const [ma, mb] = [a[2] ?? NO_GUARD.maxLoss, b[2] ?? NO_GUARD.maxLoss];
-  const keep = +(a[3] + t * (b[3] - a[3])).toFixed(3);
+  const open = lerpGuard(a[2], b[2], t);
+  const mid = lerpGuard(a[3], b[3], t);
   return {
     tier,
     nodes: Math.round(Math.min(N_CAP, 1585 * 10 ** (Math.max(0, r - 1500) / 400))),
-    s: geo(a[1], b[1]),
-    ...(keep < 1 ? { midGuard: { maxLoss: +geo(ma, mb).toFixed(3), keep } } : {}),
+    s: a[1] * (b[1] / a[1]) ** t,
+    openGuard: open && open.keep < 1 ? open : { ...OPEN_FREE },
+    ...(mid && mid.keep < 1 ? { midGuard: mid } : {}),
   };
 }
 
@@ -132,7 +193,7 @@ export function shapeAnchor(r: number): BotDefinition {
 
 /** 공칭 레이팅 `r` 의 M · H 앵커. */
 export function anchor(r: number): BotDefinition {
-  const { tier, nodes, s, midGuard } = pathSkill(r);
+  const { tier, nodes, s, openGuard, midGuard } = pathSkill(r);
   const indirect = tier === "M" ? 0.3 * ((2000 - r) / 1000) : 0;
   return parseBot({
     ...base(`${r}`, r),
@@ -144,23 +205,33 @@ export function anchor(r: number): BotDefinition {
       s,
       c: 1.5,
       vcfVision: visionFor(nodes),
+      openGuard,
       ...(midGuard ? { midGuard } : {}),
       lapse: {
         ...NO_LAPSE,
-        rates: { ...NO_LAPSE.rates, indirect },
+        rates: {
+          four: +(humanMiss("four", r) / DIAGONAL_SHARE).toFixed(5),
+          openThree: +(humanMiss("openThree", r) / DIAGONAL_SHARE).toFixed(5),
+          splitThree: +(humanMiss("splitThree", r) / DIAGONAL_SHARE).toFixed(5),
+          indirect,
+        },
+        diagonalFactor: 2,
+        multiFactor: 1.2,
         scale: 1,
-        perGame: 1,
+        perGame: 3,
       },
     },
   });
 }
 
-/** 노드 상한에서 늘 엔진의 1순위를 두는 봇(25단계). */
+/** 노드 상한에서 엔진의 1순위(또는 거의 같은 2순위)를 두는 봇(25단계). */
 export function maxBot(): BotDefinition {
   const top = anchor(2800);
-  // 늘 1순위라 중반 확인은 쓸 일이 없다(정의에서도 뺀다).
-  const skill = { ...top.skill, nbest: 1, s: 0.001, vcfVision: null };
+  // 거의 늘 1순위라 중반 확인은 쓸 일이 없다(정의에서도 뺀다). 후보 둘 중 «같은 수»(`EQUAL_BAND` 안)끼리는 섞는다 —
+  // 후보 하나로는 같은 국면에서 늘 같은 수라 수순을 외워 이길 수 있었다(2026-12-14 전수 조사 §2.10).
+  const skill = { ...top.skill, nbest: 2, s: 0.001, vcfVision: null };
   delete skill.midGuard;
+  delete skill.openGuard;
   return parseBot({
     ...top,
     ...base("max", 3000),

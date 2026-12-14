@@ -16,14 +16,23 @@ import { fileURLToPath } from "node:url";
 import {
   ADAPTIVE,
   adaptStep,
+  adaptiveValue,
   adaptiveDefinition,
   nearestLevel,
   newAdaptState,
+  nextRemembered,
+  startLevel,
   type AdaptiveBot,
 } from "../../src/core/bots/adaptive";
 import { Grid, colorToMove } from "../../src/core/bots/grid";
 import { levelOf, ratingOf } from "../../src/core/bots/levels";
-import { NoMoveError, chooseMove, newBotGameState } from "../../src/core/bots/policy";
+import {
+  NoMoveError,
+  chooseMove,
+  newBotGameState,
+  withoutVision,
+  type BotGameState,
+} from "../../src/core/bots/policy";
 import { seededRng } from "../../src/core/bots/rng";
 import { threatsAt } from "../../src/core/bots/shapes";
 import { fromKey, moveKey, type Move } from "../../src/core/model/move";
@@ -54,15 +63,26 @@ const openings = (
 ).openings;
 
 interface Spec {
+  /** 판 번호(연속 판의 첫 판). 연속 판은 id, id + 1, … 이다. */
   id: number;
   bot: string;
   opp: number;
   start: "known" | "fresh";
+  /** 첫 판에서 봇이 흑인가(판마다 바꾼다). */
   botBlack: boolean;
-  opening: number[];
+  /** 판마다의 개시. */
+  openings: number[][];
 }
 
-export interface AdaptiveResult extends Spec {
+export interface AdaptiveResult {
+  id: number;
+  bot: string;
+  opp: number;
+  start: "known" | "fresh";
+  /** 연속 판에서 몇 번째 판인가(0부터). */
+  game: number;
+  botBlack: boolean;
+  opening: number[];
   startLevel: number;
   /** 봇 쪽 점수. */
   botScore: number;
@@ -71,6 +91,11 @@ export interface AdaptiveResult extends Spec {
   moves: number[];
 }
 
+/**
+ * 적응형 봇마다 상대 단계 다섯(범위 아래 밖 · 아래 끝 · 가운데 · 위 끝 · 위 밖) × 시작 두 가지 × `PAIRS` 묶음. 한 묶음은
+ * `SERIES` 판을 잇달아 둔다: 둘째 판부터는 앱처럼 지난 판의 끝 단계와 결과로 시작 단계를 정한다(`nextRemembered`).
+ */
+const SERIES = Number(opt("series") ?? 4);
 function specs(): Spec[] {
   const out: Spec[] = [];
   let id = 5_000_000;
@@ -82,28 +107,33 @@ function specs(): Spec[] {
     for (const opp of opps)
       for (const start of ["known", "fresh"] as const)
         for (let p = 0; p < PAIRS; p++) {
-          const o = openings[p % openings.length]!.moves.map(([x, y]) => y * 15 + x);
-          out.push({ id: id++, bot: b.id, opp, start, botBlack: true, opening: o });
-          out.push({ id: id++, bot: b.id, opp, start, botBlack: false, opening: o });
+          const ops = Array.from({ length: SERIES }, (_, g) =>
+            openings[(p * SERIES + g) % openings.length]!.moves.map(([x, y]) => y * 15 + x),
+          );
+          out.push({ id, bot: b.id, opp, start, botBlack: p % 2 === 0, openings: ops });
+          id += SERIES;
         }
   }
   return out;
 }
 
-async function play(s: Spec, engine: ReturnType<typeof nativePort>): Promise<AdaptiveResult> {
+async function play(
+  s: Spec,
+  game: number,
+  startLevel: number,
+  engine: ReturnType<typeof nativePort>,
+): Promise<AdaptiveResult> {
   const b = ADAPTIVE.find((x) => x.id === s.bot) as AdaptiveBot;
   const oppDef = arenaBot(LEVELS[s.opp - 1]!.bot);
-  const startLevel =
-    s.start === "known"
-      ? nearestLevel(b, ratingOf(levelOf(s.opp).bot))
-      : Math.round((b.levels[0] + b.levels[1]) / 2);
+  const botBlack = game % 2 === 0 ? s.botBlack : !s.botBlack;
   let ad = newAdaptState(startLevel);
-  const seeds = gameSeeds(s.id);
+  const seeds = gameSeeds(s.id + game);
   const rngs = [seededRng(seeds[0]), seededRng(seeds[1])];
-  const states = [newBotGameState(), newBotGameState()];
-  const moves: Move[] = s.opening.map((k) => fromKey(k, 15));
+  const states: BotGameState[] = [newBotGameState(), newBotGameState()];
+  const opening = s.openings[game]!;
+  const moves: Move[] = opening.map((k) => fromKey(k, 15));
   const grid = Grid.fromMoves(moves, 15);
-  const botSide = s.botBlack ? 0 : 1;
+  const botSide = botBlack ? 0 : 1;
   let black = 0.5;
   while (moves.length < 225) {
     const k = moves.length % 2;
@@ -116,45 +146,60 @@ async function play(s: Spec, engine: ReturnType<typeof nativePort>): Promise<Ada
       if (e instanceof NoMoveError) break;
       throw e;
     }
-    const last = moves.at(-1);
-    const humanThreats = last ? threatsAt(grid, last) : [];
     states[k] = d.state;
     const n = moves.length;
     grid.set(d.move.x, d.move.y, colorToMove(n));
     moves.push(d.move);
-    if (isBot)
-      ad = adaptStep(b, ad, {
-        ply: n,
-        value: d.value,
-        humanThreats,
-        botThreats: threatsAt(grid, d.move),
-      });
+    if (isBot) {
+      const prev = ad.level;
+      ad = adaptStep(b, ad, { ply: n, value: await adaptiveValue(prev, d, moves, engine) });
+      // 앱처럼 단계가 바뀌면 시야를 새 단계의 값으로 다시 뽑는다.
+      if (ad.level !== prev) states[k] = withoutVision(states[k]!);
+    }
     if (threatsAt(grid, d.move).some((t) => t.kind === "five")) {
       black = k === 0 ? 1 : 0;
       break;
     }
   }
   return {
-    ...s,
+    id: s.id + game,
+    bot: s.bot,
+    opp: s.opp,
+    start: s.start,
+    game,
+    botBlack,
+    opening,
     startLevel,
-    botScore: s.botBlack ? black : 1 - black,
+    botScore: botBlack ? black : 1 - black,
     path: ad.path,
     moves: moves.map((m) => moveKey(m, 15)),
   };
 }
 
 const all = specs().filter((g) => pairOf(g.id) % parts === part);
-const done = new Set(readLines<AdaptiveResult>(file).map((g) => g.id));
-const todo = all.filter((g) => !done.has(g.id));
+const done = new Map(readLines<AdaptiveResult>(file).map((g) => [g.id, g]));
 const t0 = Date.now();
+let games = 0;
 await pool(
   slots,
-  todo,
+  all,
   () => wasmEngine(ROOT),
   async (e, s) => {
-    const r = await play(s, nativePort(e));
-    appendFileSync(file, JSON.stringify(r) + "\n");
+    const b = ADAPTIVE.find((x) => x.id === s.bot) as AdaptiveBot;
+    let level =
+      s.start === "known"
+        ? nearestLevel(b, ratingOf(levelOf(s.opp).bot))
+        : startLevel(b, null, null);
+    for (let g = 0; g < SERIES; g++) {
+      const r = done.get(s.id + g) ?? (await play(s, g, level, nativePort(e)));
+      if (!done.has(r.id)) {
+        appendFileSync(file, JSON.stringify(r) + "\n");
+        games++;
+      }
+      // 앱: 지난 판의 끝 단계와 사람 쪽 결과로 다음 판의 시작 단계(`nextRemembered`).
+      level = nextRemembered(b, r.path.at(-1) ?? r.startLevel, 1 - r.botScore);
+    }
   },
 );
-console.log(`적응형 ${todo.length}판 · ${((Date.now() - t0) / 60_000).toFixed(1)}분`);
+console.log(`적응형 ${games}판 · ${((Date.now() - t0) / 60_000).toFixed(1)}분`);
 process.exit(0);

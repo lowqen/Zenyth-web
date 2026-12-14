@@ -72,7 +72,7 @@ describe("Bradley-Terry", () => {
 });
 
 describe("앵커 · 대진표", () => {
-  it("레이팅이 오르면 노드는 상한까지 늘고, 중반 확인은 1600 위에서 켜진다", () => {
+  it("레이팅이 오르면 노드는 상한까지 늘고, 확인 한도는 선형으로 이어진다(2026-12-14 맞춤 길)", () => {
     const bots = [1400, 1450, 1500, 1640, 1990, 2000, 2100, 2300, 2650, 2800].map(
       (r) => anchor(r).skill,
     );
@@ -81,11 +81,18 @@ describe("앵커 · 대진표", () => {
       expect(b.nodes).toBeGreaterThanOrEqual(a.nodes);
     }
     expect([pathSkill(1500).nodes, pathSkill(2100).nodes]).toEqual([1585, N_CAP]);
-    // s 는 확인이 켜지며 다시 커질 수 있다(남는 약함을 작은 손실로 채운다, 2026-12-13).
-    expect(pathSkill(1600).midGuard).toBeUndefined();
-    expect(pathSkill(1700).midGuard).toEqual({ maxLoss: 3, keep: 0.3 });
-    expect(pathSkill(2200).s).toBeCloseTo(0.85);
+    // 맞춘 길: M 은 초반 한도가 넓고(사람처럼 초반에도 손실) H 는 초반 손실 한도 없이 거리 조건만.
+    expect(pathSkill(1700).openGuard).toEqual({ maxLoss: 3, keep: 0.5 });
+    expect(pathSkill(2200).openGuard).toEqual({ maxLoss: 20, keep: 1 });
+    // 한쪽만 확인이 있는 구간은 그 한도로, «그래도 둠»만 선형(예전 기하 보간의 13단계 9.4 로짓 같은 일이 없다).
+    expect(pathSkill(1975).midGuard).toEqual({ maxLoss: 1.5, keep: 0 });
+    for (let r = 1400; r <= 2800; r += 10) {
+      const g = pathSkill(r).midGuard;
+      expect(g, String(r)).toBeDefined();
+      expect(g!.maxLoss, String(r)).toBeLessThanOrEqual(1.5);
+    }
     expect(maxBot().skill.midGuard).toBeUndefined();
+    expect(maxBot().skill.openGuard).toBeUndefined();
   });
 });
 
@@ -269,9 +276,12 @@ describe("25단계 결과 파일", () => {
 
 describe("명단 봇의 측정", () => {
   const wasm = sha(fileURLToPath(new URL(`../../${WASM_FILE}`, import.meta.url)));
-  it("앵커 표는 배포 엔진으로 잰 것이고, 25단계 봇이 모두 들어 있다", () => {
+  it("앵커 표는 배포 엔진으로 잰 것이고, 지금 표면 25단계 봇이 모두 들어 있다", () => {
     expect(ANCHOR_TABLE.engine.sha256).toBe(wasm);
-    for (const l of LEVELS) expect(ANCHOR_TABLE.ratings[l.bot]).toBeDefined();
+    // 표가 지금 정책 · 정의로 잰 것이면 25단계가 모두 들어 있다. 낡은 표(`anchorIssues`)는 4단계 P1 이 새로 쓸
+    // 때까지 쓰이지 않는다(`assertFreshAnchors`).
+    if (anchorIssues().length === 0)
+      for (const l of LEVELS) expect(ANCHOR_TABLE.ratings[l.bot], l.bot).toBeDefined();
   });
 
   it("앵커 표의 값마다 잰 때의 정의 해시가 있고, 정의가 바뀐 앵커에는 대어 맞추지 않는다", () => {
@@ -283,8 +293,9 @@ describe("명단 봇의 측정", () => {
     const issues = anchorIssues();
     for (const n of changed) expect(issues).toContain(`${n}: 정의가 바뀌었어요`);
     if (issues.length) expect(() => assertFreshAnchors()).toThrow(/앵커 표를 지금 쓸 수 없어요/);
-    // 1400 은 정의가 그대로라 정의 몫의 문제는 없다(정책 몫은 표 전체에 걸린다).
-    expect(anchorIssues(["1400"]).some((x) => x.startsWith("1400:"))).toBe(false);
+    // 정의가 그대로인 앵커에는 정의 몫의 문제가 없다(정책 몫은 표 전체에 걸린다).
+    for (const n of Object.keys(ANCHOR_TABLE.ratings).filter((x) => !changed.includes(x)))
+      expect(anchorIssues([n]).some((x) => x.startsWith(`${n}:`)), n).toBe(false);
   });
 
   it("레이팅이 있는 봇은 지금 정의 · 엔진으로 잰 값이다(세기 칸을 바꾸면 rating 을 null 로 두고 다시 잰다)", () => {

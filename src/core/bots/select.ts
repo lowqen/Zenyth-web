@@ -2,16 +2,24 @@ import { sampleIndex, type Rng } from "./rng";
 import { EV_SCALE } from "./values";
 
 /**
+ * 엔진 봇(M · H)이 «같은 수»로 보는 손실(승률 로짓). 이 안의 후보는 Regan 무게가 같다 — 높은 단계가 같은 국면에서
+ * 늘 같은 수를 둬(자유 렌주 같은 국면에서 21~25단계 84~100%) 사람이 수순을 외워 이길 수 있었다(2026-12-14 전수 조사
+ * §2.10). 엔진 잡음의 바닥(같은 노드로 읽어도 대칭인 두 수가 0.1 ~ 0.6 로짓 어긋남)보다 작게 잡았다.
+ */
+export const EQUAL_BAND = 0.1;
+
+/**
  * Regan 식 선택(docs/봇-대국-설계.md §3.5). 후보 i 의 손실 δᵢ = (최선 − 값ᵢ) / EV_SCALE(승률 로짓 단위),
  * 무게 = exp(−(δᵢ / s)^c). s 가 작을수록 작은 차이도 알아보고, c 가 클수록 큰 실수가 드물다.
+ * `band`(로짓)만큼은 손실을 0 으로 본다(`EQUAL_BAND`).
  * (Regan · Haworth, «Intrinsic Chess Ratings», AAAI 2011)
  */
-export function reganWeights(values: readonly number[], s: number, c: number): number[] {
+export function reganWeights(values: readonly number[], s: number, c: number, band = 0): number[] {
   if (values.length === 0) return [];
   const best = Math.max(...values);
   const ss = s > 1e-6 ? s : 1e-6;
   return values.map((v) => {
-    const delta = Math.max(0, best - v) / EV_SCALE;
+    const delta = Math.max(0, (best - v) / EV_SCALE - band);
     return Math.exp(-Math.pow(delta / ss, c));
   });
 }

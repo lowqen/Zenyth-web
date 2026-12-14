@@ -8,7 +8,7 @@
  *   --profile   `profile.ts --json` (단계 · 개시별 평균 손실 · 터짐의 닮은 레이팅과 95%)
  *   --hidden    `hidden.ts --all --out` (숨은 위협 놓침의 닮은 레이팅과 95%)
  *   --games     `games-*.jsonl` 와 `trace-*.jsonl`(`run.ts --trace`): 되풀이 · 기기 시간
- *   --adaptive  `adaptive-sim.ts` 의 `adaptive-*.jsonl`: 첫 판 점수
+ *   --adaptive  `adaptive-sim.ts` 의 `adaptive-*.jsonl`: 연속 판의 판마다 점수
  *
  * 판정(봇 목표가 사람 자료 범위 1,450~2,850 안일 때만, 밖이면 «참고»):
  *   단계 손실   초반 · 중반 · 후반 × 균형 개시(늘) · 자유 렌주 · 타라구치-10(국면 100개 이상일 때)의 평균 손실 닮은
@@ -18,10 +18,15 @@
  * 모든 봇:
  *   되풀이      자유 렌주에서 두 번 넘게 만난 같은 수순(20수 안)에서 같은 수를 둔 비율 75% 이하(25단계 빼고)
  *   기기 시간   A16 환산(초당 3.3만 노드) 한 수 95% 값 2.5초 이하
- * 적응형: 고정 상대와 첫 판 점수 25~75%.
+ * 단계 묶음(1~8 · 9~12 · 13~16 · 17~20 · 21~25):
+ *   타라구치-10 흑 이점(목표 레이팅 차를 뺀 Elo) 95% 범위가 사람 같은 레이팅대 값 ±50 과 겹쳐요(`human-stats.json`
+ *   `blackAdvantage`). 자유 렌주 비김 비율은 사람 고전 규칙의 같은 대 값과 함께 «참고»로만 찍어요.
+ * 적응형(범위 안의 고정 상대): 첫 판 봇 점수 25~75%, 셋째 판부터 40~60%(95% 범위가 걸치면 통과).
  */
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import humanStats from "../../content/bots/human-stats.json";
+import { ADAPTIVE } from "../../src/core/bots/adaptive";
 import { ROSTER } from "../../src/core/bots/roster";
 import type { GameResult, TraceRow } from "./game";
 import { LEVELS } from "./levels";
@@ -42,6 +47,10 @@ export const RULES = {
   a16NodesPerSec: 33_000,
   timeP95: 2.5,
   adaptiveFirst: [0.25, 0.75] as const,
+  /** 셋째 판부터(지난 판으로 시작 단계를 정한 뒤). */
+  adaptiveLater: [0.4, 0.6] as const,
+  /** 타라구치-10 흑 이점(레이팅 차를 뺀 Elo)의 허용 폭: 사람 같은 레이팅대 값 ±. */
+  t10BlackTol: 50,
 } as const;
 
 const WNAME = ["초반", "중반", "후반"] as const;
@@ -174,25 +183,96 @@ for (const [bot, xs] of secs) {
   });
 }
 
+// 4b. 단계 묶음: 타라구치-10 흑 이점 · 자유 렌주 비김
+const HUMAN_BLACK = (
+  humanStats as unknown as {
+    blackAdvantage: {
+      rule: string;
+      bands: { from: number | null; to: number | null; advantage: number; draws: number }[];
+    }[];
+  }
+).blackAdvantage;
+const humanBand = (rule: string, r: number) =>
+  HUMAN_BLACK.find((x) => x.rule === rule)!.bands.find(
+    (b) => (b.from ?? -1e9) <= r && r < (b.to ?? 1e9),
+  )!;
+const GROUPS: [number, number][] = [
+  [1, 8],
+  [9, 12],
+  [13, 16],
+  [17, 20],
+  [21, 25],
+];
+const levelOfBot = (bot: string) => LEVELS.find((x) => x.bot === bot)?.level ?? null;
+const targetOf = (bot: string) =>
+  who(bot).target ?? LEVELS.find((x) => x.bot === bot)?.target ?? 3000;
+const groupChecks: { group: string; rule: string; pass: boolean | null; value: string }[] = [];
+for (const [lo, hi] of GROUPS) {
+  const inG = (bot: string) => {
+    const l = levelOfBot(bot);
+    return l !== null && l >= lo && l <= hi;
+  };
+  const group = `${lo}~${hi}단계`;
+  const t10 = games.filter((g) => g.openingName === "t10" && inG(g.black) && inG(g.white));
+  if (t10.length >= 30) {
+    // 흑 점수 − 레이팅 차로 기대한 점수, 50% 근처 기울기(ln10 / 1600 점수/Elo)로 Elo 로 바꾼다.
+    const res = t10.map((g) => {
+      const d = targetOf(g.black) - targetOf(g.white);
+      return g.score - 1 / (1 + 10 ** (-d / 400));
+    });
+    const k = Math.log(10) / 1600;
+    const mean = res.reduce((a, b) => a + b, 0) / res.length;
+    const sd = Math.sqrt(res.reduce((a, b) => a + (b - mean) ** 2, 0) / (res.length - 1));
+    const adv = mean / k;
+    const se = sd / Math.sqrt(res.length) / k;
+    const mid = (targetOf(t10[0]!.black) + targetOf(t10[0]!.white)) / 2;
+    const h = humanBand("Taraguchi-10", Math.min(2850, mid)).advantage;
+    groupChecks.push({
+      group,
+      rule: "타라구치-10 흑 이점",
+      pass: adv + 1.96 * se >= h - RULES.t10BlackTol && adv - 1.96 * se <= h + RULES.t10BlackTol,
+      value: `${r0(adv)}±${r0(1.96 * se)}(사람 ${h}, ${t10.length}판)`,
+    });
+  }
+  const free = games.filter((g) => g.openingName === "free" && inG(g.black) && inG(g.white));
+  if (free.length >= 30) {
+    const draws = free.filter((g) => g.score === 0.5).length / free.length;
+    const mid = (targetOf(free[0]!.black) + targetOf(free[0]!.white)) / 2;
+    const h = humanBand("Classic", Math.min(2850, mid)).draws;
+    groupChecks.push({
+      group,
+      rule: "자유 렌주 비김(참고)",
+      pass: null,
+      value: `${(100 * draws).toFixed(0)}%(사람 고전 ${(100 * h).toFixed(0)}%, ${free.length}판)`,
+    });
+  }
+}
+
 // 5. 적응형
 const adaptiveDir = opt("adaptive");
 const adaptive: Record<string, { games: number; score: number; pass: boolean }> = {};
 if (adaptiveDir) {
-  const rows = lines<{ bot: string; opp: number; start: string; botScore: number }>(
+  const rows = lines<{ bot: string; opp: number; start: string; game?: number; botScore: number }>(
     adaptiveDir,
     /^adaptive-\d+\.jsonl$/,
   );
+  const range = new Map(ADAPTIVE.map((b) => [b.id, b.levels]));
   const grp = new Map<string, number[]>();
   for (const r of rows) {
-    const k = `${r.bot}|${r.opp}|${r.start}`;
+    const [lo, hi] = range.get(r.bot) ?? [0, 99];
+    if (r.opp < lo || r.opp > hi) continue; // 범위 밖 상대는 참고만
+    const k = `${r.bot}|${r.opp}|${r.start}|${(r.game ?? 0) === 0 ? "첫 판" : (r.game ?? 0) >= 2 ? "셋째 판부터" : "둘째 판"}`;
     grp.set(k, [...(grp.get(k) ?? []), r.botScore]);
   }
   for (const [k, xs] of grp) {
+    if (k.endsWith("둘째 판")) continue;
     const score = xs.reduce((s, x) => s + x, 0) / xs.length;
+    const se = Math.sqrt(Math.max(0.05, score * (1 - score)) / xs.length);
+    const [a, b] = k.endsWith("첫 판") ? RULES.adaptiveFirst : RULES.adaptiveLater;
     adaptive[k] = {
       games: xs.length,
       score,
-      pass: score >= RULES.adaptiveFirst[0] && score <= RULES.adaptiveFirst[1],
+      pass: score + 1.96 * se >= a && score - 1.96 * se <= b,
     };
   }
 }
@@ -212,15 +292,20 @@ for (const bot of order) {
       (bad.length ? bad.map((c) => `${c.rule} ${c.value}`).join(" · ") : "모두 통과(또는 참고)"),
   );
 }
+for (const c of groupChecks)
+  console.log(
+    `${c.pass === false ? "✗" : c.pass ? "✓" : "·"} ${c.group.padEnd(10)} ${c.rule} ${c.value}`,
+  );
+const gBad = groupChecks.filter((c) => c.pass === false).length;
 const aBad = Object.entries(adaptive).filter(([, v]) => !v.pass);
 if (adaptiveDir)
   console.log(
-    `적응형 첫 판: ${Object.keys(adaptive).length}묶음 중 벗어남 ${aBad.length}` +
+    `적응형: ${Object.keys(adaptive).length}묶음 중 벗어남 ${aBad.length}` +
       (aBad.length
         ? ` · ${aBad.map(([k, v]) => `${k} ${(100 * v.score).toFixed(0)}%`).join(" · ")}`
         : ""),
   );
-console.log(`판정: 실패 ${fail + aBad.length} · 참고(판정 안 함) ${unjudged}`);
+console.log(`판정: 실패 ${fail + gBad + aBad.length} · 참고(판정 안 함) ${unjudged}`);
 const out = opt("out");
 if (out)
   writeFileSync(
@@ -229,12 +314,13 @@ if (out)
       {
         method: "scripts/arena/human-check.ts",
         rules: RULES,
-        fail: fail + aBad.length,
+        fail: fail + gBad + aBad.length,
         bots: Object.fromEntries(order.map((b) => [b, { ...who(b), checks: checks.get(b) }])),
+        groups: groupChecks,
         adaptive,
       },
       null,
       1,
     ) + "\n",
   );
-process.exit(fail + aBad.length > 0 ? 1 : 0);
+process.exit(fail + gBad + aBad.length > 0 ? 1 : 0);

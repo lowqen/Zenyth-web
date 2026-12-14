@@ -207,7 +207,7 @@ describe("봇 질의 메모", () => {
       expect(b).toEqual(a);
       expect(again).toEqual(a);
     }
-    // 같은 판을 다시 두면 엔진을 다시 부르지 않는다.
-    expect(memoed.n).toBeLessThan(plain.n);
+    // 같은 판을 다시 두면 엔진을 다시 부르지 않는다(메모 쪽은 두 번 두고도 한 번 둔 만큼만 부른다).
+    expect(memoed.n).toBeLessThanOrEqual(plain.n);
   });
 });

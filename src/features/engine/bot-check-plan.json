@@ -1,1230 +1,746 @@
 {
- "note": "scripts/arena/device.ts plan 이 쓴다. 손으로 고치지 않는다",
- "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8",
- "matches": [
-  [
-   10,
-   11,
-   10
+  "note": "scripts/arena/device.ts plan 이 쓴다. 손으로 고치지 않는다",
+  "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8",
+  "matches": [
+    [10, 11, 10],
+    [14, 15, 10],
+    [19, 20, 8]
   ],
-  [
-   14,
-   15,
-   10
-  ],
-  [
-   19,
-   20,
-   8
-  ]
- ],
- "bots": {
-  "1400": {
-   "id": "anchor-1400",
-   "version": 1,
-   "name": {
-    "ko": "앵커 1400",
-    "en": "Anchor 1400"
-   },
-   "category": "engine",
-   "color": "#667788",
-   "target": 1400,
-   "rating": null,
-   "ratingCi": null,
-   "style": {
-    "attack": 0,
-    "defense": 0,
-    "center": 0,
-    "trap": 0,
-    "window": 0.3
-   },
-   "think": {
-    "minMs": 0,
-    "maxMs": 0
-   },
-   "lines": {},
-   "tier": "M",
-   "skill": {
-    "theta": 1.4,
-    "nodes": 1585,
-    "nbest": 8,
-    "s": 9.5,
-    "c": 1.5,
-    "vcfVision": 3.340196085910261,
-    "lapse": {
-     "rates": {
-      "four": 0,
-      "openThree": 0,
-      "splitThree": 0,
-      "indirect": 0.18
-     },
-     "diagonalFactor": 1,
-     "multiFactor": 1,
-     "nearFactor": 1,
-     "scale": 1,
-     "perGame": 1,
-     "swingThreshold": 400
+  "bots": {
+    "1391": {
+      "id": "anchor-1391",
+      "version": 1,
+      "name": {
+        "ko": "앵커 1391",
+        "en": "Anchor 1391"
+      },
+      "category": "engine",
+      "color": "#667788",
+      "target": 1391,
+      "rating": null,
+      "ratingCi": null,
+      "style": {
+        "attack": 0,
+        "defense": 0,
+        "center": 0,
+        "trap": 0,
+        "window": 0.3
+      },
+      "think": {
+        "minMs": 0,
+        "maxMs": 0
+      },
+      "lines": {},
+      "tier": "M",
+      "skill": {
+        "theta": 1.391,
+        "nodes": 1585,
+        "nbest": 8,
+        "s": 5,
+        "c": 1.5,
+        "vcfVision": 3.340196085910261,
+        "openGuard": {
+          "maxLoss": 5,
+          "keep": 0.5
+        },
+        "midGuard": {
+          "maxLoss": 1.5,
+          "keep": 0.3
+        },
+        "lapse": {
+          "rates": {
+            "four": 0.01699,
+            "openThree": 0.05274,
+            "splitThree": 0.05833,
+            "indirect": 0.1827
+          },
+          "diagonalFactor": 2,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 3,
+          "swingThreshold": 400
+        }
+      }
+    },
+    "1484g": {
+      "id": "anchor-1484g",
+      "version": 1,
+      "name": {
+        "ko": "앵커 1484",
+        "en": "Anchor 1484"
+      },
+      "category": "engine",
+      "color": "#667788",
+      "target": 1484,
+      "rating": null,
+      "ratingCi": null,
+      "style": {
+        "attack": 0,
+        "defense": 0,
+        "center": 0,
+        "trap": 0,
+        "window": 0.3
+      },
+      "think": {
+        "minMs": 0,
+        "maxMs": 0
+      },
+      "lines": {},
+      "tier": "M",
+      "skill": {
+        "theta": 1.484,
+        "nodes": 1585,
+        "nbest": 8,
+        "s": 4.533864430720485,
+        "c": 1.5,
+        "vcfVision": 3.340196085910261,
+        "openGuard": {
+          "maxLoss": 5,
+          "keep": 0.5
+        },
+        "midGuard": {
+          "maxLoss": 1.5,
+          "keep": 0.2
+        },
+        "lapse": {
+          "rates": {
+            "four": 0.01786,
+            "openThree": 0.04296,
+            "splitThree": 0.05461,
+            "indirect": 0.1548
+          },
+          "diagonalFactor": 2,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 3,
+          "swingThreshold": 400
+        },
+        "lossGuard": true
+      }
+    },
+    "1762g": {
+      "id": "anchor-1762g",
+      "version": 1,
+      "name": {
+        "ko": "앵커 1762",
+        "en": "Anchor 1762"
+      },
+      "category": "engine",
+      "color": "#667788",
+      "target": 1762,
+      "rating": null,
+      "ratingCi": null,
+      "style": {
+        "attack": 0,
+        "defense": 0,
+        "center": 0,
+        "trap": 0,
+        "window": 0.3
+      },
+      "think": {
+        "minMs": 0,
+        "maxMs": 0
+      },
+      "lines": {},
+      "tier": "M",
+      "skill": {
+        "theta": 1.762,
+        "nodes": 7162,
+        "nbest": 8,
+        "s": 2.0369220867071074,
+        "c": 1.5,
+        "vcfVision": 7.728729921728424,
+        "openGuard": {
+          "maxLoss": 5,
+          "keep": 0.5
+        },
+        "midGuard": {
+          "maxLoss": 1.5,
+          "keep": 0.2
+        },
+        "lapse": {
+          "rates": {
+            "four": 0.00791,
+            "openThree": 0.01016,
+            "splitThree": 0.0198,
+            "indirect": 0.07139999999999999
+          },
+          "diagonalFactor": 2,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 3,
+          "swingThreshold": 400
+        },
+        "lossGuard": true
+      }
+    },
+    "1855g": {
+      "id": "anchor-1855g",
+      "version": 1,
+      "name": {
+        "ko": "앵커 1855",
+        "en": "Anchor 1855"
+      },
+      "category": "engine",
+      "color": "#667788",
+      "target": 1855,
+      "rating": null,
+      "ratingCi": null,
+      "style": {
+        "attack": 0,
+        "defense": 0,
+        "center": 0,
+        "trap": 0,
+        "window": 0.3
+      },
+      "think": {
+        "minMs": 0,
+        "maxMs": 0
+      },
+      "lines": {},
+      "tier": "M",
+      "skill": {
+        "theta": 1.855,
+        "nodes": 12233,
+        "nbest": 8,
+        "s": 1.7998040453433388,
+        "c": 1.5,
+        "vcfVision": 9.286470937418429,
+        "openGuard": {
+          "maxLoss": 5,
+          "keep": 0.5
+        },
+        "midGuard": {
+          "maxLoss": 1.5,
+          "keep": 0.1
+        },
+        "lapse": {
+          "rates": {
+            "four": 0.0051,
+            "openThree": 0.00329,
+            "splitThree": 0.00836,
+            "indirect": 0.0435
+          },
+          "diagonalFactor": 2,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 3,
+          "swingThreshold": 400
+        },
+        "lossGuard": true
+      }
+    },
+    "2227g": {
+      "id": "anchor-2227g",
+      "version": 1,
+      "name": {
+        "ko": "앵커 2227",
+        "en": "Anchor 2227"
+      },
+      "category": "engine",
+      "color": "#667788",
+      "target": 2227,
+      "rating": null,
+      "ratingCi": null,
+      "style": {
+        "attack": 0,
+        "defense": 0,
+        "center": 0,
+        "trap": 0,
+        "window": 0.3
+      },
+      "think": {
+        "minMs": 0,
+        "maxMs": 0
+      },
+      "lines": {},
+      "tier": "H",
+      "skill": {
+        "theta": 2.227,
+        "nodes": 50000,
+        "nbest": 6,
+        "s": 0.8789992149401443,
+        "c": 1.5,
+        "vcfVision": 13.383099029051326,
+        "openGuard": {
+          "maxLoss": 20,
+          "keep": 1
+        },
+        "midGuard": {
+          "maxLoss": 0.615,
+          "keep": 0.154
+        },
+        "lapse": {
+          "rates": {
+            "four": 0.00082,
+            "openThree": 0.00064,
+            "splitThree": 0.00116,
+            "indirect": 0
+          },
+          "diagonalFactor": 2,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 3,
+          "swingThreshold": 400
+        },
+        "lossGuard": true
+      }
+    },
+    "2319g": {
+      "id": "anchor-2319g",
+      "version": 1,
+      "name": {
+        "ko": "앵커 2319",
+        "en": "Anchor 2319"
+      },
+      "category": "engine",
+      "color": "#667788",
+      "target": 2319,
+      "rating": null,
+      "ratingCi": null,
+      "style": {
+        "attack": 0,
+        "defense": 0,
+        "center": 0,
+        "trap": 0,
+        "window": 0.3
+      },
+      "think": {
+        "minMs": 0,
+        "maxMs": 0
+      },
+      "lines": {},
+      "tier": "H",
+      "skill": {
+        "theta": 2.319,
+        "nodes": 50000,
+        "nbest": 6,
+        "s": 0.6313038570760576,
+        "c": 1.5,
+        "vcfVision": 13.383099029051326,
+        "openGuard": {
+          "maxLoss": 20,
+          "keep": 1
+        },
+        "midGuard": {
+          "maxLoss": 0.424,
+          "keep": 0.1
+        },
+        "lapse": {
+          "rates": {
+            "four": 0.00067,
+            "openThree": 0.00053,
+            "splitThree": 0.00089,
+            "indirect": 0
+          },
+          "diagonalFactor": 2,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 3,
+          "swingThreshold": 400
+        },
+        "lossGuard": true
+      }
     }
-   }
   },
-  "1500g": {
-   "id": "anchor-1500g",
-   "version": 1,
-   "name": {
-    "ko": "앵커 1500",
-    "en": "Anchor 1500"
-   },
-   "category": "engine",
-   "color": "#667788",
-   "target": 1500,
-   "rating": null,
-   "ratingCi": null,
-   "style": {
-    "attack": 0,
-    "defense": 0,
-    "center": 0,
-    "trap": 0,
-    "window": 0.3
-   },
-   "think": {
-    "minMs": 0,
-    "maxMs": 0
-   },
-   "lines": {},
-   "tier": "M",
-   "skill": {
-    "theta": 1.5,
-    "nodes": 1585,
-    "nbest": 8,
-    "s": 2.5,
-    "c": 1.5,
-    "vcfVision": 3.340196085910261,
-    "lapse": {
-     "rates": {
-      "four": 0,
-      "openThree": 0,
-      "splitThree": 0,
-      "indirect": 0.15
-     },
-     "diagonalFactor": 1,
-     "multiFactor": 1,
-     "nearFactor": 1,
-     "scale": 1,
-     "perGame": 1,
-     "swingThreshold": 400
+  "games": [
+    {
+      "id": 800000,
+      "black": "1391",
+      "white": "1484g",
+      "opening": [112, 97, 95, 126, 143],
+      "seeds": [973368042, 2851496222]
     },
-    "lossGuard": true
-   }
-  },
-  "1749g": {
-   "id": "anchor-1749g",
-   "version": 1,
-   "name": {
-    "ko": "앵커 1749",
-    "en": "Anchor 1749"
-   },
-   "category": "engine",
-   "color": "#667788",
-   "target": 1749,
-   "rating": null,
-   "ratingCi": null,
-   "style": {
-    "attack": 0,
-    "defense": 0,
-    "center": 0,
-    "trap": 0,
-    "window": 0.3
-   },
-   "think": {
-    "minMs": 0,
-    "maxMs": 0
-   },
-   "lines": {},
-   "tier": "M",
-   "skill": {
-    "theta": 1.749,
-    "nodes": 6646,
-    "nbest": 8,
-    "s": 1.6359388797101828,
-    "c": 1.5,
-    "vcfVision": 7.511154257516038,
-    "midGuard": {
-     "maxLoss": 3,
-     "keep": 0.398
+    {
+      "id": 800001,
+      "black": "1484g",
+      "white": "1391",
+      "opening": [112, 97, 95, 126, 143],
+      "seeds": [3236786119, 2241415029]
     },
-    "lapse": {
-     "rates": {
-      "four": 0,
-      "openThree": 0,
-      "splitThree": 0,
-      "indirect": 0.07529999999999999
-     },
-     "diagonalFactor": 1,
-     "multiFactor": 1,
-     "nearFactor": 1,
-     "scale": 1,
-     "perGame": 1,
-     "swingThreshold": 400
+    {
+      "id": 800002,
+      "black": "1391",
+      "white": "1484g",
+      "opening": [112, 97, 111, 126, 99],
+      "seeds": [1943473098, 4255089522]
     },
-    "lossGuard": true
-   }
-  },
-  "1851g": {
-   "id": "anchor-1851g",
-   "version": 1,
-   "name": {
-    "ko": "앵커 1851",
-    "en": "Anchor 1851"
-   },
-   "category": "engine",
-   "color": "#667788",
-   "target": 1851,
-   "rating": null,
-   "ratingCi": null,
-   "style": {
-    "attack": 0,
-    "defense": 0,
-    "center": 0,
-    "trap": 0,
-    "window": 0.3
-   },
-   "think": {
-    "minMs": 0,
-    "maxMs": 0
-   },
-   "lines": {},
-   "tier": "M",
-   "skill": {
-    "theta": 1.851,
-    "nodes": 11954,
-    "nbest": 8,
-    "s": 1.7216092119120827,
-    "c": 1.5,
-    "vcfVision": 9.219338785034342,
-    "midGuard": {
-     "maxLoss": 2.107,
-     "keep": 0.347
+    {
+      "id": 800003,
+      "black": "1484g",
+      "white": "1391",
+      "opening": [112, 97, 111, 126, 99],
+      "seeds": [2751452516, 325074106]
     },
-    "lapse": {
-     "rates": {
-      "four": 0,
-      "openThree": 0,
-      "splitThree": 0,
-      "indirect": 0.0447
-     },
-     "diagonalFactor": 1,
-     "multiFactor": 1,
-     "nearFactor": 1,
-     "scale": 1,
-     "perGame": 1,
-     "swingThreshold": 400
+    {
+      "id": 800004,
+      "black": "1391",
+      "white": "1484g",
+      "opening": [112, 98, 126, 80, 83],
+      "seeds": [160122989, 4070635086]
     },
-    "lossGuard": true
-   }
-  },
-  "2355g": {
-   "id": "anchor-2355g",
-   "version": 1,
-   "name": {
-    "ko": "앵커 2355",
-    "en": "Anchor 2355"
-   },
-   "category": "engine",
-   "color": "#667788",
-   "target": 2355,
-   "rating": null,
-   "ratingCi": null,
-   "style": {
-    "attack": 0,
-    "defense": 0,
-    "center": 0,
-    "trap": 0,
-    "window": 0.3
-   },
-   "think": {
-    "minMs": 0,
-    "maxMs": 0
-   },
-   "lines": {},
-   "tier": "H",
-   "skill": {
-    "theta": 2.355,
-    "nodes": 50000,
-    "nbest": 6,
-    "s": 0.75,
-    "c": 1.5,
-    "vcfVision": 13.383099029051326,
-    "midGuard": {
-     "maxLoss": 0.854,
-     "keep": 0.045
+    {
+      "id": 800005,
+      "black": "1484g",
+      "white": "1391",
+      "opening": [112, 98, 126, 80, 83],
+      "seeds": [1542256947, 455783052]
     },
-    "lapse": {
-     "rates": {
-      "four": 0,
-      "openThree": 0,
-      "splitThree": 0,
-      "indirect": 0
-     },
-     "diagonalFactor": 1,
-     "multiFactor": 1,
-     "nearFactor": 1,
-     "scale": 1,
-     "perGame": 1,
-     "swingThreshold": 400
+    {
+      "id": 800006,
+      "black": "1391",
+      "white": "1484g",
+      "opening": [112, 97, 111, 110, 94],
+      "seeds": [709188816, 3150884890]
     },
-    "lossGuard": true
-   }
-  },
-  "2552g": {
-   "id": "anchor-2552g",
-   "version": 1,
-   "name": {
-    "ko": "앵커 2552",
-    "en": "Anchor 2552"
-   },
-   "category": "engine",
-   "color": "#667788",
-   "target": 2552,
-   "rating": null,
-   "ratingCi": null,
-   "style": {
-    "attack": 0,
-    "defense": 0,
-    "center": 0,
-    "trap": 0,
-    "window": 0.3
-   },
-   "think": {
-    "minMs": 0,
-    "maxMs": 0
-   },
-   "lines": {},
-   "tier": "H",
-   "skill": {
-    "theta": 2.552,
-    "nodes": 50000,
-    "nbest": 6,
-    "s": 0.3833616402387289,
-    "c": 1.5,
-    "vcfVision": 13.383099029051326,
-    "midGuard": {
-     "maxLoss": 0.75,
-     "keep": 0
+    {
+      "id": 800007,
+      "black": "1484g",
+      "white": "1391",
+      "opening": [112, 97, 111, 110, 94],
+      "seeds": [544665717, 1563438714]
     },
-    "lapse": {
-     "rates": {
-      "four": 0,
-      "openThree": 0,
-      "splitThree": 0,
-      "indirect": 0
-     },
-     "diagonalFactor": 1,
-     "multiFactor": 1,
-     "nearFactor": 1,
-     "scale": 1,
-     "perGame": 1,
-     "swingThreshold": 400
+    {
+      "id": 800008,
+      "black": "1391",
+      "white": "1484g",
+      "opening": [112, 98, 96, 114, 100],
+      "seeds": [398887628, 709437795]
     },
-    "lossGuard": true
-   }
-  }
- },
- "games": [
-  {
-   "id": 800000,
-   "black": "1400",
-   "white": "1500g",
-   "opening": [
-    112,
-    97,
-    95,
-    126,
-    143
-   ],
-   "seeds": [
-    973368042,
-    2851496222
-   ]
-  },
-  {
-   "id": 800001,
-   "black": "1500g",
-   "white": "1400",
-   "opening": [
-    112,
-    97,
-    95,
-    126,
-    143
-   ],
-   "seeds": [
-    3236786119,
-    2241415029
-   ]
-  },
-  {
-   "id": 800002,
-   "black": "1400",
-   "white": "1500g",
-   "opening": [
-    112,
-    97,
-    111,
-    126,
-    99
-   ],
-   "seeds": [
-    1943473098,
-    4255089522
-   ]
-  },
-  {
-   "id": 800003,
-   "black": "1500g",
-   "white": "1400",
-   "opening": [
-    112,
-    97,
-    111,
-    126,
-    99
-   ],
-   "seeds": [
-    2751452516,
-    325074106
-   ]
-  },
-  {
-   "id": 800004,
-   "black": "1400",
-   "white": "1500g",
-   "opening": [
-    112,
-    98,
-    126,
-    80,
-    83
-   ],
-   "seeds": [
-    160122989,
-    4070635086
-   ]
-  },
-  {
-   "id": 800005,
-   "black": "1500g",
-   "white": "1400",
-   "opening": [
-    112,
-    98,
-    126,
-    80,
-    83
-   ],
-   "seeds": [
-    1542256947,
-    455783052
-   ]
-  },
-  {
-   "id": 800006,
-   "black": "1400",
-   "white": "1500g",
-   "opening": [
-    112,
-    97,
-    111,
-    110,
-    94
-   ],
-   "seeds": [
-    709188816,
-    3150884890
-   ]
-  },
-  {
-   "id": 800007,
-   "black": "1500g",
-   "white": "1400",
-   "opening": [
-    112,
-    97,
-    111,
-    110,
-    94
-   ],
-   "seeds": [
-    544665717,
-    1563438714
-   ]
-  },
-  {
-   "id": 800008,
-   "black": "1400",
-   "white": "1500g",
-   "opening": [
-    112,
-    98,
-    96,
-    114,
-    100
-   ],
-   "seeds": [
-    398887628,
-    709437795
-   ]
-  },
-  {
-   "id": 800009,
-   "black": "1500g",
-   "white": "1400",
-   "opening": [
-    112,
-    98,
-    96,
-    114,
-    100
-   ],
-   "seeds": [
-    3001748362,
-    3992380630
-   ]
-  },
-  {
-   "id": 800010,
-   "black": "1400",
-   "white": "1500g",
-   "opening": [
-    112,
-    97,
-    95,
-    126,
-    124
-   ],
-   "seeds": [
-    123357280,
-    4084097179
-   ]
-  },
-  {
-   "id": 800011,
-   "black": "1500g",
-   "white": "1400",
-   "opening": [
-    112,
-    97,
-    95,
-    126,
-    124
-   ],
-   "seeds": [
-    593637602,
-    1509399760
-   ]
-  },
-  {
-   "id": 800012,
-   "black": "1400",
-   "white": "1500g",
-   "opening": [
-    112,
-    97,
-    125,
-    128,
-    157
-   ],
-   "seeds": [
-    1072850289,
-    2811197282
-   ]
-  },
-  {
-   "id": 800013,
-   "black": "1500g",
-   "white": "1400",
-   "opening": [
-    112,
-    97,
-    125,
-    128,
-    157
-   ],
-   "seeds": [
-    676538629,
-    4269110310
-   ]
-  },
-  {
-   "id": 800014,
-   "black": "1400",
-   "white": "1500g",
-   "opening": [
-    112,
-    98,
-    96,
-    115,
-    130
-   ],
-   "seeds": [
-    593959609,
-    2065556275
-   ]
-  },
-  {
-   "id": 800015,
-   "black": "1500g",
-   "white": "1400",
-   "opening": [
-    112,
-    98,
-    96,
-    115,
-    130
-   ],
-   "seeds": [
-    1147554989,
-    554118824
-   ]
-  },
-  {
-   "id": 800016,
-   "black": "1400",
-   "white": "1500g",
-   "opening": [
-    112,
-    97,
-    96,
-    128,
-    84
-   ],
-   "seeds": [
-    1314169598,
-    3965689120
-   ]
-  },
-  {
-   "id": 800017,
-   "black": "1500g",
-   "white": "1400",
-   "opening": [
-    112,
-    97,
-    96,
-    128,
-    84
-   ],
-   "seeds": [
-    801835611,
-    1166621854
-   ]
-  },
-  {
-   "id": 800018,
-   "black": "1400",
-   "white": "1500g",
-   "opening": [
-    112,
-    97,
-    96,
-    128,
-    143
-   ],
-   "seeds": [
-    1827398518,
-    1140963614
-   ]
-  },
-  {
-   "id": 800019,
-   "black": "1500g",
-   "white": "1400",
-   "opening": [
-    112,
-    97,
-    96,
-    128,
-    143
-   ],
-   "seeds": [
-    1646534835,
-    4037064304
-   ]
-  },
-  {
-   "id": 800020,
-   "black": "1749g",
-   "white": "1851g",
-   "opening": [
-    112,
-    97,
-    95,
-    126,
-    143
-   ],
-   "seeds": [
-    4210026202,
-    1124555184
-   ]
-  },
-  {
-   "id": 800021,
-   "black": "1851g",
-   "white": "1749g",
-   "opening": [
-    112,
-    97,
-    95,
-    126,
-    143
-   ],
-   "seeds": [
-    3230349370,
-    1851776371
-   ]
-  },
-  {
-   "id": 800022,
-   "black": "1749g",
-   "white": "1851g",
-   "opening": [
-    112,
-    97,
-    111,
-    126,
-    99
-   ],
-   "seeds": [
-    4142079385,
-    2642281862
-   ]
-  },
-  {
-   "id": 800023,
-   "black": "1851g",
-   "white": "1749g",
-   "opening": [
-    112,
-    97,
-    111,
-    126,
-    99
-   ],
-   "seeds": [
-    3406005029,
-    1915185001
-   ]
-  },
-  {
-   "id": 800024,
-   "black": "1749g",
-   "white": "1851g",
-   "opening": [
-    112,
-    98,
-    126,
-    80,
-    83
-   ],
-   "seeds": [
-    3607757293,
-    2590187726
-   ]
-  },
-  {
-   "id": 800025,
-   "black": "1851g",
-   "white": "1749g",
-   "opening": [
-    112,
-    98,
-    126,
-    80,
-    83
-   ],
-   "seeds": [
-    2652999010,
-    3381595111
-   ]
-  },
-  {
-   "id": 800026,
-   "black": "1749g",
-   "white": "1851g",
-   "opening": [
-    112,
-    97,
-    111,
-    110,
-    94
-   ],
-   "seeds": [
-    2868852864,
-    3930358826
-   ]
-  },
-  {
-   "id": 800027,
-   "black": "1851g",
-   "white": "1749g",
-   "opening": [
-    112,
-    97,
-    111,
-    110,
-    94
-   ],
-   "seeds": [
-    2026100220,
-    869754810
-   ]
-  },
-  {
-   "id": 800028,
-   "black": "1749g",
-   "white": "1851g",
-   "opening": [
-    112,
-    98,
-    96,
-    114,
-    100
-   ],
-   "seeds": [
-    1115156750,
-    254641207
-   ]
-  },
-  {
-   "id": 800029,
-   "black": "1851g",
-   "white": "1749g",
-   "opening": [
-    112,
-    98,
-    96,
-    114,
-    100
-   ],
-   "seeds": [
-    390013299,
-    2359247069
-   ]
-  },
-  {
-   "id": 800030,
-   "black": "1749g",
-   "white": "1851g",
-   "opening": [
-    112,
-    97,
-    95,
-    126,
-    124
-   ],
-   "seeds": [
-    2427920941,
-    180890463
-   ]
-  },
-  {
-   "id": 800031,
-   "black": "1851g",
-   "white": "1749g",
-   "opening": [
-    112,
-    97,
-    95,
-    126,
-    124
-   ],
-   "seeds": [
-    2268440955,
-    37544712
-   ]
-  },
-  {
-   "id": 800032,
-   "black": "1749g",
-   "white": "1851g",
-   "opening": [
-    112,
-    97,
-    125,
-    128,
-    157
-   ],
-   "seeds": [
-    3476983383,
-    3432193747
-   ]
-  },
-  {
-   "id": 800033,
-   "black": "1851g",
-   "white": "1749g",
-   "opening": [
-    112,
-    97,
-    125,
-    128,
-    157
-   ],
-   "seeds": [
-    1858535045,
-    3313319814
-   ]
-  },
-  {
-   "id": 800034,
-   "black": "1749g",
-   "white": "1851g",
-   "opening": [
-    112,
-    98,
-    96,
-    115,
-    130
-   ],
-   "seeds": [
-    1039173288,
-    2292889462
-   ]
-  },
-  {
-   "id": 800035,
-   "black": "1851g",
-   "white": "1749g",
-   "opening": [
-    112,
-    98,
-    96,
-    115,
-    130
-   ],
-   "seeds": [
-    402116132,
-    834068474
-   ]
-  },
-  {
-   "id": 800036,
-   "black": "1749g",
-   "white": "1851g",
-   "opening": [
-    112,
-    97,
-    96,
-    128,
-    84
-   ],
-   "seeds": [
-    696806919,
-    382083876
-   ]
-  },
-  {
-   "id": 800037,
-   "black": "1851g",
-   "white": "1749g",
-   "opening": [
-    112,
-    97,
-    96,
-    128,
-    84
-   ],
-   "seeds": [
-    142523282,
-    2194476495
-   ]
-  },
-  {
-   "id": 800038,
-   "black": "1749g",
-   "white": "1851g",
-   "opening": [
-    112,
-    97,
-    96,
-    128,
-    143
-   ],
-   "seeds": [
-    3072103914,
-    1052053961
-   ]
-  },
-  {
-   "id": 800039,
-   "black": "1851g",
-   "white": "1749g",
-   "opening": [
-    112,
-    97,
-    96,
-    128,
-    143
-   ],
-   "seeds": [
-    3191651147,
-    2072197085
-   ]
-  },
-  {
-   "id": 800040,
-   "black": "2355g",
-   "white": "2552g",
-   "opening": [
-    112,
-    97,
-    95,
-    126,
-    143
-   ],
-   "seeds": [
-    3721340293,
-    454287797
-   ]
-  },
-  {
-   "id": 800041,
-   "black": "2552g",
-   "white": "2355g",
-   "opening": [
-    112,
-    97,
-    95,
-    126,
-    143
-   ],
-   "seeds": [
-    3337994092,
-    1651729451
-   ]
-  },
-  {
-   "id": 800042,
-   "black": "2355g",
-   "white": "2552g",
-   "opening": [
-    112,
-    97,
-    111,
-    126,
-    99
-   ],
-   "seeds": [
-    3293602694,
-    497208957
-   ]
-  },
-  {
-   "id": 800043,
-   "black": "2552g",
-   "white": "2355g",
-   "opening": [
-    112,
-    97,
-    111,
-    126,
-    99
-   ],
-   "seeds": [
-    3141804912,
-    802668377
-   ]
-  },
-  {
-   "id": 800044,
-   "black": "2355g",
-   "white": "2552g",
-   "opening": [
-    112,
-    98,
-    126,
-    80,
-    83
-   ],
-   "seeds": [
-    1278072578,
-    342163692
-   ]
-  },
-  {
-   "id": 800045,
-   "black": "2552g",
-   "white": "2355g",
-   "opening": [
-    112,
-    98,
-    126,
-    80,
-    83
-   ],
-   "seeds": [
-    2914034123,
-    1743649046
-   ]
-  },
-  {
-   "id": 800046,
-   "black": "2355g",
-   "white": "2552g",
-   "opening": [
-    112,
-    97,
-    111,
-    110,
-    94
-   ],
-   "seeds": [
-    1052169220,
-    1331839927
-   ]
-  },
-  {
-   "id": 800047,
-   "black": "2552g",
-   "white": "2355g",
-   "opening": [
-    112,
-    97,
-    111,
-    110,
-    94
-   ],
-   "seeds": [
-    2336726932,
-    3485139680
-   ]
-  },
-  {
-   "id": 800048,
-   "black": "2355g",
-   "white": "2552g",
-   "opening": [
-    112,
-    98,
-    96,
-    114,
-    100
-   ],
-   "seeds": [
-    3625499137,
-    4201394205
-   ]
-  },
-  {
-   "id": 800049,
-   "black": "2552g",
-   "white": "2355g",
-   "opening": [
-    112,
-    98,
-    96,
-    114,
-    100
-   ],
-   "seeds": [
-    2490693124,
-    3036193632
-   ]
-  },
-  {
-   "id": 800050,
-   "black": "2355g",
-   "white": "2552g",
-   "opening": [
-    112,
-    97,
-    95,
-    126,
-    124
-   ],
-   "seeds": [
-    523238335,
-    1397290139
-   ]
-  },
-  {
-   "id": 800051,
-   "black": "2552g",
-   "white": "2355g",
-   "opening": [
-    112,
-    97,
-    95,
-    126,
-    124
-   ],
-   "seeds": [
-    1093857859,
-    3477951478
-   ]
-  },
-  {
-   "id": 800052,
-   "black": "2355g",
-   "white": "2552g",
-   "opening": [
-    112,
-    97,
-    125,
-    128,
-    157
-   ],
-   "seeds": [
-    957360474,
-    3244485774
-   ]
-  },
-  {
-   "id": 800053,
-   "black": "2552g",
-   "white": "2355g",
-   "opening": [
-    112,
-    97,
-    125,
-    128,
-    157
-   ],
-   "seeds": [
-    190124819,
-    2846960653
-   ]
-  },
-  {
-   "id": 800054,
-   "black": "2355g",
-   "white": "2552g",
-   "opening": [
-    112,
-    98,
-    96,
-    115,
-    130
-   ],
-   "seeds": [
-    3120113247,
-    1559893416
-   ]
-  },
-  {
-   "id": 800055,
-   "black": "2552g",
-   "white": "2355g",
-   "opening": [
-    112,
-    98,
-    96,
-    115,
-    130
-   ],
-   "seeds": [
-    590786594,
-    470759950
-   ]
-  }
- ]
+    {
+      "id": 800009,
+      "black": "1484g",
+      "white": "1391",
+      "opening": [112, 98, 96, 114, 100],
+      "seeds": [3001748362, 3992380630]
+    },
+    {
+      "id": 800010,
+      "black": "1391",
+      "white": "1484g",
+      "opening": [112, 97, 95, 126, 124],
+      "seeds": [123357280, 4084097179]
+    },
+    {
+      "id": 800011,
+      "black": "1484g",
+      "white": "1391",
+      "opening": [112, 97, 95, 126, 124],
+      "seeds": [593637602, 1509399760]
+    },
+    {
+      "id": 800012,
+      "black": "1391",
+      "white": "1484g",
+      "opening": [112, 97, 125, 128, 157],
+      "seeds": [1072850289, 2811197282]
+    },
+    {
+      "id": 800013,
+      "black": "1484g",
+      "white": "1391",
+      "opening": [112, 97, 125, 128, 157],
+      "seeds": [676538629, 4269110310]
+    },
+    {
+      "id": 800014,
+      "black": "1391",
+      "white": "1484g",
+      "opening": [112, 98, 96, 115, 130],
+      "seeds": [593959609, 2065556275]
+    },
+    {
+      "id": 800015,
+      "black": "1484g",
+      "white": "1391",
+      "opening": [112, 98, 96, 115, 130],
+      "seeds": [1147554989, 554118824]
+    },
+    {
+      "id": 800016,
+      "black": "1391",
+      "white": "1484g",
+      "opening": [112, 97, 96, 128, 84],
+      "seeds": [1314169598, 3965689120]
+    },
+    {
+      "id": 800017,
+      "black": "1484g",
+      "white": "1391",
+      "opening": [112, 97, 96, 128, 84],
+      "seeds": [801835611, 1166621854]
+    },
+    {
+      "id": 800018,
+      "black": "1391",
+      "white": "1484g",
+      "opening": [112, 97, 96, 128, 143],
+      "seeds": [1827398518, 1140963614]
+    },
+    {
+      "id": 800019,
+      "black": "1484g",
+      "white": "1391",
+      "opening": [112, 97, 96, 128, 143],
+      "seeds": [1646534835, 4037064304]
+    },
+    {
+      "id": 800020,
+      "black": "1762g",
+      "white": "1855g",
+      "opening": [112, 97, 95, 126, 143],
+      "seeds": [4210026202, 1124555184]
+    },
+    {
+      "id": 800021,
+      "black": "1855g",
+      "white": "1762g",
+      "opening": [112, 97, 95, 126, 143],
+      "seeds": [3230349370, 1851776371]
+    },
+    {
+      "id": 800022,
+      "black": "1762g",
+      "white": "1855g",
+      "opening": [112, 97, 111, 126, 99],
+      "seeds": [4142079385, 2642281862]
+    },
+    {
+      "id": 800023,
+      "black": "1855g",
+      "white": "1762g",
+      "opening": [112, 97, 111, 126, 99],
+      "seeds": [3406005029, 1915185001]
+    },
+    {
+      "id": 800024,
+      "black": "1762g",
+      "white": "1855g",
+      "opening": [112, 98, 126, 80, 83],
+      "seeds": [3607757293, 2590187726]
+    },
+    {
+      "id": 800025,
+      "black": "1855g",
+      "white": "1762g",
+      "opening": [112, 98, 126, 80, 83],
+      "seeds": [2652999010, 3381595111]
+    },
+    {
+      "id": 800026,
+      "black": "1762g",
+      "white": "1855g",
+      "opening": [112, 97, 111, 110, 94],
+      "seeds": [2868852864, 3930358826]
+    },
+    {
+      "id": 800027,
+      "black": "1855g",
+      "white": "1762g",
+      "opening": [112, 97, 111, 110, 94],
+      "seeds": [2026100220, 869754810]
+    },
+    {
+      "id": 800028,
+      "black": "1762g",
+      "white": "1855g",
+      "opening": [112, 98, 96, 114, 100],
+      "seeds": [1115156750, 254641207]
+    },
+    {
+      "id": 800029,
+      "black": "1855g",
+      "white": "1762g",
+      "opening": [112, 98, 96, 114, 100],
+      "seeds": [390013299, 2359247069]
+    },
+    {
+      "id": 800030,
+      "black": "1762g",
+      "white": "1855g",
+      "opening": [112, 97, 95, 126, 124],
+      "seeds": [2427920941, 180890463]
+    },
+    {
+      "id": 800031,
+      "black": "1855g",
+      "white": "1762g",
+      "opening": [112, 97, 95, 126, 124],
+      "seeds": [2268440955, 37544712]
+    },
+    {
+      "id": 800032,
+      "black": "1762g",
+      "white": "1855g",
+      "opening": [112, 97, 125, 128, 157],
+      "seeds": [3476983383, 3432193747]
+    },
+    {
+      "id": 800033,
+      "black": "1855g",
+      "white": "1762g",
+      "opening": [112, 97, 125, 128, 157],
+      "seeds": [1858535045, 3313319814]
+    },
+    {
+      "id": 800034,
+      "black": "1762g",
+      "white": "1855g",
+      "opening": [112, 98, 96, 115, 130],
+      "seeds": [1039173288, 2292889462]
+    },
+    {
+      "id": 800035,
+      "black": "1855g",
+      "white": "1762g",
+      "opening": [112, 98, 96, 115, 130],
+      "seeds": [402116132, 834068474]
+    },
+    {
+      "id": 800036,
+      "black": "1762g",
+      "white": "1855g",
+      "opening": [112, 97, 96, 128, 84],
+      "seeds": [696806919, 382083876]
+    },
+    {
+      "id": 800037,
+      "black": "1855g",
+      "white": "1762g",
+      "opening": [112, 97, 96, 128, 84],
+      "seeds": [142523282, 2194476495]
+    },
+    {
+      "id": 800038,
+      "black": "1762g",
+      "white": "1855g",
+      "opening": [112, 97, 96, 128, 143],
+      "seeds": [3072103914, 1052053961]
+    },
+    {
+      "id": 800039,
+      "black": "1855g",
+      "white": "1762g",
+      "opening": [112, 97, 96, 128, 143],
+      "seeds": [3191651147, 2072197085]
+    },
+    {
+      "id": 800040,
+      "black": "2227g",
+      "white": "2319g",
+      "opening": [112, 97, 95, 126, 143],
+      "seeds": [3721340293, 454287797]
+    },
+    {
+      "id": 800041,
+      "black": "2319g",
+      "white": "2227g",
+      "opening": [112, 97, 95, 126, 143],
+      "seeds": [3337994092, 1651729451]
+    },
+    {
+      "id": 800042,
+      "black": "2227g",
+      "white": "2319g",
+      "opening": [112, 97, 111, 126, 99],
+      "seeds": [3293602694, 497208957]
+    },
+    {
+      "id": 800043,
+      "black": "2319g",
+      "white": "2227g",
+      "opening": [112, 97, 111, 126, 99],
+      "seeds": [3141804912, 802668377]
+    },
+    {
+      "id": 800044,
+      "black": "2227g",
+      "white": "2319g",
+      "opening": [112, 98, 126, 80, 83],
+      "seeds": [1278072578, 342163692]
+    },
+    {
+      "id": 800045,
+      "black": "2319g",
+      "white": "2227g",
+      "opening": [112, 98, 126, 80, 83],
+      "seeds": [2914034123, 1743649046]
+    },
+    {
+      "id": 800046,
+      "black": "2227g",
+      "white": "2319g",
+      "opening": [112, 97, 111, 110, 94],
+      "seeds": [1052169220, 1331839927]
+    },
+    {
+      "id": 800047,
+      "black": "2319g",
+      "white": "2227g",
+      "opening": [112, 97, 111, 110, 94],
+      "seeds": [2336726932, 3485139680]
+    },
+    {
+      "id": 800048,
+      "black": "2227g",
+      "white": "2319g",
+      "opening": [112, 98, 96, 114, 100],
+      "seeds": [3625499137, 4201394205]
+    },
+    {
+      "id": 800049,
+      "black": "2319g",
+      "white": "2227g",
+      "opening": [112, 98, 96, 114, 100],
+      "seeds": [2490693124, 3036193632]
+    },
+    {
+      "id": 800050,
+      "black": "2227g",
+      "white": "2319g",
+      "opening": [112, 97, 95, 126, 124],
+      "seeds": [523238335, 1397290139]
+    },
+    {
+      "id": 800051,
+      "black": "2319g",
+      "white": "2227g",
+      "opening": [112, 97, 95, 126, 124],
+      "seeds": [1093857859, 3477951478]
+    },
+    {
+      "id": 800052,
+      "black": "2227g",
+      "white": "2319g",
+      "opening": [112, 97, 125, 128, 157],
+      "seeds": [957360474, 3244485774]
+    },
+    {
+      "id": 800053,
+      "black": "2319g",
+      "white": "2227g",
+      "opening": [112, 97, 125, 128, 157],
+      "seeds": [190124819, 2846960653]
+    },
+    {
+      "id": 800054,
+      "black": "2227g",
+      "white": "2319g",
+      "opening": [112, 98, 96, 115, 130],
+      "seeds": [3120113247, 1559893416]
+    },
+    {
+      "id": 800055,
+      "black": "2319g",
+      "white": "2227g",
+      "opening": [112, 98, 96, 115, 130],
+      "seeds": [590786594, 470759950]
+    }
+  ]
 }
