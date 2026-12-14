@@ -5,6 +5,7 @@
  * 같은 값을 내는 레이팅(«닮은 레이팅»)을 거꾸로 읽는다. 오차는 판을 다시 뽑는 부트스트랩(95%)이다.
  *
  *   pnpm exec tsx scripts/arena/profile.ts --games work/deep/out --scores work/deep/out [--human work/b1h/agg] [--json f]
+ *     [--windows 5,7,9,11,15]   단계 대신 이 경계로 자른 구간(수 번호, 0부터)
  *     [--skip-first k]   사람 판마다 처음 채점한 수(북을 벗어난 수)부터 k 수(plies)는 뺀다 — 북을 벗어나는 수에 실수가
  *                        몰리는 선택 편향을 재는 민감도 확인용
  */
@@ -35,12 +36,20 @@ const raw = ([k, ev, mate]: SearchRec["c"][number]) => rawValue({ move: fromKey(
 const killMoves = (v: number) => (v <= LOST ? Math.ceil((v + MATE_VALUE) / 20) : Infinity);
 const pct = (v: number) => 1 / (1 + Math.exp(-clamp(v) / EV_SCALE));
 
-export const WINDOWS = [
-  [5, 15],
-  [15, 30],
-  [30, 60],
-] as const;
-const WNAME = ["초반", "중반", "후반"];
+const WIN_ARG = args.indexOf("--windows");
+/** 단계 구간(수 번호, 0부터). `--windows 5,8,11,15` 처럼 경계를 주면 그 구간으로 잘게 본다. */
+export const WINDOWS: readonly (readonly [number, number])[] =
+  WIN_ARG >= 0
+    ? args[WIN_ARG + 1]!
+        .split(",")
+        .map(Number)
+        .flatMap((x, k, a) => (k + 1 < a.length ? [[x, a[k + 1]!] as const] : []))
+    : [
+        [5, 15],
+        [15, 30],
+        [30, 60],
+      ];
+const WNAME = WIN_ARG >= 0 ? WINDOWS.map(([a, b]) => `${a}~${b - 1}수`) : ["초반", "중반", "후반"];
 const windowOf = (ply: number) => WINDOWS.findIndex(([a, b]) => ply >= a && ply < b);
 
 /** 한 판 · 한 쪽 · 한 단계의 합. */
