@@ -17,7 +17,7 @@ import { rosterName } from "./anchors";
 import { fitEloFixed, type Pairing } from "./elo";
 import type { GameResult } from "./game";
 import { SCALE_LINE, toDisplay } from "./levels";
-import { ANCHOR_TABLE } from "./plans";
+import { ANCHOR_TABLE, assertFreshAnchors } from "./plans";
 import { WASM_FILE, sha } from "./pool";
 
 const args = process.argv.slice(2);
@@ -68,6 +68,10 @@ const pairings: Pairing[] = games.map((g) => {
   return { black: g.black, white: g.white, score: g.score, pair: pairKeys.get(k)! };
 });
 
+// 낡은 앵커 값에 대어 맞추면 틀린 레이팅이 나와요(docs/봇-전수조사-2026-12-14.md §2.12).
+assertFreshAnchors(
+  [...new Set(games.flatMap((g) => [g.black, g.white]))].filter((n) => anchors.has(n)),
+);
 const fit = fitEloFixed(pairings, anchors, ANCHOR_TABLE.blackAdvantage);
 const a = SCALE_LINE.a;
 

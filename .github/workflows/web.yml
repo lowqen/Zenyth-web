@@ -224,10 +224,14 @@ jobs:
               pnpm exec tsx scripts/game-smoke.ts
           # 봇 초반(2026-12): 자유 렌주 2 · 4 · 6수가 흑 돌에 붙는지, 두고 다시 읽어 크게 잃지 않는지 — 엔진 단계 25 ·
           # 적응형 · 명단 봇을 앱과 같은 WASM 엔진(Node)으로. 아레나는 5수 뒤부터라 이 구간을 재지 않는다.
+          # 정책 지문(scripts/arena/fingerprint.ts): 봇마다 정해 둔 개시에서 8수를 두어 content/bots/policy-fingerprint.json
+          # 과 같은지 본다. 다르면 봇의 수가 바뀐 것이라, 앵커 표(arena-anchors.json 의 policy)가 낡았다는 뜻이다 — 같은
+          # 커밋에서 --write 로 새로 쓰고, 레이팅은 아레나로 다시 잰다(docs/봇-전수조사-2026-12-14.md §3 A).
           - shard: 봇 초반
             engine: true
             run: |
               pnpm exec tsx scripts/bot-opening-smoke.ts --engine-dir dist/engine
+              pnpm exec tsx scripts/arena/fingerprint.ts --engine-dir dist/engine
           # 엔진은 두 번 돈다: 격리(배포와 같은 COOP/COEP) → 멀티스레드 엔진이 떠야 하고,
           # 비격리(헤더를 못 붙이는 호스팅) → 단일 스레드로 물러서야 한다.
           # 정석 확장 P3: 정석 사실 골든 — 호스트(Node)에서 WASM 엔진으로 금수 · 필승 · 차례 뒤집기 · 주형 · 등급.

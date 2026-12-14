@@ -21,7 +21,7 @@ import { N_CAP, arenaBot } from "./anchors";
 import { fitElo, fitEloFixed } from "./elo";
 import type { GameResult } from "./game";
 import { LEVELS, SCALE_LINE, toDisplay } from "./levels";
-import { ANCHOR_TABLE, pairOf } from "./plans";
+import { ANCHOR_TABLE, assertFreshAnchors, currentDef, pairOf, policyHash } from "./plans";
 import { WASM_FILE, sha } from "./pool";
 
 const args = process.argv.slice(2);
@@ -68,6 +68,10 @@ interface Fit {
   blackAdvantageSe: number;
 }
 function fixedFit(): Fit {
+  // 표에 대어 맞추는 봇이 쓰는 앵커가 지금 정의 · 정책으로 잰 값이어야 해요.
+  assertFreshAnchors(
+    [...new Set(games.flatMap((g) => [g.black, g.white]))].filter((n) => ANCHOR_TABLE.ratings[n]),
+  );
   const table = new Map(Object.entries(ANCHOR_TABLE.ratings).map(([n, r]) => [n, r.arena]));
   const ff = fitEloFixed(
     games.map((g) => ({ ...g, pair: pairOf(g.id) })),
@@ -161,6 +165,7 @@ if (anchorsOut) {
           arena: Math.round(r * 10) / 10,
           se: n === "2000" ? 0 : Math.round(fit.diff(n, "2000").se * 10) / 10,
           games: countOf(n),
+          def: currentDef(n),
         },
       ]),
   );
@@ -175,6 +180,7 @@ if (anchorsOut) {
             ? " 앵커 표에 없던 봇(B4 마감의 패배 가드 단계 봇)은 표를 고정하고 맞춰 더했다(--fixed)."
             : ""),
         engine: { wasm: WASM_FILE, sha256: engine },
+        policy: policyHash(),
         games: FIXED ? ANCHOR_TABLE.games + games.length : games.length,
         blackAdvantage: Math.round(fit.blackAdvantage * 10) / 10,
         ratings: FIXED

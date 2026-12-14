@@ -14,7 +14,16 @@ import { fitElo, type Pairing } from "./elo";
 import { gameSeeds, playGame } from "./game";
 import { LEVELS, toDisplay } from "./levels";
 import { moveLoss } from "./loss";
-import { ANCHOR_TABLE, isStale, pairOf, plan, rosterRefs } from "./plans";
+import {
+  ANCHOR_TABLE,
+  anchorIssues,
+  assertFreshAnchors,
+  currentDef,
+  isStale,
+  pairOf,
+  plan,
+  rosterRefs,
+} from "./plans";
 import { WASM_FILE, sha } from "./pool";
 
 describe("Bradley-Terry", () => {
@@ -263,6 +272,19 @@ describe("명단 봇의 측정", () => {
   it("앵커 표는 배포 엔진으로 잰 것이고, 25단계 봇이 모두 들어 있다", () => {
     expect(ANCHOR_TABLE.engine.sha256).toBe(wasm);
     for (const l of LEVELS) expect(ANCHOR_TABLE.ratings[l.bot]).toBeDefined();
+  });
+
+  it("앵커 표의 값마다 잰 때의 정의 해시가 있고, 정의가 바뀐 앵커에는 대어 맞추지 않는다", () => {
+    for (const [n, r] of Object.entries(ANCHOR_TABLE.ratings))
+      expect(r.def, n).toMatch(/^[0-9a-f]{16}$/);
+    const changed = Object.entries(ANCHOR_TABLE.ratings)
+      .filter(([n, r]) => r.def !== currentDef(n))
+      .map(([n]) => n);
+    const issues = anchorIssues();
+    for (const n of changed) expect(issues).toContain(`${n}: 정의가 바뀌었어요`);
+    if (issues.length) expect(() => assertFreshAnchors()).toThrow(/앵커 표를 지금 쓸 수 없어요/);
+    // 1400 은 정의가 그대로라 정의 몫의 문제는 없다(정책 몫은 표 전체에 걸린다).
+    expect(anchorIssues(["1400"]).some((x) => x.startsWith("1400:"))).toBe(false);
   });
 
   it("레이팅이 있는 봇은 지금 정의 · 엔진으로 잰 값이다(세기 칸을 바꾸면 rating 을 null 로 두고 다시 잰다)", () => {

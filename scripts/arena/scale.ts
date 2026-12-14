@@ -517,7 +517,9 @@ if (opt("out"))
           neighbourRms: +rmse(pairErr).toFixed(1),
           neighbourNoise: +pairNoise.toFixed(1),
         },
-        ...(FINAL_MODE ? { budget: { method: "√(부트스트랩² + 흩어짐² + 방법² + 무게² + 잣대²)", cross: CROSS } } : {}),
+        ...(FINAL_MODE
+          ? { budget: { method: "√(부트스트랩² + 흩어짐² + 방법² + 무게² + 잣대²)", cross: CROSS } }
+          : {}),
         band: band.map((r) => ({
           arena: r.arena,
           display: Math.round(r.display),

@@ -1,9 +1,10 @@
 /** 아레나 대진표. 이름 하나가 판 목록 하나이고, 판 번호로 작업을 나눈다(같은 쌍은 늘 같은 작업). */
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { strengthHash, type BotDefinition } from "../../src/core/bots/definition";
 import { ROSTER } from "../../src/core/bots/roster";
-import { rosterName } from "./anchors";
+import { arenaBot, rosterName } from "./anchors";
 import type { GameSpec } from "./game";
 import { LEVELS, MEASURED, MEASURED_6050, nearestMeasured, toArena } from "./levels";
 import { WASM_FILE, sha } from "./pool";
@@ -230,10 +231,65 @@ export const ANCHOR_TABLE = JSON.parse(
   ),
 ) as {
   engine: { sha256: string };
+  /** 잰 때의 정책 지문 해시(`policyHash`). null 은 지문이 생기기 전에 잰 표예요. */
+  policy: string | null;
   games: number;
   blackAdvantage: number;
-  ratings: Record<string, { arena: number; se: number; games: number }>;
+  /** `def`: 잰 때의 세기 해시(`strengthHash`). */
+  ratings: Record<string, { arena: number; se: number; games: number; def: string }>;
 };
+
+const POLICY_FILE = fileURLToPath(
+  new URL("../../content/bots/policy-fingerprint.json", import.meta.url),
+);
+
+/** 지금 정책 지문(`fingerprint.ts`)의 해시. 지문 파일이 없으면 null. */
+export function policyHash(): string | null {
+  if (!existsSync(POLICY_FILE)) return null;
+  const j = JSON.parse(readFileSync(POLICY_FILE, "utf8")) as { engine: string; bots: unknown };
+  return createHash("sha256")
+    .update(JSON.stringify([j.engine, j.bots]))
+    .digest("hex")
+    .slice(0, 16);
+}
+
+/** 이름이 가리키는 지금 정의의 세기 해시. 명단 봇은 이름에 든 해시, 없어진 이름은 null. */
+export function currentDef(name: string): string | null {
+  try {
+    return strengthHash(arenaBot(name));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 앵커 표의 값을 지금 쓸 수 없는 까닭(docs/봇-전수조사-2026-12-14.md §2.12). 이름이 같아도 정의 · 정책 · 엔진이 바뀌면
+ * 그 값은 지금 봇의 세기가 아니에요. `names` 를 주면 그 이름만 봐요.
+ */
+export function anchorIssues(names?: readonly string[]): string[] {
+  const out: string[] = [];
+  if (ANCHOR_TABLE.engine.sha256 !== ENGINE_SHA) out.push("엔진이 배포 엔진과 달라요");
+  const p = policyHash();
+  if (ANCHOR_TABLE.policy === null || ANCHOR_TABLE.policy !== p)
+    out.push(`정책 지문이 달라요(표 ${ANCHOR_TABLE.policy ?? "없음"} · 지금 ${p ?? "없음"})`);
+  for (const n of names ?? Object.keys(ANCHOR_TABLE.ratings)) {
+    const r = ANCHOR_TABLE.ratings[n];
+    if (!r) out.push(`${n}: 표에 없어요`);
+    else if (r.def !== currentDef(n)) out.push(`${n}: 정의가 바뀌었어요`);
+  }
+  return out;
+}
+
+/** 앵커 표에 대어 맞추기 전에 불러요. 낡은 값에 맞추면 틀린 레이팅이 나와서 멈춰요. */
+export function assertFreshAnchors(names?: readonly string[]): void {
+  const bad = anchorIssues(names);
+  if (bad.length)
+    throw new Error(
+      `앵커 표를 지금 쓸 수 없어요(${bad.length}개). 앵커를 다시 잰 뒤에 맞춰요(4단계 P1).\n  ` +
+        bad.slice(0, 20).join("\n  ") +
+        (bad.length > 20 ? `\n  … ${bad.length - 20}개 더` : ""),
+    );
+}
 
 const ENGINE_SHA = sha(fileURLToPath(new URL(`../../${WASM_FILE}`, import.meta.url)));
 

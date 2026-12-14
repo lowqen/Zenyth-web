@@ -12,6 +12,10 @@
  *
  * `--mid`: 중반(16 ~ 60수) 팽팽한 국면(채점 승률 25 ~ 75%)만 — 중반 확인 읽기의 «터짐»을 봇이 실제로 닿는 국면에서
  * 재려고(`fit-guard.ts --mid-in`, 2026-12-13).
+ *
+ * `--keep 1,0.5,0.3`: 단계(초반 5~14수 · 중반 15~29 · 그 뒤)마다 국면을 이 비율만 남긴다(판 번호 · 수 번호의 해시라 어느
+ * 파트 · 다시 돌려도 같은 국면). 자유 렌주 · 타라구치-10 판도 같은 규칙이다 — 전수 조사 판(`deep`)을 맞춤 국면으로 쓸 때
+ * 초반을 다 남기고 중 · 후반을 줄여 시간을 맞춘다(docs/봇-전수조사-2026-12-14.md §3 A).
  */
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
@@ -22,7 +26,7 @@ import { candidatesOf, placementsFor } from "../../src/core/bots/engine-port";
 import { Grid } from "../../src/core/bots/grid";
 import { fromKey, isPass, moveKey, sameMove } from "../../src/core/model/move";
 import { EV_SCALE } from "../../src/core/bots/values";
-import { type PosRec, type SearchRec } from "../b1h/common";
+import { mix32, type PosRec, type SearchRec } from "../b1h/common";
 import { querier } from "../b1h/query";
 import { nativePort } from "../bot-native-port";
 import type { GameResult } from "./game";
@@ -43,6 +47,9 @@ const nodes = Number(opt("score-nodes") ?? 3_000_000);
 const src = resolve(opt("in")!);
 const out = resolve(opt("out") ?? "work/arena/policy");
 const MID = args.includes("--mid");
+const KEEP = (opt("keep") ?? "1,1,1").split(",").map(Number) as [number, number, number];
+const kept = (id: number, i: number) =>
+  mix32(mix32(20261214, id), i) / 2 ** 32 < KEEP[i < 15 ? 0 : i < 30 ? 1 : 2];
 const exe = resolve(opt("score")!);
 mkdirSync(out, { recursive: true });
 
@@ -101,6 +108,7 @@ for (const s of read<{ id: number; p: PosRec[] }>("scores-", src, mine)) {
       const w = 1 / (1 + Math.exp(-b / EV_SCALE));
       if (p.i < 16 || p.i >= 60 || w < 0.25 || w > 0.75) continue;
     }
+    if (!kept(s.id, p.i)) continue;
     jobs.push({ id: s.id, p, moves: g.moves });
   }
 }

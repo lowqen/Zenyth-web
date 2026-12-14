@@ -75,6 +75,13 @@ jobs:
           echo "games=$n" >> "$GITHUB_OUTPUT"
           echo "대진표 \`$PLAN\` · $n판" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # 명단 봇은 앵커 표에 대어 맞춘다. 표의 값이 지금 정의 · 정책으로 잰 것이 아니면 대국 전에 멈춘다 — 낡은 값에
+      # 맞추면 틀린 레이팅이 나온다(docs/봇-전수조사-2026-12-14.md §2.12).
+      - name: 앵커 표 확인
+        if: steps.n.outputs.games != '0' && startsWith(env.PLAN, 'roster')
+        run: |
+          pnpm exec tsx -e "import { plan, assertFreshAnchors, ANCHOR_TABLE } from './scripts/arena/plans.ts'; assertFreshAnchors([...new Set(plan(process.env.PLAN).flatMap((g) => [g.black, g.white]))].filter((n) => ANCHOR_TABLE.ratings[n]))"
+
   play:
     needs: split
     if: needs.split.outputs.games != '0'

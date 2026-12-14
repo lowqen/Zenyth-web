@@ -7,6 +7,9 @@
  *
  *   pnpm exec tsx scripts/arena/hidden.ts --games work/arena/final --scores work/arena/score \
  *     --scale work/arena/scale-final.json [--boot 500] [--out work/arena/hidden.json]
+ *
+ * `--scale` 없이 `--all` 이면 모든 봇의 놓침과 닮은 레이팅(대진 쌍 부트스트랩 95%)을 내요(사람 닮음 점검,
+ * `human-check.ts`). 사람 표의 끝(약 1,450 · 2,850)에서 잘려요.
  */
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -145,6 +148,40 @@ const tally = (pairs: readonly number[]) => {
     }
   return out;
 };
+
+if (args.includes("--all")) {
+  const pairs = [...byPair.keys()];
+  const full = tally(pairs);
+  const boot = new Map<string, number[]>();
+  for (let r = 0; r < BOOT; r++) {
+    let seed = mix32(20261214, r);
+    const rand = () => (seed = mix32(seed, 1)) / 2 ** 32;
+    for (const [b, t] of tally(pairs.map(() => pairs[Math.floor(rand() * pairs.length)]!)))
+      boot.set(b, [...(boot.get(b) ?? []), estimate(t)]);
+  }
+  const rows = [...full].map(([bot, t]) => {
+    const xs = (boot.get(bot) ?? []).sort((a, b) => a - b);
+    return {
+      bot,
+      hidden: estimate(t),
+      ci: [xs[Math.floor(0.025 * xs.length)] ?? NaN, xs[Math.floor(0.975 * xs.length)] ?? NaN],
+      short: t[0]!,
+      medium: t[1]!,
+    };
+  });
+  for (const r of rows)
+    console.log(
+      `${r.bot.padEnd(28)} ${String(r.short[1]).padStart(4)}/${String(r.short[0]).padEnd(5)} ${String(r.medium[1]).padStart(4)}/${String(r.medium[0]).padEnd(5)} ${r.hidden} [${r.ci[0]}~${r.ci[1]}]`,
+    );
+  const out = opt("out");
+  if (out)
+    writeFileSync(
+      resolve(out),
+      JSON.stringify({ method: "scripts/arena/hidden.ts --all", lo: LO, hi: HI, rows }, null, 1) +
+        "\n",
+    );
+  process.exit(0);
+}
 
 const scale = JSON.parse(readFileSync(resolve(opt("scale")), "utf8")) as {
   anchors: { bot: string; human: number; humanSd: number; used: boolean }[];

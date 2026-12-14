@@ -222,7 +222,8 @@ function boot(list: Acc[][], w: number, m: Metric, reps = 300): [number, number]
 const levelOfBot = new Map(LEVELS.map((l) => [l.bot, l.level]));
 const label = (bot: string) => {
   const lv = levelOfBot.get(bot);
-  if (lv !== undefined) return { name: `${String(lv).padStart(2)} ${bot}`, sort: lv, ref: levelOf(lv).bot };
+  if (lv !== undefined)
+    return { name: `${String(lv).padStart(2)} ${bot}`, sort: lv, ref: levelOf(lv).bot };
   const id = bot.startsWith("bot:") ? bot.slice(4).split("@")[0]! : bot;
   const r = ROSTER.find((x) => x.id === id);
   return { name: `   ${id}`, sort: 100 + (r?.target ?? 0) / 10000, ref: r ?? null };
@@ -247,7 +248,8 @@ for (const kind of KINDS) {
       if (t.n < 30) return `${String(t.n).padStart(5)}  —`;
       const im = METRICS.map((m) => implied(w, m, value(t, m)));
       const [lo, hi] = boot(list, w, "loss");
-      (out[`${kind}|${bot}|${w}`] = {
+      const burstCi = boot(list, w, "burst");
+      out[`${kind}|${bot}|${w}`] = {
         n: t.n,
         even: t.even,
         loss: value(t, "loss"),
@@ -256,13 +258,15 @@ for (const kind of KINDS) {
         kill: value(t, "kill"),
         implied: Object.fromEntries(METRICS.map((m, k) => [m, im[k]])),
         lossCi: [lo, hi],
+        burstCi,
         target,
         now,
-      }),
-        void 0;
+      };
       return `${String(t.n).padStart(5)} ${value(t, "loss").toFixed(2)}→${f0(im[0]!)}[${f0(lo)}~${f0(hi)}] · ${(100 * value(t, "big2")).toFixed(1)}→${f0(im[1]!)} · ${(100 * value(t, "burst")).toFixed(1)}→${f0(im[2]!)} · ${(100 * value(t, "kill")).toFixed(1)}`;
     });
-    console.log(`${l.name.padEnd(26)} ${f0(target).padStart(5)} ${f0(now).padStart(5)}  | ${cells.join(" | ")}`);
+    console.log(
+      `${l.name.padEnd(26)} ${f0(target).padStart(5)} ${f0(now).padStart(5)}  | ${cells.join(" | ")}`,
+    );
   }
 }
 console.log("\n사람 곡선(단계별 평균 손실 · 터짐%):");
@@ -270,7 +274,10 @@ WINDOWS.forEach((_, w) =>
   console.log(
     `${WNAME[w]} ` +
       curve(w, "loss")
-        .map(([r, v], k) => `${Math.round(r)}:${v.toFixed(2)}/${(100 * curve(w, "burst")[k]![1]).toFixed(1)}`)
+        .map(
+          ([r, v], k) =>
+            `${Math.round(r)}:${v.toFixed(2)}/${(100 * curve(w, "burst")[k]![1]).toFixed(1)}`,
+        )
         .join(" "),
   ),
 );

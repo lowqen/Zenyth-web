@@ -21,7 +21,7 @@ import { N_CAP, arenaBot, rosterName } from "./anchors";
 import { fitElo, fitEloFixed, type Pairing } from "./elo";
 import type { GameResult } from "./game";
 import { LEVELS, SCALE_LINE, toDisplay } from "./levels";
-import { pairOf } from "./plans";
+import { currentDef, pairOf, policyHash } from "./plans";
 import { WASM_FILE, sha } from "./pool";
 
 const args = process.argv.slice(2);
@@ -206,6 +206,8 @@ const roster = ROSTER.map((b) => {
 });
 
 if (args.includes("--write")) {
+  if (policyHash() === null)
+    throw new Error("정책 지문이 없어요: fingerprint.ts --write 를 먼저 돌려요");
   const levelsFile = join(ROOT, "content/bots/engine-levels.json");
   const old = JSON.parse(readFileSync(levelsFile, "utf8")) as {
     levels: { level: number; bot: BotDefinition }[];
@@ -215,6 +217,7 @@ if (args.includes("--write")) {
     method: "docs/봇-대국-설계.md §8 «4단계» P1, scripts/arena/final-fit.ts",
     note: "4단계 final 대진표의 판만 한 번에 맞춘 아레나 레이팅(2000 고정)과 1σ(2000 기준, 헤세와 대진 쌍 부트스트랩 중 큰 쪽). 새 봇은 이 값을 고정하고 잰다.",
     engine: { wasm: WASM_FILE, sha256: engine },
+    policy: policyHash(),
     games: totalGames,
     blackAdvantage: Math.round(fit.blackAdvantage * 10) / 10,
     ratings: Object.fromEntries(
@@ -226,6 +229,7 @@ if (args.includes("--write")) {
             arena: Math.round(r * 10) / 10,
             se: Math.round(seOf.get(n)! * 10) / 10,
             games: countOf(n) || extra.filter((g) => g.black === n || g.white === n).length,
+            def: currentDef(n),
           },
         ]),
     ),
