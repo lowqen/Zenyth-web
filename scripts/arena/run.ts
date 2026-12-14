@@ -5,6 +5,7 @@
  *   … --score <네이티브 pbrain 1387d113> [--score-nodes 3000000]     채점만 더(판은 파일에서 읽는다)
  *   … --score <pbrain> --games-from work/arena/final                   다른 대진표가 둔 판에서 이 대진표의 판만 골라 채점
  *   … --native <pbrain>                                             WASM 대신 네이티브로(개발 PC 에서 흐름만 볼 때)
+ *   … --trace                                                       수마다의 판단을 trace-<몫>.jsonl 에 더(`game.ts` TraceRow)
  *
  * 대국 엔진은 앱이 쓰는 배포 WASM(`public/engine`, single-simd128)이다. 배포 글루가 Node 에서도 그대로 떠서
  * (`bench/sprt/wasm-pbrain.mjs`) 따로 빌드하지 않는다. V8 은 최적화 단계만 쓴다(`--no-liftoff`): AVX 없는 x64 에서
@@ -21,7 +22,7 @@ import { Engine } from "../../bench/sprt/engine.mjs";
 import { DEFAULT_PARAMS, decidedByQuick, type PosRec } from "../b1h/common";
 import { querier } from "../b1h/query";
 import { nativePort } from "../bot-native-port";
-import { playGame, type GameResult } from "./game";
+import { playGame, type GameResult, type TraceRow } from "./game";
 import { pairOf, plan } from "./plans";
 import { WASM_FILE, pool, readLines, sha, wasmEngine } from "./pool";
 
@@ -38,6 +39,7 @@ const out = resolve(opt("out") ?? `work/arena/${name}`);
 mkdirSync(out, { recursive: true });
 const gamesFile = join(out, `games-${part}.jsonl`);
 const scoresFile = join(out, `scores-${part}.jsonl`);
+const traceFile = args.includes("--trace") ? join(out, `trace-${part}.jsonl`) : null;
 const specs = plan(name).filter((g) => pairOf(g.id) % parts === part);
 
 export interface ScoreRec {
@@ -62,8 +64,10 @@ if (!scoreExe) {
         ? new Engine({ name: "arena", cmd: resolve(native), cwd: dirname(resolve(native)) })
         : wasmEngine(ROOT),
     async (e, spec) => {
-      const r = await playGame(spec, nativePort(e));
+      const rows: TraceRow[] | undefined = traceFile ? [] : undefined;
+      const r = await playGame(spec, nativePort(e), rows);
       moves += r.moves.length - spec.opening.length;
+      if (traceFile) appendFileSync(traceFile, JSON.stringify({ id: r.id, t: rows }) + "\n");
       appendFileSync(gamesFile, JSON.stringify(r) + "\n");
     },
   );

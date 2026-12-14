@@ -7,13 +7,14 @@
 #   scripts/arena/gcp/fleet.sh pull <이름> <bucket> <폴더>      결과를 내려받는다
 #   scripts/arena/gcp/fleet.sh down <이름>                     VM 을 지운다
 #
-# 자리(ZONES)는 vCPU 한도에 맞췄다: us-central1 에 두 대, 아시아 두 리전에 한 대씩(N2 Ice Lake 96 vCPU).
+# 자리(ZONES)는 vCPU 한도에 맞췄다: us-central1 에 두 대, 아시아 두 리전에 한 대씩(N2 Ice Lake 96 vCPU). 환경 변수
+# ZONES(빈칸으로 나눔)로 바꾼다. 한도는 리전마다 N2 200 · 전체 512 vCPU 예요(2026-12-14 확인).
 set -euo pipefail
 cmd=$1 name=$2
 here=$(cd "$(dirname "$0")" && pwd)
 # 윈도 Git Bash 의 gcloud 는 /tmp · /c 꼴 경로를 못 읽는다.
 win() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
-ZONES=(us-central1-a us-central1-b asia-northeast3-a asia-northeast1-b)
+read -r -a ZONES <<< "${ZONES:-us-central1-a us-central1-b asia-northeast3-a asia-northeast1-b}"
 TYPE=${TYPE:-n2-highcpu-96}
 vm() { echo "$name-$1"; }
 case $cmd in

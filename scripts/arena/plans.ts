@@ -457,7 +457,58 @@ function sample(from: number): GameSpec[] {
   return out;
 }
 
+/**
+ * 4단계 전 전수 조사(2026-12-14, 레이팅 확정이 아니라 진단): 지금 정의의 모든 봇을 균형 개시 · 자유 렌주 · 타라구치-10
+ * 에서 둔다. `deep` 은 대국 전부, `deep-score` 는 그중 채점할 몫이다.
+ *  - 사다리: 엔진 단계가 바로 위 단계와 60쌍, 두 칸 위와 40쌍(균형 개시).
+ *  - 명단: 레이팅(없으면 목표)이 가장 가까운 단계 셋과 40쌍씩(균형 개시).
+ *  - 자유 렌주(가운데 한 점): 단계가 바로 위와 15쌍, 명단 봇이 가장 가까운 단계와 10쌍.
+ *  - 타라구치-10(빈 판에서 협상부터): 단계가 바로 위와 15쌍.
+ * 채점 몫: 사다리 바로 위의 앞 30쌍, 명단의 앞 15쌍씩, 자유 렌주 · 타라구치-10 전부.
+ */
+function deep(): { games: GameSpec[]; score: GameSpec[] } {
+  const games: GameSpec[] = [];
+  const score: GameSpec[] = [];
+  const from = 4_000_000;
+  const add = (g: GameSpec[], scored: number) => {
+    games.push(...g);
+    score.push(...g.slice(0, 2 * scored));
+  };
+  const at = () => from + games.length;
+  const nearest = (r: number, k: number) =>
+    [...LEVELS]
+      .sort(
+        (x, y) =>
+          Math.abs((x.bot === "max" ? 2830 : (x.target ?? 2830)) - r) -
+          Math.abs((y.bot === "max" ? 2830 : (y.target ?? 2830)) - r),
+      )
+      .slice(0, k);
+  LEVELS.forEach((l, i) => {
+    const b = LEVELS[i + 1];
+    const c = LEVELS[i + 2];
+    if (b) add(match(l.bot, b.bot, 60, at()), 30);
+    if (c) add(match(l.bot, c.bot, 40, at()), 0);
+  });
+  for (const r of ROSTER)
+    for (const ref of nearest(r.rating ?? r.target, 3))
+      add(match(rosterName(r), ref.bot, 40, at()), 15);
+  LEVELS.forEach((l, i) => {
+    const b = LEVELS[i + 1];
+    if (b) add(match(l.bot, b.bot, 15, at(), true), 15);
+  });
+  for (const r of ROSTER)
+    add(match(rosterName(r), nearest(r.rating ?? r.target, 1)[0]!.bot, 10, at(), true), 10);
+  const t10 = { name: "t10", moves: [] as [number, number][] };
+  LEVELS.forEach((l, i) => {
+    const b = LEVELS[i + 1];
+    if (b) add(match(l.bot, b.bot, 15, at(), t10), 15);
+  });
+  return { games, score };
+}
+
 export function plan(name: string): GameSpec[] {
+  if (name === "deep") return deep().games;
+  if (name === "deep-score") return deep().score;
   if (name === "sample") return sample(3_000_000);
   if (name === "final-free") return finalColor("free", 1_100_000);
   if (name === "final-swap") return finalColor("swap", 1_200_000);
