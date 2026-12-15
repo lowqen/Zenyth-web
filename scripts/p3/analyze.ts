@@ -1,5 +1,5 @@
 /**
- * P3 KataGomo 시험 결과 — `sample.ts` 의 토막을 KataGomo 로 잰 값(`vast.ps1 batch` 결과)과 Rapfi 값을 견준다.
+ * P3 KataGomo 결과(시험 · 본 실행) — `sample.ts` 의 토막을 KataGomo 로 잰 값(`vast.ps1 batch` 결과)과 Rapfi 값을 견준다.
  *
  *   pnpm exec tsx scripts/p3/analyze.ts --dir work/p3/test [--main-moves 70000] [--dph 0.3]
  *
@@ -7,7 +7,7 @@
  * visits 가 `MIN_VISITS` 이상이면 후보 값을, 아니면 둔 뒤 국면의 값(뒤집음)을 쓴다. 결판난 국면(최선 승률 95% 넘음 ·
  * 5% 아래)과 외길(두 번째 후보와 로짓 2 넘게 차이)은 B1h 처럼 뺀다.
  */
-import { createReadStream, readFileSync } from "node:fs";
+import { createReadStream, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { createGunzip } from "node:zlib";
@@ -45,56 +45,80 @@ interface MoveInfo {
   move: string;
   visits: number;
   winrate: number;
+  drawrate?: number;
   order: number;
-  [k: string]: unknown;
 }
 interface Res {
   id: string;
   turnNumber: number;
   moveInfos?: MoveInfo[];
-  rootInfo?: { winrate: number; visits: number; [k: string]: unknown };
+  rootInfo?: { winrate: number; visits: number };
   error?: string;
-  warning?: string;
 }
+/** 분석 하나를 줄여 둔 것: 뿌리 visits · 뿌리 기댓값 · 후보(차례대로, 최선 + MIN_VISITS 이상)[수, visits, 기댓값]. */
+interface Compact {
+  rv: number;
+  root: number;
+  mi: [string, number, number][];
+}
+/** 둘 차례 쪽 기댓값(비김은 반으로 센다). */
+const expOf = (x: { winrate: number; drawrate?: number }) => x.winrate + (x.drawrate ?? 0) / 2;
 
-// ── 결과 읽기 ───────────────────────────────────────────────────────────────────────────
-const res = new Map<string, Res>();
+// ── 결과 읽기: out/ 의 results*.jsonl.gz 를 모두(본 실행은 서버마다 하나), 한 줄씩 줄여 둔다 ─────────────
+const res = new Map<string, Compact>();
 const errors: string[] = [];
 let other = 0;
-const rl = createInterface({
-  input: createReadStream(join(dir, "out", "results.jsonl.gz")).pipe(createGunzip()),
-});
-for await (const line of rl) {
-  if (!line.trim()) continue;
-  const r = JSON.parse(line) as Res;
-  if (r.error) errors.push(r.error);
-  else if (r.moveInfos && r.rootInfo) res.set(`${r.id}#${r.turnNumber}`, r);
-  else other++;
+const outDir = join(dir, "out");
+for (const file of readdirSync(outDir)
+  .filter((x) => /^results.*\.jsonl\.gz$/.test(x))
+  .sort()) {
+  const rl = createInterface({ input: createReadStream(join(outDir, file)).pipe(createGunzip()) });
+  let n = 0;
+  try {
+    for await (const line of rl) {
+      if (!line.trim()) continue;
+      const r = JSON.parse(line) as Res;
+      if (r.error) errors.push(r.error);
+      else if (r.moveInfos && r.rootInfo) {
+        const mi = [...r.moveInfos]
+          .sort((x, y) => x.order - y.order)
+          .filter((x, k) => k === 0 || x.visits >= MIN_VISITS)
+          .map((x) => [x.move.toUpperCase(), x.visits, expOf(x)] as [string, number, number]);
+        res.set(`${r.id}#${r.turnNumber}`, { rv: r.rootInfo.visits, root: expOf(r.rootInfo), mi });
+        n++;
+      } else other++;
+    }
+  } catch (e) {
+    // 시간 상한으로 끊긴 서버의 도중 결과는 끝이 잘려 있을 수 있다 — 읽은 데까지 쓴다.
+    console.log(`  ${file}: ${n}줄에서 끊김 (${(e as Error).message})`);
+  }
+  console.log(`  ${file}: 분석 ${n}개`);
 }
-const sample = [...res.values()][0];
 console.log(
   `결과: 분석 ${res.size}개 · 오류 ${errors.length}${errors.length ? ` (예: ${errors[0]})` : ""} · 그 밖 ${other}`,
 );
-if (sample) {
-  console.log(`  rootInfo 필드: ${Object.keys(sample.rootInfo!).join(", ")}`);
-  console.log(`  moveInfos 필드: ${Object.keys(sample.moveInfos![0]!).join(", ")}`);
-}
 
-// ── 서버 처리량 ─────────────────────────────────────────────────────────────────────────
-let engineSec = NaN;
-try {
-  const log = readFileSync(join(dir, "out", "server.log"), "utf8");
+// ── 서버 처리량: 서버마다 KV_BATCH_DONE 의 엔진 시간, 끝을 못 본 서버는 진행 기록으로 ────────────────
+let engineSec = 0;
+let doneLines = 0;
+for (const file of readdirSync(outDir)
+  .filter((x) => /^server.*\.log$/.test(x))
+  .sort()) {
+  const log = readFileSync(join(outDir, file), "utf8");
   const m = /KV_BATCH_DONE (\d+) (\d+)/.exec(log);
-  if (m) engineSec = Number(m[2]);
   const thr = /분석 엔진: [^\n]*/.exec(log);
-  if (thr) console.log(`  ${thr[0]}`);
-} catch {
-  /* 로그 없음 */
+  console.log(
+    `  ${file}: ${m ? `분석 ${m[1]}개 · 엔진 ${m[2]}초` : "끝 표시 없음"}${thr ? ` · ${thr[0]}` : ""}`,
+  );
+  if (m) {
+    engineSec += Number(m[2]);
+    doneLines += Number(m[1]);
+  }
 }
-const rootVisits = [...res.values()].reduce((s, r) => s + r.rootInfo!.visits, 0);
-const vps = rootVisits / engineSec;
+const visitsPerLine = [...res.values()].reduce((s, r) => s + r.rv, 0) / res.size;
+const vps = (doneLines * visitsPerLine) / engineSec;
 console.log(
-  `처리량: root visits ${(rootVisits / 1e6).toFixed(2)}M ÷ 엔진 ${engineSec}초 = 초당 ${Math.round(vps)} visits · 분석 하나 ${(engineSec / res.size).toFixed(3)}초`,
+  `처리량(GPU 한 대): 분석 하나 평균 root visits ${Math.round(visitsPerLine)} · 초당 ${Math.round(vps)} visits · 분석 하나 ${(engineSec / doneLines).toFixed(3)}초`,
 );
 
 // ── 손실 ────────────────────────────────────────────────────────────────────────────────
@@ -102,17 +126,6 @@ const logit = (p: number) => {
   const q = Math.min(1 - 1e-9, Math.max(1e-9, p));
   return Math.max(-CLAMP, Math.min(CLAMP, Math.log(q / (1 - q))));
 };
-/** 둘 차례 쪽 기댓값(비김 값이 있으면 반으로 센다). */
-const expOf = (x: { winrate: number; [k: string]: unknown }) => {
-  const d =
-    typeof x.drawrate === "number"
-      ? x.drawrate
-      : typeof x.noResultValue === "number"
-        ? x.noResultValue
-        : 0;
-  return x.winrate + (d as number) / 2;
-};
-const gtp = (cell: string) => cell.toUpperCase();
 
 interface Row {
   kind: "human" | "bot";
@@ -125,15 +138,15 @@ function kataLoss(id: string, ply: number, played: string): number | null {
   const a = res.get(`${id}#${ply}`);
   const b = res.get(`${id}#${ply + 1}`);
   if (!a) return null;
-  const mi = [...a.moveInfos!].sort((x, y) => x.order - y.order);
-  const best = logit(expOf(mi[0]!));
+  const best = logit(a.mi[0]![2]);
   if (Math.abs(best) >= DECIDED) return null;
-  const second = mi.find((x, k) => k > 0 && x.visits >= MIN_VISITS);
-  if (!second || best - logit(expOf(second)) >= FORCED) return null;
-  const at = mi.find((x) => gtp(x.move) === played);
+  // 두 번째 후보가 MIN_VISITS 도 못 받았으면 외길로 본다.
+  const second = a.mi[1];
+  if (!second || best - logit(second[2]) >= FORCED) return null;
+  const at = a.mi.find((x) => x[0] === played.toUpperCase());
   let own: number;
-  if (at && at.visits >= MIN_VISITS) own = logit(expOf(at));
-  else if (b) own = -logit(expOf(b.rootInfo!));
+  if (at && at[1] >= MIN_VISITS) own = logit(at[2]);
+  else if (b) own = -logit(b.root);
   else return null;
   return Math.max(0, best - own);
 }
