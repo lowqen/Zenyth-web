@@ -12,8 +12,8 @@
       "tier": "L",
       "color": "#f2a65a",
       "target": 250,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 336,
+      "ratingCi": 74,
       "basis": "모양 점수 앵커 130L, 바로 생긴 4 놓침 0.16, 판당 5번(2026-12-15 final-fix 에서 430L 을 옮김)",
       "skill": {
         "theta": 0.13,
@@ -115,6 +115,13 @@
             "en": "We went all the way. That was fun"
           }
         ]
+      },
+      "measured": {
+        "defHash": "f3f43062d31113f9",
+        "arena": 345,
+        "arenaSe": 35.4,
+        "games": 0,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -128,8 +135,8 @@
       "tier": "L",
       "color": "#b5793c",
       "target": 300,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 398,
+      "ratingCi": 72,
       "basis": "모양 점수 앵커 45L, 바로 생긴 4 놓침 0.203, 판당 5번(2026-12-15 final-fix 에서 470L 을 옮김)",
       "skill": {
         "theta": 0.045,
@@ -227,6 +234,13 @@
             "en": "Nobody won this time"
           }
         ]
+      },
+      "measured": {
+        "defHash": "a346fd576f0803e6",
+        "arena": 403,
+        "arenaSe": 34.5,
+        "games": 0,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -240,8 +254,8 @@
       "tier": "L",
       "color": "#6cb4c9",
       "target": 350,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 365,
+      "ratingCi": 73,
       "basis": "모양 점수 앵커 265L, 바로 생긴 4 놓침 0.092, 판당 3번(2026-12-15 final-fix 에서 540L 을 옮김)",
       "skill": {
         "theta": 0.265,
@@ -331,6 +345,13 @@
             "en": "A calm finish"
           }
         ]
+      },
+      "measured": {
+        "defHash": "130f1fa2362889de",
+        "arena": 372,
+        "arenaSe": 34.7,
+        "games": 0,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -344,8 +365,8 @@
       "tier": "L",
       "color": "#d9b26f",
       "target": 400,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 334,
+      "ratingCi": 74,
       "basis": "모양 점수 앵커 265L, 바로 생긴 4 놓침 0.092, 판당 3번(2026-12-15 final-fix 에서 640L 을 옮김)",
       "skill": {
         "theta": 0.265,
@@ -435,6 +456,13 @@
             "en": "We both defended well"
           }
         ]
+      },
+      "measured": {
+        "defHash": "857ab9bd6f8f3380",
+        "arena": 343,
+        "arenaSe": 35.5,
+        "games": 0,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -448,8 +476,8 @@
       "tier": "L",
       "color": "#8a7fd6",
       "target": 450,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 380,
+      "ratingCi": 73,
       "basis": "모양 점수 앵커 375L, 바로 생긴 4 놓침 0.037, 판당 3번(2026-12-15 final-fix 에서 650L 을 옮김)",
       "skill": {
         "theta": 0.375,
@@ -539,6 +567,13 @@
             "en": "The sky is full. It's a draw"
           }
         ]
+      },
+      "measured": {
+        "defHash": "29ed93f2cb01b82e",
+        "arena": 386,
+        "arenaSe": 35.1,
+        "games": 0,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -552,8 +587,8 @@
       "tier": "M",
       "color": "#e4572e",
       "target": 1300,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1301,
+      "ratingCi": 55,
       "basis": "엔진 앵커 1400x16, 공격 +1.2 · 수비 −0.3, 북 4수",
       "skill": {
         "theta": 1.4,
@@ -662,9 +697,9 @@
         ]
       },
       "measured": {
-        "defHash": "1e9e8474193cc308",
-        "arena": 1324,
-        "arenaSe": 46.1,
+        "defHash": "4033b6f95a69a1cb",
+        "arena": 1249,
+        "arenaSe": 26.5,
         "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
@@ -680,8 +715,8 @@
       "tier": "M",
       "color": "#4f9d69",
       "target": 1500,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1550,
+      "ratingCi": 51,
       "basis": "엔진 앵커 1500, 북 8수(드문 수 쪽, 지수 −0.7)",
       "skill": {
         "theta": 1.484,
@@ -784,9 +819,9 @@
         ]
       },
       "measured": {
-        "defHash": "9ff88d5d74638564",
-        "arena": 1495,
-        "arenaSe": 40.9,
+        "defHash": "c0dcf1e1d431bb90",
+        "arena": 1483,
+        "arenaSe": 24.3,
         "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
@@ -802,8 +837,8 @@
       "tier": "M",
       "color": "#7d8597",
       "target": 1600,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1695,
+      "ratingCi": 52,
       "basis": "엔진 앵커 1516, 수비 +1.2 · 공격 −0.2, 북 6수",
       "skill": {
         "theta": 1.577,
@@ -907,6 +942,13 @@
             "en": "No one broke through"
           }
         ]
+      },
+      "measured": {
+        "defHash": "d77f592dd9105498",
+        "arena": 1618,
+        "arenaSe": 24.6,
+        "games": 0,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -920,8 +962,8 @@
       "tier": "M",
       "color": "#f4c430",
       "target": 1800,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1798,
+      "ratingCi": 42,
       "basis": "엔진 앵커 1749, 공격 +0.3, 북 4수, 생각 0.15~0.6초",
       "skill": {
         "theta": 1.762,
@@ -1027,9 +1069,9 @@
         ]
       },
       "measured": {
-        "defHash": "a6eb2abe2e12677a",
-        "arena": 1791,
-        "arenaSe": 32.4,
+        "defHash": "30fc9ffba4ffebff",
+        "arena": 1716,
+        "arenaSe": 20.2,
         "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
@@ -1045,8 +1087,8 @@
       "tier": "M",
       "color": "#d2691e",
       "target": 1900,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1970,
+      "ratingCi": 45,
       "basis": "엔진 앵커 1830, 금수 함정 +1.5 · 공격 +0.3, 북 6수",
       "skill": {
         "theta": 1.855,
@@ -1154,6 +1196,13 @@
             "en": "Neither of us got fooled"
           }
         ]
+      },
+      "measured": {
+        "defHash": "f1b6bacd027e65a9",
+        "arena": 1876,
+        "arenaSe": 21.7,
+        "games": 0,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -1167,8 +1216,8 @@
       "tier": "H",
       "color": "#3d5a80",
       "target": 2200,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 2250,
+      "ratingCi": 41,
       "basis": "엔진 앵커 2189, 북 10수(2400 이상의 빈도, 지수 1.3)",
       "skill": {
         "theta": 2.134,
@@ -1276,9 +1325,9 @@
         ]
       },
       "measured": {
-        "defHash": "bde359ab721f3f23",
-        "arena": 2145,
-        "arenaSe": 30.5,
+        "defHash": "06db764e1996689d",
+        "arena": 2139,
+        "arenaSe": 19.6,
         "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }

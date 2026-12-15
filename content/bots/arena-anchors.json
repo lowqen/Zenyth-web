@@ -1,445 +1,469 @@
 {
-  "method": "docs/봇-대국-설계.md §4.4, scripts/arena/levels-fit.ts --anchors",
-  "note": "균형 개시 판 전부를 한 번에 맞춘 아레나 레이팅(2000 고정)과 1σ(2000 기준). 새 봇은 이 값을 고정하고 잰다. 앵커 표에 없던 봇(B4 마감의 패배 가드 단계 봇)은 표를 고정하고 맞춰 더했다(--fixed). def 는 잰 때(fb426ef)의 세기 해시, policy 는 잰 때의 정책 지문 해시예요. policy 가 null 이면 정책 지문이 생기기 전(초반 가드 전)에 잰 표라 지금 정책으로 다시 재야 해요(docs/봇-전수조사-2026-12-14.md §2.12).",
+  "method": "docs/봇-대국-설계.md §8 «4단계» P1, scripts/arena/final-fit.ts",
+  "note": "4단계 final 대진표의 판만 한 번에 맞춘 아레나 레이팅(2000 고정)과 1σ(2000 기준, 헤세와 대진 쌍 부트스트랩 중 큰 쪽). 새 봇은 이 값을 고정하고 잰다.",
   "engine": {
     "wasm": "public/engine/rapfi-single-simd128.wasm",
     "sha256": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
   },
-  "policy": null,
-  "games": 17090,
-  "blackAdvantage": -4.7,
+  "policy": "cefffabc08d59948",
+  "games": 51480,
+  "blackAdvantage": 31.4,
   "ratings": {
-    "1400": {
-      "arena": 1382,
-      "se": 38,
-      "games": 1220,
-      "def": "b440eec26552c9f8"
-    },
-    "1485": {
-      "arena": 1439.4,
-      "se": 39.6,
-      "games": 400,
-      "def": "b2364f8ea7ef064b"
+    "1391": {
+      "arena": 1436.2,
+      "se": 21.8,
+      "games": 1960,
+      "def": "cbdc8c55e5a5600f"
     },
     "1500": {
-      "arena": 1490.9,
-      "se": 35.6,
-      "games": 1060,
-      "def": "2c7b088bb7d820e2"
-    },
-    "1556": {
-      "arena": 1559.3,
-      "se": 36.4,
-      "games": 480,
-      "def": "577a5dcc4d09dfea"
-    },
-    "1570": {
-      "arena": 1624.7,
-      "se": 37.1,
-      "games": 320,
-      "def": "8d9793e137ab1e19"
+      "arena": 1505.5,
+      "se": 19.4,
+      "games": 2120,
+      "def": "411febacb63c31ea"
     },
     "1600": {
-      "arena": 1636.1,
-      "se": 32.5,
-      "games": 660,
-      "def": "f72f07ece181a604"
-    },
-    "1640": {
-      "arena": 1693.1,
-      "se": 33.7,
-      "games": 400,
-      "def": "175db287b73f2dad"
+      "arena": 1562.4,
+      "se": 18.1,
+      "games": 1960,
+      "def": "f1d8612867730390"
     },
     "1700": {
-      "arena": 1727.8,
-      "se": 28.6,
-      "games": 580,
-      "def": "f388d8579a9c2ce3"
-    },
-    "1749": {
-      "arena": 1781.2,
-      "se": 30.5,
-      "games": 320,
-      "def": "cb4c5544f18a6416"
+      "arena": 1660.3,
+      "se": 16.3,
+      "games": 1800,
+      "def": "deae46372c78ccb4"
     },
     "1800": {
-      "arena": 1820.1,
-      "se": 25.4,
-      "games": 580,
-      "def": "01e7b740911acabe"
-    },
-    "1851": {
-      "arena": 1866.1,
-      "se": 26.7,
-      "games": 320,
-      "def": "d940ec51c68f9a3d"
+      "arena": 1753.9,
+      "se": 14,
+      "games": 2120,
+      "def": "d68a8100a5df41e1"
     },
     "1900": {
-      "arena": 1901.3,
-      "se": 20.2,
-      "games": 580,
-      "def": "8e72bdc21be54ada"
-    },
-    "1957": {
-      "arena": 1962.2,
-      "se": 22.8,
-      "games": 320,
-      "def": "7e2d60ef42054c79"
+      "arena": 1902,
+      "se": 11.7,
+      "games": 1960,
+      "def": "38347232ec4d2c42"
     },
     "2000": {
       "arena": 2000,
       "se": 0,
-      "games": 580,
-      "def": "9f688ec8bf2f0918"
-    },
-    "2055": {
-      "arena": 2031.8,
-      "se": 23.4,
-      "games": 320,
-      "def": "2f5f630b21a26ce0"
+      "games": 1800,
+      "def": "5de69f873581de75"
     },
     "2100": {
-      "arena": 2104.1,
-      "se": 20.9,
-      "games": 500,
-      "def": "b45d731d64597615"
-    },
-    "2189": {
-      "arena": 2128.5,
-      "se": 28.6,
-      "games": 320,
-      "def": "5ce29983cbe5fcf5"
+      "arena": 2109,
+      "se": 11.6,
+      "games": 1960,
+      "def": "298fcd9609bc935c"
     },
     "2200": {
-      "arena": 2138.6,
-      "se": 23.2,
-      "games": 500,
-      "def": "c86485556475b48f"
+      "arena": 2186.3,
+      "se": 13.9,
+      "games": 1960,
+      "def": "01daa9dde6398617"
     },
     "2300": {
-      "arena": 2162.8,
-      "se": 26.3,
-      "games": 500,
-      "def": "e99baf21cacf81e0"
-    },
-    "2355": {
-      "arena": 2219.6,
-      "se": 34.3,
-      "games": 320,
-      "def": "3007ef57c1e56d58"
+      "arena": 2256.2,
+      "se": 15.9,
+      "games": 1800,
+      "def": "9b41da0ef2e3e8a2"
     },
     "2400": {
-      "arena": 2267.9,
-      "se": 30.2,
-      "games": 500,
-      "def": "7985aa189ce6e734"
+      "arena": 2327.3,
+      "se": 17.5,
+      "games": 1800,
+      "def": "2117dcc2e613ac76"
     },
     "2500": {
-      "arena": 2276.1,
-      "se": 32.7,
-      "games": 740,
-      "def": "1cd35ad083056af2"
-    },
-    "2552": {
-      "arena": 2301.7,
-      "se": 37.2,
-      "games": 320,
-      "def": "e29ff4469ce38e8d"
+      "arena": 2393.3,
+      "se": 19.3,
+      "games": 1800,
+      "def": "24a68d3ac0b0dc2b"
     },
     "2600": {
-      "arena": 2332,
-      "se": 35.3,
-      "games": 500,
-      "def": "fe2e8c3c2bdc4324"
+      "arena": 2399.1,
+      "se": 19.9,
+      "games": 1800,
+      "def": "da8bd432529dd1d9"
     },
     "2700": {
-      "arena": 2369.3,
-      "se": 36.7,
-      "games": 660,
-      "def": "0892c0943eef404a"
+      "arena": 2386.2,
+      "se": 20.4,
+      "games": 1800,
+      "def": "dc86df0ec5e15c49"
     },
-    "2734": {
-      "arena": 2392.9,
-      "se": 39.6,
-      "games": 320,
-      "def": "5e943e6ad436d1f4"
+    "50L": {
+      "arena": 250.9,
+      "se": 37.5,
+      "games": 480,
+      "def": "c62348c3ee0c7893"
     },
-    "2800": {
-      "arena": 2437.5,
-      "se": 39.2,
-      "games": 560,
-      "def": "8217c9b4c2f08387"
+    "bot:morae@857ab9bd6f8f3380": {
+      "arena": 343.1,
+      "se": 35.5,
+      "games": 480,
+      "def": "857ab9bd6f8f3380"
     },
-    "250L": {
-      "arena": 233.8,
-      "se": 64.3,
-      "games": 160,
-      "def": "ad21fee317e119ed"
+    "bot:kongi@f3f43062d31113f9": {
+      "arena": 345.2,
+      "se": 35.4,
+      "games": 480,
+      "def": "f3f43062d31113f9"
     },
-    "400L": {
-      "arena": 280.7,
-      "se": 59.7,
-      "games": 320,
-      "def": "b11a2e1ecc37c497"
+    "bot:baram@130f1fa2362889de": {
+      "arena": 372.4,
+      "se": 34.7,
+      "games": 480,
+      "def": "130f1fa2362889de"
+    },
+    "bot:byeori@29ed93f2cb01b82e": {
+      "arena": 385.8,
+      "se": 35.1,
+      "games": 480,
+      "def": "29ed93f2cb01b82e"
+    },
+    "334L": {
+      "arena": 388.6,
+      "se": 34.8,
+      "games": 480,
+      "def": "2c4a0c7eb4c107f7"
+    },
+    "bot:kongi@5bedba12d1b2fd20": {
+      "arena": 397.9,
+      "se": 35,
+      "games": 480,
+      "def": "5bedba12d1b2fd20"
+    },
+    "bot:dotori@a346fd576f0803e6": {
+      "arena": 403.4,
+      "se": 34.5,
+      "games": 480,
+      "def": "a346fd576f0803e6"
     },
     "457L": {
-      "arena": 359.2,
-      "se": 60.5,
-      "games": 240,
+      "arena": 471,
+      "se": 30.6,
+      "games": 1700,
       "def": "bdfcb91f226ba7f7"
     },
-    "550L": {
-      "arena": 419.5,
-      "se": 56.9,
+    "bot:baram@880be0beeaa05d0b": {
+      "arena": 495.6,
+      "se": 34.3,
       "games": 480,
-      "def": "d4c879ed38df4740"
+      "def": "880be0beeaa05d0b"
+    },
+    "bot:dotori@6611f34c1ca7a745": {
+      "arena": 523.7,
+      "se": 34.2,
+      "games": 480,
+      "def": "6611f34c1ca7a745"
     },
     "595L": {
-      "arena": 456.8,
-      "se": 57.8,
-      "games": 320,
+      "arena": 545,
+      "se": 30.2,
+      "games": 2000,
       "def": "6639aa9772d90995"
     },
-    "700L": {
-      "arena": 569.1,
-      "se": 54.3,
-      "games": 560,
-      "def": "1cfc5d3a7f38e963"
+    "bot:byeori@292d529dec989066": {
+      "arena": 598.5,
+      "se": 33.1,
+      "games": 480,
+      "def": "292d529dec989066"
+    },
+    "bot:morae@26ae8df8b606aaa1": {
+      "arena": 604.7,
+      "se": 34.3,
+      "games": 480,
+      "def": "26ae8df8b606aaa1"
     },
     "720L": {
-      "arena": 590.5,
-      "se": 55.3,
-      "games": 320,
+      "arena": 666.9,
+      "se": 29.6,
+      "games": 2300,
       "def": "08ebfe12c283ef20"
     },
-    "850L": {
-      "arena": 730.4,
-      "se": 51.2,
-      "games": 560,
-      "def": "2cc0966a320f8593"
+    "736L": {
+      "arena": 682.2,
+      "se": 33.8,
+      "games": 480,
+      "def": "6cc8343762e4916a"
+    },
+    "853L": {
+      "arena": 830.4,
+      "se": 32.8,
+      "games": 480,
+      "def": "39fb40e4d4f8e363"
     },
     "868L": {
-      "arena": 756.6,
-      "se": 53.6,
-      "games": 320,
+      "arena": 845.4,
+      "se": 27.6,
+      "games": 1800,
       "def": "fd902ea275ed0829"
     },
     "976L": {
-      "arena": 888,
-      "se": 50.5,
-      "games": 320,
+      "arena": 970.6,
+      "se": 26.4,
+      "games": 1800,
       "def": "7a79ad51c23f8928"
     },
-    "1000L": {
-      "arena": 935.7,
-      "se": 46.6,
+    "1056L": {
+      "arena": 1069.9,
+      "se": 29.3,
       "games": 480,
-      "def": "0e848c806bf90de1"
+      "def": "1373db332fee0bff"
     },
     "1102L": {
-      "arena": 1029.4,
-      "se": 46.5,
-      "games": 320,
+      "arena": 1111.9,
+      "se": 25,
+      "games": 1800,
       "def": "88998a4e0bed1238"
     },
-    "1150L": {
-      "arena": 1086.8,
-      "se": 42.9,
-      "games": 640,
-      "def": "1e119b781a27f33f"
-    },
-    "1400x16b1": {
-      "arena": 1117.2,
-      "se": 48.1,
-      "games": 160,
-      "def": "b5b5b83b8b9d4551"
+    "1161L": {
+      "arena": 1170.2,
+      "se": 28.4,
+      "games": 480,
+      "def": "1770cca9d8606cb2"
     },
     "1240L": {
-      "arena": 1126.3,
-      "se": 44.7,
-      "games": 400,
+      "arena": 1210.7,
+      "se": 24.2,
+      "games": 1800,
       "def": "9a7a44f364591ac7"
     },
-    "1300L": {
-      "arena": 1151.7,
-      "se": 41.4,
-      "games": 880,
-      "def": "68631ee7541d5953"
+    "1400x16s9.5k1": {
+      "arena": 1232,
+      "se": 23.3,
+      "games": 1960,
+      "def": "ed5fad5d9c9f394a"
     },
-    "1450L": {
-      "arena": 1169.8,
-      "se": 41.9,
-      "games": 640,
-      "def": "61ca60424416dc57"
+    "1400x16s9.5k1b0.7": {
+      "arena": 1244.2,
+      "se": 23.4,
+      "games": 1960,
+      "def": "9ebd8504e62ab8b9"
     },
-    "1400x16b0.7": {
-      "arena": 1215.4,
-      "se": 44.9,
-      "games": 320,
-      "def": "e02e364fc3c265e8"
-    },
-    "1400x16b0.5": {
-      "arena": 1257,
-      "se": 45,
-      "games": 320,
-      "def": "8d577cf3723a4ef8"
-    },
-    "1400x16b0.25": {
-      "arena": 1282.8,
-      "se": 48.9,
-      "games": 160,
-      "def": "06df3e67e67635a6"
-    },
-    "1400x16": {
-      "arena": 1318,
-      "se": 40.2,
-      "games": 930,
-      "def": "629b8bad3535ce4d"
-    },
-    "1400x12": {
-      "arena": 1340.5,
-      "se": 40.9,
+    "bot:bulkkot@4033b6f95a69a1cb": {
+      "arena": 1249.3,
+      "se": 26.5,
       "games": 480,
-      "def": "f38bdbb94138f31c"
+      "def": "4033b6f95a69a1cb"
     },
-    "1500g": {
-      "arena": 1486.7,
-      "se": 38.4,
-      "games": 320,
-      "def": "6953deafbfc7836e"
+    "1391x16s7": {
+      "arena": 1365.8,
+      "se": 28.5,
+      "games": 480,
+      "def": "5931d56e11f99cf4"
     },
-    "1556g": {
-      "arena": 1590.8,
-      "se": 31.4,
-      "games": 320,
-      "def": "5ef976666280e2a8"
+    "1436go2q0.3": {
+      "arena": 1462.5,
+      "se": 26,
+      "games": 480,
+      "def": "0f3dde094599ee85"
     },
-    "1640g": {
-      "arena": 1680.4,
-      "se": 30.6,
-      "games": 320,
-      "def": "ad4c3235149fd31d"
+    "1484g": {
+      "arena": 1476.7,
+      "se": 20.9,
+      "games": 1960,
+      "def": "962523974f44b2cb"
     },
-    "1749g": {
-      "arena": 1776,
-      "se": 28.6,
-      "games": 320,
-      "def": "dc0ee2b669f1b0cf"
+    "bot:miro@c0dcf1e1d431bb90": {
+      "arena": 1482.7,
+      "se": 24.3,
+      "games": 480,
+      "def": "c0dcf1e1d431bb90"
     },
-    "1851g": {
-      "arena": 1866.8,
-      "se": 27.1,
-      "games": 320,
-      "def": "cd806e83a1264821"
+    "1530go2q0.3": {
+      "arena": 1536.4,
+      "se": 24.8,
+      "games": 480,
+      "def": "93fea2ece9288454"
     },
-    "1957g": {
-      "arena": 1947.5,
-      "se": 22.7,
-      "games": 320,
-      "def": "11c7930b1467187d"
+    "1577g": {
+      "arena": 1554.5,
+      "se": 19,
+      "games": 2120,
+      "def": "57016eb8ecae275c"
     },
-    "2055g": {
-      "arena": 2045.1,
-      "se": 22.7,
-      "games": 320,
-      "def": "89530817def222fb"
+    "bot:seongbyeok@a52448d088c6eeff": {
+      "arena": 1573.2,
+      "se": 24.3,
+      "games": 480,
+      "def": "a52448d088c6eeff"
     },
-    "2189g": {
-      "arena": 2128.4,
-      "se": 27.7,
-      "games": 320,
-      "def": "7affe7b7c663a4db"
+    "1623go2q0.3": {
+      "arena": 1594.7,
+      "se": 23.5,
+      "games": 480,
+      "def": "363af03c9406c219"
     },
-    "2355g": {
-      "arena": 2253.8,
-      "se": 30.3,
-      "games": 320,
-      "def": "5ff8dee3644d4647"
+    "bot:seongbyeok@d77f592dd9105498": {
+      "arena": 1618.3,
+      "se": 24.6,
+      "games": 480,
+      "def": "d77f592dd9105498"
     },
-    "2552g": {
-      "arena": 2307.8,
-      "se": 32.8,
-      "games": 320,
-      "def": "a0f2536230f3adeb"
+    "1670g": {
+      "arena": 1661.3,
+      "se": 17.1,
+      "games": 1800,
+      "def": "e189317a6507a6ba"
     },
-    "2734g": {
-      "arena": 2391,
-      "se": 33.8,
-      "games": 320,
-      "def": "aac0d9566708ed22"
+    "bot:beongae@30fc9ffba4ffebff": {
+      "arena": 1715.6,
+      "se": 20.2,
+      "games": 480,
+      "def": "30fc9ffba4ffebff"
     },
-    "2800x4s0.3": {
-      "arena": 2453,
-      "se": 46.3,
-      "games": 160,
-      "def": "c6c73ae81886c399"
+    "1717go2q0.3": {
+      "arena": 1732.5,
+      "se": 22.4,
+      "games": 480,
+      "def": "19627a2c13505a3a"
     },
-    "2800x4s0.2": {
-      "arena": 2480.4,
-      "se": 42.2,
-      "games": 320,
-      "def": "1aadbd4b9c162c03"
+    "1762g": {
+      "arena": 1742,
+      "se": 14.9,
+      "games": 1960,
+      "def": "e8d5d79a75be5052"
     },
-    "2800x4s0.2g": {
-      "arena": 2499.7,
-      "se": 35.3,
-      "games": 320,
-      "def": "ffe564a764782f74"
+    "1811go2q0.3": {
+      "arena": 1807.9,
+      "se": 20.8,
+      "games": 480,
+      "def": "dd761d812a354be7"
+    },
+    "bot:yeou@6392aa108672b8ea": {
+      "arena": 1848.4,
+      "se": 20.2,
+      "games": 480,
+      "def": "6392aa108672b8ea"
+    },
+    "1855g": {
+      "arena": 1852.5,
+      "se": 12.6,
+      "games": 2120,
+      "def": "bd628420dee12784"
+    },
+    "bot:yeou@f1b6bacd027e65a9": {
+      "arena": 1876.2,
+      "se": 21.7,
+      "games": 480,
+      "def": "f1b6bacd027e65a9"
+    },
+    "1892g": {
+      "arena": 1907.8,
+      "se": 19.8,
+      "games": 480,
+      "def": "408266ad3ae383a1"
+    },
+    "1948g": {
+      "arena": 1982.7,
+      "se": 10.9,
+      "games": 1800,
+      "def": "a593b5064c27ee4b"
+    },
+    "1969g": {
+      "arena": 1986.7,
+      "se": 17.7,
+      "games": 480,
+      "def": "a819e3a06a91dad2"
+    },
+    "2041g": {
+      "arena": 2050.3,
+      "se": 11.1,
+      "games": 1800,
+      "def": "11e388c9ca771c92"
+    },
+    "2085g": {
+      "arena": 2133.5,
+      "se": 19.8,
+      "games": 480,
+      "def": "90751b7bd6cc741f"
+    },
+    "bot:seogo@06db764e1996689d": {
+      "arena": 2138.8,
+      "se": 19.6,
+      "games": 480,
+      "def": "06db764e1996689d"
+    },
+    "2134g": {
+      "arena": 2139,
+      "se": 12.4,
+      "games": 1960,
+      "def": "0c6ad1da2b29d033"
+    },
+    "2227g": {
+      "arena": 2215.3,
+      "se": 14.8,
+      "games": 1800,
+      "def": "f047aadea5eb24b3"
+    },
+    "2319g": {
+      "arena": 2264.6,
+      "se": 16.7,
+      "games": 1800,
+      "def": "1b93cabcd8676766"
+    },
+    "2403g": {
+      "arena": 2316,
+      "se": 18,
+      "games": 1800,
+      "def": "2339b487e76e3839"
+    },
+    "2477g": {
+      "arena": 2356.6,
+      "se": 18.7,
+      "games": 1800,
+      "def": "7f37cb4771538259"
+    },
+    "2800x5g": {
+      "arena": 2464.9,
+      "se": 25.6,
+      "games": 480,
+      "def": "3ac61e004e1661f6"
     },
     "2800x4": {
-      "arena": 2535.5,
-      "se": 40.4,
-      "games": 660,
-      "def": "4bec2af2660c15fd"
+      "arena": 2467.1,
+      "se": 21.4,
+      "games": 1800,
+      "def": "8446ce8f91128c96"
     },
     "2800x3g": {
-      "arena": 2566.8,
-      "se": 34.3,
-      "games": 320,
-      "def": "c4a218a503aa9d9c"
+      "arena": 2513.7,
+      "se": 21.9,
+      "games": 1800,
+      "def": "df7046c2247a4d1f"
     },
-    "2800x3": {
-      "arena": 2569.5,
-      "se": 41.4,
-      "games": 800,
-      "def": "a961f5a983414462"
-    },
-    "2800x2s0.15": {
-      "arena": 2630.9,
-      "se": 47,
-      "games": 160,
-      "def": "373ce4b5fd1bde74"
-    },
-    "2800x2": {
-      "arena": 2635.5,
-      "se": 42.3,
-      "games": 740,
-      "def": "b93c1f98a7034fba"
-    },
-    "2800x2s0.05": {
-      "arena": 2662,
-      "se": 43.9,
-      "games": 320,
-      "def": "3f46721cc92f9614"
+    "2800x2s0.07g": {
+      "arena": 2576,
+      "se": 26.1,
+      "games": 480,
+      "def": "bb96f29df07c941b"
     },
     "2800x2s0.05g": {
-      "arena": 2670.3,
-      "se": 40.1,
-      "games": 320,
-      "def": "98f2ee00188b14f3"
+      "arena": 2588.4,
+      "se": 23.1,
+      "games": 1200,
+      "def": "d6ba80c3a5431e1d"
     },
-    "2800x2s0.02": {
-      "arena": 2688.1,
-      "se": 45.8,
-      "games": 160,
-      "def": "0d9847ad2bb04fa5"
+    "2800x2": {
+      "arena": 2596.6,
+      "se": 22.4,
+      "games": 1500,
+      "def": "88094d85a6978341"
     },
     "max": {
-      "arena": 2718.9,
-      "se": 42.2,
-      "games": 770,
-      "def": "e34bd760c94533e8"
+      "arena": 2617.8,
+      "se": 23.8,
+      "games": 900,
+      "def": "d977ff9880ce2305"
+    },
+    "best": {
+      "arena": 2662.1,
+      "se": 27.2,
+      "games": 480,
+      "def": "9164dcae5342f387"
     }
   }
 }

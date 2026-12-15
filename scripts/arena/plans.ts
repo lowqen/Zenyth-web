@@ -255,6 +255,9 @@ export function policyHash(): string | null {
 
 /** 이름이 가리키는 지금 정의의 세기 해시. 명단 봇은 이름에 든 해시, 없어진 이름은 null. */
 export function currentDef(name: string): string | null {
+  // 명단 봇의 이름은 잰 때의 세기 해시를 담고 있다(`rosterName`). 정의가 바뀌어 지금 명단에 없는 옛 이름도 그 해시가 정의다.
+  const at = /^bot:[^@]+@([0-9a-f]{16})$/.exec(name);
+  if (at) return at[1]!;
   try {
     return strengthHash(arenaBot(name));
   } catch {
