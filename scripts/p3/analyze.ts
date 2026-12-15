@@ -24,7 +24,9 @@ const dir = resolve(opt("dir"));
 const MAIN_MOVES = Number(opt("main-moves", "70000"));
 const MIN_VISITS = 30;
 const CLAMP = 5;
-const DECIDED = Math.log(19);
+/** 결판 기준(최선 승률). B1h 는 95%. `--decided 0.99` 로 넓혀 볼 수 있다. */
+const DECIDED_P = Number(opt("decided", "0.95"));
+const DECIDED = Math.log(DECIDED_P / (1 - DECIDED_P));
 const FORCED = 2;
 
 interface Seg {
@@ -134,20 +136,29 @@ interface Row {
   kata: number | null;
   rapfi: number | null;
 }
+/** 잴 수 없었던 까닭(사람 · 봇마다). */
+const why = { human: new Map<string, number>(), bot: new Map<string, number>() };
+let whyKind: "human" | "bot" = "human";
+const skip = (k: string) => {
+  why[whyKind].set(k, (why[whyKind].get(k) ?? 0) + 1);
+  return null;
+};
 function kataLoss(id: string, ply: number, played: string): number | null {
   const a = res.get(`${id}#${ply}`);
   const b = res.get(`${id}#${ply + 1}`);
-  if (!a) return null;
+  if (!a) return skip("결과 없음");
   const best = logit(a.mi[0]![2]);
-  if (Math.abs(best) >= DECIDED) return null;
+  if (best >= DECIDED) return skip("결판(이김)");
+  if (best <= -DECIDED) return skip("결판(짐)");
   // 두 번째 후보가 MIN_VISITS 도 못 받았으면 외길로 본다.
   const second = a.mi[1];
-  if (!second || best - logit(second[2]) >= FORCED) return null;
+  if (!second) return skip("외길(둘째 후보 visits 모자람)");
+  if (best - logit(second[2]) >= FORCED) return skip("외길(둘째 후보 손실 2 넘음)");
   const at = a.mi.find((x) => x[0] === played.toUpperCase());
   let own: number;
   if (at && at[1] >= MIN_VISITS) own = logit(at[2]);
   else if (b) own = -logit(b.root);
-  else return null;
+  else return skip("둔 뒤 값 없음");
   return Math.max(0, best - own);
 }
 
@@ -162,6 +173,7 @@ function rowsOf(suffix: string): Row[] {
     s.side.map((side, k) => {
       const ply = s.start + k;
       const played = movesOf.get(s.id)![ply]![1];
+      whyKind = s.kind;
       return {
         kind: s.kind,
         side,
@@ -226,6 +238,13 @@ function summary(label: string, rs: Row[]) {
   }
 }
 
+for (const k of ["human", "bot"] as const) {
+  const m = why[k];
+  const n = rows.filter((r) => r.kind === k).length;
+  console.log(
+    `${k === "human" ? "사람" : "봇"} 잴 수 없음: ${[...m].map(([w, c]) => `${w} ${((100 * c) / n).toFixed(0)}%`).join(" · ")}`,
+  );
+}
 console.log(`\n손실(로짓, 같은 수끼리) — 구간 경계 ${LOSS_EDGES.slice(1).join(" · ")}`);
 summary("전체", rows);
 summary(
