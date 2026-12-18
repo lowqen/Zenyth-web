@@ -702,6 +702,8 @@ export function plan(name: string): GameSpec[] {
   if (name === "final-fix-score") return finalFixScore();
   if (name === "fix-free") return finalColor("free", 1_500_000);
   if (name === "fix-t10") return finalColor("t10", 1_600_000);
+  // P4(2026-12-18): 첫 수 이후 교환을 지금 단계 이름으로(재조사의 `final-swap` 은 final-fix 전 단계였다).
+  if (name === "fix-swap") return finalColor("swap", 1_700_000);
   if (name === "roster-all") return roster(`roster:${ROSTER.map((b) => b.id).join(",")}`);
   if (name.startsWith("roster")) return roster(name);
   switch (name) {
