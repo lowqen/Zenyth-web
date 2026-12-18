@@ -1,5 +1,5 @@
 import calibrationJson from "../../../content/bots/arena-calibration.json";
-import freeJson from "../../../content/bots/free-renju.json";
+import colorJson from "../../../content/bots/color-advantage.json";
 import scaleJson from "../../../content/bots/arena-scale.json";
 import { fromKey, moveKey } from "../model/move";
 import { tf } from "../model/pos-key";
@@ -110,23 +110,32 @@ export function exclusionOf(
   return null;
 }
 
-interface FreeBand {
+interface AdvBand {
   from: number;
   to: number;
-  advantage: number;
+  use: number;
 }
-const FREE_BANDS = (freeJson as unknown as { bands: FreeBand[] }).bands;
+type AdvKind = "free" | "swapFirst" | "t10";
+const ADV = colorJson as unknown as Record<AdvKind, { bands: AdvBand[] }>;
 
 /**
- * 흑을 쥔 쪽의 이점(레이팅). 자유 렌주만 아레나로 잰 값(§4.5)이고 개시 규칙이 있으면 0 이다. 첫 수 이후 교환도 0:
- * 봇이 흑이면 첫 수를 가장자리(h2)에 두고 사람이 교환을 마다할 수 있어, 자유 렌주의 흑 이점이 그대로 서지 않는다.
- * 정확한 값은 아레나 재측정 때 따로 잰다(설계 «마무리 2단계»).
+ * 흑을 쥔 쪽의 이점(레이팅). 4단계 P4(`content/bots/color-advantage.json`, `scripts/arena/p4.ts`)가 자유 렌주 · 첫 수 이후
+ * 교환 · 타라구치-10 마다 레이팅대별로 잰 값의 `use`(95% 범위가 0 을 걸치면 0)다. 기준 대국(균형 개시)은 0 이다.
+ * 레이팅대는 봇의 표시 레이팅으로 고른다.
  */
 export function blackAdvantage(g: Pick<MyGame, "rule" | "opening">, botRating: number): number {
-  if (g.rule === "taraguchi10") return 0;
-  if (g.opening !== "none") return 0;
-  const b = FREE_BANDS.find((x) => botRating >= x.from && botRating < x.to) ?? FREE_BANDS.at(-1)!;
-  return b.advantage;
+  const kind: AdvKind | null =
+    g.rule === "taraguchi10"
+      ? "t10"
+      : g.opening === "none"
+        ? "free"
+        : g.opening === "swapFirst"
+          ? "swapFirst"
+          : null;
+  if (!kind) return 0;
+  const bands = ADV[kind].bands;
+  const b = bands.find((x) => botRating >= x.from && botRating < x.to) ?? bands.at(-1)!;
+  return b.use;
 }
 
 interface ScaleBand {

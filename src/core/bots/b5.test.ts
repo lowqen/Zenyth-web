@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import colorJson from "../../../content/bots/color-advantage.json";
 import {
   ADAPT,
   ADAPTIVE,
@@ -48,6 +49,14 @@ const bot = (id: string, rating: number, family = id): BotInfo => ({
 });
 const BOTS = [bot("a", 1700), bot("b", 1800), bot("c", 1900), bot("d", 2000), bot("e", 2100)];
 const lookup = (id: string) => BOTS.find((b) => b.id === id);
+
+/** `color-advantage.json` 에서 그 레이팅대의 `use`. */
+const useOf = (kind: "free" | "swapFirst" | "t10", rating: number): number => {
+  const bands = (
+    colorJson as unknown as Record<string, { bands: { from: number; to: number; use: number }[] }>
+  )[kind]!.bands;
+  return (bands.find((b) => rating >= b.from && rating < b.to) ?? bands.at(-1)!).use;
+};
 
 function game(over: Partial<MyGame> & { botId: string; score: number }, i = 0): MyGame {
   return {
@@ -189,19 +198,22 @@ describe("내 렌주 레이팅 — 넣는 판과 무게", () => {
     expect(weighGames(rows, look, SHA).counted.at(-1)!.weight).toBeCloseTo(1 / 2, 9);
   });
 
-  it("흑백 이점: 자유 렌주만 아레나 값, 개시 규칙 · 첫 수 교환은 0(재측정 때 확인)", () => {
-    expect(blackAdvantage({ rule: "taraguchi10", opening: null }, 2200)).toBe(0);
+  it("흑백 이점: 규칙 · 개시마다 color-advantage.json 의 use, 기준 대국(균형)은 0", () => {
+    expect(blackAdvantage({ rule: "taraguchi10", opening: null }, 2200)).toBe(useOf("t10", 2200));
     expect(blackAdvantage({ rule: "renju", opening: "balanced" }, 2200)).toBe(0);
-    expect(blackAdvantage({ rule: "renju", opening: "none" }, 2200)).toBe(336);
-    expect(blackAdvantage({ rule: "renju", opening: "none" }, 1700)).toBe(148);
-    expect(blackAdvantage({ rule: "renju", opening: "swapFirst" }, 1700)).toBe(0);
+    expect(blackAdvantage({ rule: "renju", opening: "none" }, 2200)).toBe(useOf("free", 2200));
+    expect(blackAdvantage({ rule: "renju", opening: "none" }, 1700)).toBe(useOf("free", 1700));
+    expect(blackAdvantage({ rule: "renju", opening: "swapFirst" }, 1700)).toBe(
+      useOf("swapFirst", 1700),
+    );
+    expect(blackAdvantage({ rule: "taraguchi10", opening: null }, 1700)).toBe(useOf("t10", 1700));
     const rows = [
       game({ botId: "c", score: 1, rule: "renju", opening: "none", humanColor: "black" }),
       game({ botId: "c", score: 1, rule: "renju", opening: "none", humanColor: "white" }, 1),
     ];
     const [b, w] = weighGames(rows, lookup, SHA).counted;
-    expect(b!.advantage).toBe(148);
-    expect(w!.advantage).toBe(-148);
+    expect(b!.advantage).toBe(useOf("free", 1900));
+    expect(w!.advantage).toBe(-useOf("free", 1900));
   });
 });
 
