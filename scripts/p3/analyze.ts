@@ -1,13 +1,15 @@
 /**
  * P3 KataGomo 결과(시험 · 본 실행) — `sample.ts` 의 토막을 KataGomo 로 잰 값(`vast.ps1 batch` 결과)과 Rapfi 값을 견준다.
  *
- *   pnpm exec tsx scripts/p3/analyze.ts --dir work/p3/test [--main-moves 70000] [--dph 0.3]
+ *   pnpm exec tsx scripts/p3/analyze.ts --dir work/p3/test [--main-moves 70000] [--dph 0.3] [--decided 0.99] [--rows rows.json]
+ *
+ * `--rows` 는 수마다 [사람 0 · 봇 1, 판, 둔 쪽, 수 번호, KataGomo 손실, Rapfi 손실] 을 써 두어 `cross.ts` 가 읽는다.
  *
  * 손실은 두 잣대 모두 둘 차례 쪽 승률의 로짓(Rapfi 는 ev / 200)이고 ±5 에서 자른다. KataGomo 의 둔 수 값은 그 수의
  * visits 가 `MIN_VISITS` 이상이면 후보 값을, 아니면 둔 뒤 국면의 값(뒤집음)을 쓴다. 결판난 국면(최선 승률 95% 넘음 ·
  * 5% 아래)과 외길(두 번째 후보와 로짓 2 넘게 차이)은 B1h 처럼 뺀다.
  */
-import { createReadStream, readFileSync, readdirSync } from "node:fs";
+import { createReadStream, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { createGunzip } from "node:zlib";
@@ -185,6 +187,27 @@ function rowsOf(suffix: string): Row[] {
   );
 }
 const rows = rowsOf("");
+const rowsOut = args.includes("--rows") ? opt("rows") : null;
+if (rowsOut) {
+  const r3 = (x: number | null) => (x === null ? null : Math.round(x * 1000) / 1000);
+  const out = index.segs.flatMap((sg, i) =>
+    rows
+      .slice(i * index.seg, (i + 1) * index.seg)
+      .map((r) => [
+        r.kind === "human" ? 0 : 1,
+        (sg as Seg & { game: number }).game,
+        r.side,
+        r.ply,
+        r3(r.kata),
+        r3(r.rapfi),
+      ]),
+  );
+  writeFileSync(
+    resolve(rowsOut),
+    JSON.stringify({ decided: DECIDED_P, visits: index.visits, rows: out }),
+  );
+  console.log(`수 ${out.length}개를 ${rowsOut} 에 썼어요`);
+}
 
 const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length;
 function pearson(x: number[], y: number[]) {

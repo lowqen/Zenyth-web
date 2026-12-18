@@ -1,0 +1,904 @@
+{
+  "method": "docs/봇-대국-설계.md §8 P3, scripts/p3/cross.ts",
+  "decided": 0.99,
+  "visits": 3000,
+  "humanGames": 10198,
+  "botGames": 4126,
+  "boot": 1000,
+  "p2": {
+    "a": 1.0668,
+    "b": -31.8,
+    "a95": [0.9739, 1.1554],
+    "b95": [-217.4, 157.2]
+  },
+  "result": [
+    {
+      "variant": "own",
+      "lines": [
+        {
+          "yard": "Rapfi",
+          "a": 1.1062,
+          "b": -98.8,
+          "anchors": 28,
+          "humanMoves": 45832,
+          "range": [1440, 2849],
+          "bots": [
+            {
+              "bot": "2400",
+              "arena": 2327,
+              "human": 2565,
+              "moves": 680
+            },
+            {
+              "bot": "2300",
+              "arena": 2256,
+              "human": 2415,
+              "moves": 621
+            },
+            {
+              "bot": "2227g",
+              "arena": 2215,
+              "human": 2325,
+              "moves": 628
+            },
+            {
+              "bot": "1900",
+              "arena": 1902,
+              "human": 1815,
+              "moves": 576
+            },
+            {
+              "bot": "2041g",
+              "arena": 2050,
+              "human": 2070,
+              "moves": 592
+            },
+            {
+              "bot": "1948g",
+              "arena": 1983,
+              "human": 2005,
+              "moves": 517
+            },
+            {
+              "bot": "1800",
+              "arena": 1754,
+              "human": 1805,
+              "moves": 500
+            },
+            {
+              "bot": "2134g",
+              "arena": 2139,
+              "human": 2250,
+              "moves": 613
+            },
+            {
+              "bot": "2600",
+              "arena": 2399,
+              "human": 2620,
+              "moves": 1000
+            },
+            {
+              "bot": "2477g",
+              "arena": 2357,
+              "human": 2620,
+              "moves": 812
+            },
+            {
+              "bot": "2100",
+              "arena": 2109,
+              "human": 2100,
+              "moves": 570
+            },
+            {
+              "bot": "2500",
+              "arena": 2393,
+              "human": 2570,
+              "moves": 847
+            },
+            {
+              "bot": "2000",
+              "arena": 2000,
+              "human": 1990,
+              "moves": 644
+            },
+            {
+              "bot": "1484g",
+              "arena": 1477,
+              "human": 1670,
+              "moves": 282
+            },
+            {
+              "bot": "1500",
+              "arena": 1506,
+              "human": 1630,
+              "moves": 220
+            },
+            {
+              "bot": "2403g",
+              "arena": 2316,
+              "human": 2605,
+              "moves": 791
+            },
+            {
+              "bot": "2319g",
+              "arena": 2265,
+              "human": 2490,
+              "moves": 648
+            },
+            {
+              "bot": "2200",
+              "arena": 2186,
+              "human": 2160,
+              "moves": 572
+            },
+            {
+              "bot": "2800x4",
+              "arena": 2467,
+              "human": 2670,
+              "moves": 1144
+            },
+            {
+              "bot": "1762g",
+              "arena": 1742,
+              "human": 1690,
+              "moves": 420
+            },
+            {
+              "bot": "2800x2",
+              "arena": 2597,
+              "human": 2950,
+              "moves": 1037
+            },
+            {
+              "bot": "2700",
+              "arena": 2386,
+              "human": 2590,
+              "moves": 1013
+            },
+            {
+              "bot": "2800x2s0.05g",
+              "arena": 2588,
+              "human": 2870,
+              "moves": 901
+            },
+            {
+              "bot": "2800x3g",
+              "arena": 2514,
+              "human": 2725,
+              "moves": 1130
+            },
+            {
+              "bot": "1400x16s9.5k1",
+              "arena": 1232,
+              "human": 1400,
+              "moves": 126
+            },
+            {
+              "bot": "1700",
+              "arena": 1660,
+              "human": 1725,
+              "moves": 338
+            },
+            {
+              "bot": "1600",
+              "arena": 1562,
+              "human": 1600,
+              "moves": 313
+            },
+            {
+              "bot": "1577g",
+              "arena": 1554,
+              "human": 1650,
+              "moves": 317
+            },
+            {
+              "bot": "1670g",
+              "arena": 1661,
+              "human": 1700,
+              "moves": 383
+            },
+            {
+              "bot": "1855g",
+              "arena": 1852,
+              "human": 1850,
+              "moves": 444
+            },
+            {
+              "bot": "1391",
+              "arena": 1436,
+              "human": 1795,
+              "moves": 191
+            },
+            {
+              "bot": "1400x16s9.5k1b0.7",
+              "arena": 1244,
+              "human": 1265,
+              "moves": 108
+            }
+          ]
+        },
+        {
+          "yard": "KataGomo",
+          "a": 1.0248,
+          "b": 124.9,
+          "anchors": 30,
+          "humanMoves": 53870,
+          "range": [1434, 2849],
+          "bots": [
+            {
+              "bot": "2400",
+              "arena": 2327,
+              "human": 2545,
+              "moves": 737
+            },
+            {
+              "bot": "2300",
+              "arena": 2256,
+              "human": 2530,
+              "moves": 717
+            },
+            {
+              "bot": "2227g",
+              "arena": 2215,
+              "human": 2395,
+              "moves": 720
+            },
+            {
+              "bot": "1900",
+              "arena": 1902,
+              "human": 1980,
+              "moves": 710
+            },
+            {
+              "bot": "2041g",
+              "arena": 2050,
+              "human": 2175,
+              "moves": 746
+            },
+            {
+              "bot": "1948g",
+              "arena": 1983,
+              "human": 2090,
+              "moves": 596
+            },
+            {
+              "bot": "1800",
+              "arena": 1754,
+              "human": 1900,
+              "moves": 601
+            },
+            {
+              "bot": "2134g",
+              "arena": 2139,
+              "human": 2335,
+              "moves": 703
+            },
+            {
+              "bot": "2600",
+              "arena": 2399,
+              "human": 2635,
+              "moves": 954
+            },
+            {
+              "bot": "2477g",
+              "arena": 2357,
+              "human": 2595,
+              "moves": 810
+            },
+            {
+              "bot": "2100",
+              "arena": 2109,
+              "human": 2230,
+              "moves": 701
+            },
+            {
+              "bot": "2500",
+              "arena": 2393,
+              "human": 2520,
+              "moves": 845
+            },
+            {
+              "bot": "2000",
+              "arena": 2000,
+              "human": 2040,
+              "moves": 734
+            },
+            {
+              "bot": "1484g",
+              "arena": 1477,
+              "human": 1670,
+              "moves": 329
+            },
+            {
+              "bot": "1500",
+              "arena": 1506,
+              "human": 1495,
+              "moves": 256
+            },
+            {
+              "bot": "2403g",
+              "arena": 2316,
+              "human": 2550,
+              "moves": 817
+            },
+            {
+              "bot": "2319g",
+              "arena": 2265,
+              "human": 2480,
+              "moves": 720
+            },
+            {
+              "bot": "2200",
+              "arena": 2186,
+              "human": 2330,
+              "moves": 664
+            },
+            {
+              "bot": "2800x4",
+              "arena": 2467,
+              "human": 2685,
+              "moves": 1151
+            },
+            {
+              "bot": "1577g",
+              "arena": 1554,
+              "human": 1760,
+              "moves": 405
+            },
+            {
+              "bot": "1762g",
+              "arena": 1742,
+              "human": 1795,
+              "moves": 519
+            },
+            {
+              "bot": "1855g",
+              "arena": 1852,
+              "human": 2050,
+              "moves": 570
+            },
+            {
+              "bot": "2800x2",
+              "arena": 2597,
+              "human": 2945,
+              "moves": 997
+            },
+            {
+              "bot": "1670g",
+              "arena": 1661,
+              "human": 1700,
+              "moves": 483
+            },
+            {
+              "bot": "2700",
+              "arena": 2386,
+              "human": 2545,
+              "moves": 1026
+            },
+            {
+              "bot": "2800x2s0.05g",
+              "arena": 2588,
+              "human": 2960,
+              "moves": 902
+            },
+            {
+              "bot": "2800x3g",
+              "arena": 2514,
+              "human": 2805,
+              "moves": 1123
+            },
+            {
+              "bot": "1400x16s9.5k1",
+              "arena": 1232,
+              "human": 1520,
+              "moves": 203
+            },
+            {
+              "bot": "1400x16s9.5k1b0.7",
+              "arena": 1244,
+              "human": 1565,
+              "moves": 156
+            },
+            {
+              "bot": "1700",
+              "arena": 1660,
+              "human": 1935,
+              "moves": 477
+            },
+            {
+              "bot": "1600",
+              "arena": 1562,
+              "human": 1665,
+              "moves": 375
+            },
+            {
+              "bot": "1391",
+              "arena": 1436,
+              "human": 1635,
+              "moves": 234
+            }
+          ]
+        }
+      ],
+      "at": [
+        {
+          "display": 1600,
+          "rapfi": 1593,
+          "rapfiSd": 31,
+          "kata": 1693,
+          "kataSd": 27,
+          "delta": 99,
+          "deltaSd": 36,
+          "limit": 82,
+          "within": false
+        },
+        {
+          "display": 2000,
+          "rapfi": 2008,
+          "rapfiSd": 16,
+          "kata": 2077,
+          "kataSd": 15,
+          "delta": 69,
+          "deltaSd": 19,
+          "limit": 44,
+          "within": false
+        },
+        {
+          "display": 2400,
+          "rapfi": 2423,
+          "rapfiSd": 13,
+          "kata": 2461,
+          "kataSd": 13,
+          "delta": 38,
+          "deltaSd": 15,
+          "limit": 38,
+          "within": false
+        }
+      ]
+    },
+    {
+      "variant": "both",
+      "lines": [
+        {
+          "yard": "Rapfi",
+          "a": 1.1052,
+          "b": -96.2,
+          "anchors": 28,
+          "humanMoves": 37270,
+          "range": [1442, 2849],
+          "bots": [
+            {
+              "bot": "2400",
+              "arena": 2327,
+              "human": 2525,
+              "moves": 533
+            },
+            {
+              "bot": "2300",
+              "arena": 2256,
+              "human": 2385,
+              "moves": 475
+            },
+            {
+              "bot": "2227g",
+              "arena": 2215,
+              "human": 2350,
+              "moves": 506
+            },
+            {
+              "bot": "1900",
+              "arena": 1902,
+              "human": 1775,
+              "moves": 462
+            },
+            {
+              "bot": "2041g",
+              "arena": 2050,
+              "human": 2100,
+              "moves": 490
+            },
+            {
+              "bot": "1948g",
+              "arena": 1983,
+              "human": 1960,
+              "moves": 398
+            },
+            {
+              "bot": "1800",
+              "arena": 1754,
+              "human": 1855,
+              "moves": 397
+            },
+            {
+              "bot": "2134g",
+              "arena": 2139,
+              "human": 2235,
+              "moves": 480
+            },
+            {
+              "bot": "2600",
+              "arena": 2399,
+              "human": 2645,
+              "moves": 784
+            },
+            {
+              "bot": "2477g",
+              "arena": 2357,
+              "human": 2640,
+              "moves": 653
+            },
+            {
+              "bot": "2100",
+              "arena": 2109,
+              "human": 2110,
+              "moves": 450
+            },
+            {
+              "bot": "2500",
+              "arena": 2393,
+              "human": 2575,
+              "moves": 671
+            },
+            {
+              "bot": "2000",
+              "arena": 2000,
+              "human": 2010,
+              "moves": 508
+            },
+            {
+              "bot": "1484g",
+              "arena": 1477,
+              "human": 1640,
+              "moves": 218
+            },
+            {
+              "bot": "1500",
+              "arena": 1506,
+              "human": 1675,
+              "moves": 159
+            },
+            {
+              "bot": "2403g",
+              "arena": 2316,
+              "human": 2570,
+              "moves": 630
+            },
+            {
+              "bot": "2319g",
+              "arena": 2265,
+              "human": 2465,
+              "moves": 512
+            },
+            {
+              "bot": "2200",
+              "arena": 2186,
+              "human": 2215,
+              "moves": 451
+            },
+            {
+              "bot": "2800x4",
+              "arena": 2467,
+              "human": 2695,
+              "moves": 885
+            },
+            {
+              "bot": "1762g",
+              "arena": 1742,
+              "human": 1655,
+              "moves": 332
+            },
+            {
+              "bot": "2800x2",
+              "arena": 2597,
+              "human": 2985,
+              "moves": 820
+            },
+            {
+              "bot": "2700",
+              "arena": 2386,
+              "human": 2590,
+              "moves": 811
+            },
+            {
+              "bot": "2800x2s0.05g",
+              "arena": 2588,
+              "human": 2890,
+              "moves": 752
+            },
+            {
+              "bot": "2800x3g",
+              "arena": 2514,
+              "human": 2700,
+              "moves": 906
+            },
+            {
+              "bot": "1400x16s9.5k1",
+              "arena": 1232,
+              "human": 1435,
+              "moves": 106
+            },
+            {
+              "bot": "1700",
+              "arena": 1660,
+              "human": 1780,
+              "moves": 275
+            },
+            {
+              "bot": "1600",
+              "arena": 1562,
+              "human": 1615,
+              "moves": 232
+            },
+            {
+              "bot": "1577g",
+              "arena": 1554,
+              "human": 1630,
+              "moves": 243
+            },
+            {
+              "bot": "1670g",
+              "arena": 1661,
+              "human": 1675,
+              "moves": 311
+            },
+            {
+              "bot": "1855g",
+              "arena": 1852,
+              "human": 1885,
+              "moves": 360
+            },
+            {
+              "bot": "1391",
+              "arena": 1436,
+              "human": 1760,
+              "moves": 145
+            },
+            {
+              "bot": "1400x16s9.5k1b0.7",
+              "arena": 1244,
+              "human": 1290,
+              "moves": 81
+            }
+          ]
+        },
+        {
+          "yard": "KataGomo",
+          "a": 1.107,
+          "b": -8.7,
+          "anchors": 30,
+          "humanMoves": 37270,
+          "range": [1442, 2849],
+          "bots": [
+            {
+              "bot": "2400",
+              "arena": 2327,
+              "human": 2605,
+              "moves": 533
+            },
+            {
+              "bot": "2300",
+              "arena": 2256,
+              "human": 2520,
+              "moves": 475
+            },
+            {
+              "bot": "2227g",
+              "arena": 2215,
+              "human": 2440,
+              "moves": 506
+            },
+            {
+              "bot": "1900",
+              "arena": 1902,
+              "human": 1930,
+              "moves": 462
+            },
+            {
+              "bot": "2041g",
+              "arena": 2050,
+              "human": 2155,
+              "moves": 490
+            },
+            {
+              "bot": "1948g",
+              "arena": 1983,
+              "human": 2090,
+              "moves": 398
+            },
+            {
+              "bot": "1800",
+              "arena": 1754,
+              "human": 1970,
+              "moves": 397
+            },
+            {
+              "bot": "2134g",
+              "arena": 2139,
+              "human": 2365,
+              "moves": 480
+            },
+            {
+              "bot": "2600",
+              "arena": 2399,
+              "human": 2705,
+              "moves": 784
+            },
+            {
+              "bot": "2477g",
+              "arena": 2357,
+              "human": 2700,
+              "moves": 653
+            },
+            {
+              "bot": "2100",
+              "arena": 2109,
+              "human": 2260,
+              "moves": 450
+            },
+            {
+              "bot": "2500",
+              "arena": 2393,
+              "human": 2650,
+              "moves": 671
+            },
+            {
+              "bot": "2000",
+              "arena": 2000,
+              "human": 2135,
+              "moves": 508
+            },
+            {
+              "bot": "1484g",
+              "arena": 1477,
+              "human": 1675,
+              "moves": 218
+            },
+            {
+              "bot": "1500",
+              "arena": 1506,
+              "human": 1545,
+              "moves": 159
+            },
+            {
+              "bot": "2403g",
+              "arena": 2316,
+              "human": 2655,
+              "moves": 630
+            },
+            {
+              "bot": "2319g",
+              "arena": 2265,
+              "human": 2580,
+              "moves": 512
+            },
+            {
+              "bot": "2200",
+              "arena": 2186,
+              "human": 2395,
+              "moves": 451
+            },
+            {
+              "bot": "2800x4",
+              "arena": 2467,
+              "human": 2760,
+              "moves": 885
+            },
+            {
+              "bot": "1762g",
+              "arena": 1742,
+              "human": 1645,
+              "moves": 332
+            },
+            {
+              "bot": "2800x2",
+              "arena": 2597,
+              "human": 2990,
+              "moves": 820
+            },
+            {
+              "bot": "2700",
+              "arena": 2386,
+              "human": 2645,
+              "moves": 811
+            },
+            {
+              "bot": "2800x2s0.05g",
+              "arena": 2588,
+              "human": 3000,
+              "moves": 752
+            },
+            {
+              "bot": "2800x3g",
+              "arena": 2514,
+              "human": 2840,
+              "moves": 906
+            },
+            {
+              "bot": "1400x16s9.5k1",
+              "arena": 1232,
+              "human": 1500,
+              "moves": 106
+            },
+            {
+              "bot": "1700",
+              "arena": 1660,
+              "human": 1840,
+              "moves": 275
+            },
+            {
+              "bot": "1600",
+              "arena": 1562,
+              "human": 1705,
+              "moves": 232
+            },
+            {
+              "bot": "1577g",
+              "arena": 1554,
+              "human": 1715,
+              "moves": 243
+            },
+            {
+              "bot": "1670g",
+              "arena": 1661,
+              "human": 1635,
+              "moves": 311
+            },
+            {
+              "bot": "1855g",
+              "arena": 1852,
+              "human": 2000,
+              "moves": 360
+            },
+            {
+              "bot": "1391",
+              "arena": 1436,
+              "human": 1780,
+              "moves": 145
+            },
+            {
+              "bot": "1400x16s9.5k1b0.7",
+              "arena": 1244,
+              "human": 1550,
+              "moves": 81
+            }
+          ]
+        }
+      ],
+      "at": [
+        {
+          "display": 1600,
+          "rapfi": 1594,
+          "rapfiSd": 33,
+          "kata": 1685,
+          "kataSd": 34,
+          "delta": 90,
+          "deltaSd": 35,
+          "limit": 94,
+          "within": true
+        },
+        {
+          "display": 2000,
+          "rapfi": 2009,
+          "rapfiSd": 17,
+          "kata": 2100,
+          "kataSd": 17,
+          "delta": 91,
+          "deltaSd": 17,
+          "limit": 49,
+          "within": false
+        },
+        {
+          "display": 2400,
+          "rapfi": 2423,
+          "rapfiSd": 16,
+          "kata": 2515,
+          "kataSd": 14,
+          "delta": 92,
+          "deltaSd": 15,
+          "limit": 42,
+          "within": false
+        }
+      ]
+    }
+  ]
+}

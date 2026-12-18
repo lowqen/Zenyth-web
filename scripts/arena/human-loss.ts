@@ -45,8 +45,8 @@ function solve(A: number[][], b: number[]): number[] {
   return M.map((r, i) => r[b.length]! / r[i]!);
 }
 
-/** 구간마다 로그 비율을 레이팅의 2차식으로. 50점 격자(900~3300)에 펴 둔다. */
-function smooth(hist: number[][]): LossCurve {
+/** 구간마다 로그 비율을 레이팅의 2차식으로. 50점 격자(900~3300)에 펴 둔다. `at` 은 레이팅대마다 평균 레이팅이다. */
+export function smooth(hist: number[][], at0: readonly number[] = centers): LossCurve {
   const basis = (R: number) => {
     const x = (R - 2200) / 400;
     return [1, x, x * x];
@@ -55,7 +55,7 @@ function smooth(hist: number[][]): LossCurve {
     const A = [0, 1, 2].map(() => [0, 0, 0]);
     const y = [0, 0, 0];
     hist.forEach((row, i) => {
-      const f = basis(centers[i]!);
+      const f = basis(at0[i]!);
       const w = row[b]! + 0.5;
       const l = Math.log(w / (sum(row) + 0.5 * row.length));
       f.forEach((u, p) => {
@@ -84,9 +84,9 @@ export const curves: LossCurve[] = PHASES.map((_, h) =>
 /**
  * 세 단계의 손실 구간 수(무게를 준 값)를 함께 놓고 가장 그럴듯한 레이팅. 단계마다 따로 내려면 `phase` 를 준다.
  */
-export function jointEstimator(lo = 1000, hi = 3200, step = 5) {
+export function jointEstimator(lo = 1000, hi = 3200, step = 5, cs: readonly LossCurve[] = curves) {
   const grid: { R: number; lp: number[][] }[] = [];
-  for (let R = lo; R <= hi; R += step) grid.push({ R, lp: curves.map((c) => logpAt(c, R)) });
+  for (let R = lo; R <= hi; R += step) grid.push({ R, lp: cs.map((c) => logpAt(c, R)) });
   return (t: readonly (readonly number[])[], phase?: number): number => {
     let best = -Infinity;
     let at = lo;
