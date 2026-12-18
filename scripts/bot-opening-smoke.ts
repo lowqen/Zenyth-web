@@ -200,7 +200,8 @@ async function main() {
           const loss = await lossOf(before, d.move);
           const og = bot.skill.openGuard;
           const limit =
-            (engineMove ? (og?.maxLoss ?? OPENING_GUARD.maxLoss) : OPENING_GUARD.bookMaxLoss) + NOISE;
+            (engineMove ? (og?.maxLoss ?? OPENING_GUARD.maxLoss) : OPENING_GUARD.bookMaxLoss) +
+            NOISE;
           worst = Math.max(worst, loss);
           lossSum += loss;
           if (loss > limit && !(engineMove && (og?.keep ?? 0) > 0))

@@ -18,7 +18,10 @@ const opt = (k: string, d = "") => {
   return i >= 0 ? args[i + 1]! : d;
 };
 const nodes = Number(opt("nodes", "300000"));
-const games = readFileSync(resolve(opt("in")), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+const games = readFileSync(resolve(opt("in")), "utf8")
+  .trim()
+  .split("\n")
+  .map((l) => JSON.parse(l));
 const exe = resolve(opt("engine"));
 const e = new Engine({ name: "check", cmd: exe, cwd: dirname(exe) });
 await e.start({ boardSize: 15, rule: 4 });
@@ -45,7 +48,10 @@ for (const g of games) {
     const fb = await e.forbidden(xy.slice(0, i));
     if (fb.some(([x, y]) => x === xy[i]![0] && y === xy[i]![1])) flags.push(`${i + 1}수 흑 금수`);
   }
-  const endFb = xy.length % 2 === 0 ? (await e.forbidden(xy)).map(([x, y]) => String.fromCharCode(65 + x) + (15 - y)) : [];
+  const endFb =
+    xy.length % 2 === 0
+      ? (await e.forbidden(xy)).map(([x, y]) => String.fromCharCode(65 + x) + (15 - y))
+      : [];
   let prev: number | null = null;
   let endEv = 0;
   let endMate: number | null = null;
@@ -56,7 +62,8 @@ for (const g of games) {
     // 수 i 를 둔 쪽(i-1 번째 수: 짝수 인덱스=흑)에게 크게 불리하게 뒤집힌 수
     if (prev !== null && i < cells.length) {
       const mover = (i - 1) % 2 === 0 ? 1 : -1;
-      if ((prev - ev) * mover > 4000) flags.push(`${i}수 ${g.moves.split(/\s+/)[i - 1]} (${prev}→${ev})`);
+      if ((prev - ev) * mover > 4000)
+        flags.push(`${i}수 ${g.moves.split(/\s+/)[i - 1]} (${prev}→${ev})`);
     }
     prev = ev;
     if (i === cells.length) {

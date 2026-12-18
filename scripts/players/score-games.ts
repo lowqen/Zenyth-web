@@ -31,7 +31,10 @@ mkdirSync(out, { recursive: true });
 const posFile = join(out, "pos.jsonl");
 
 const games = readLines<{ id: string; moves: string }>(resolve(opt("in"))).map((g) => {
-  const mv = g.moves.trim().split(/\s+/).map((t) => fromLabel(t));
+  const mv = g.moves
+    .trim()
+    .split(/\s+/)
+    .map((t) => fromLabel(t));
   if (mv.some((m) => !m)) throw new Error(`${g.id}: 읽을 수 없는 칸`);
   return { id: g.id, cells: mv.map((m) => moveKey(m!)) };
 });
@@ -39,7 +42,11 @@ type Job = { id: string; cells: number[]; i: number };
 const key = (id: string, i: number) => `${id}#${i}`;
 const done = new Set(readLines<{ id: string; r: PosRec }>(posFile).map((x) => key(x.id, x.r.i)));
 const jobs: Job[] = games.flatMap((g) =>
-  Array.from({ length: g.cells.length - from }, (_, k) => ({ id: g.id, cells: g.cells, i: from + k })),
+  Array.from({ length: g.cells.length - from }, (_, k) => ({
+    id: g.id,
+    cells: g.cells,
+    i: from + k,
+  })),
 );
 // 수가 긴 판부터 섞어 끝나는 때를 고르게: 국면은 독립이라 순서는 결과에 영향이 없다.
 const todo = jobs.filter((j) => !done.has(key(j.id, j.i))).sort((a, b) => b.i - a.i);
@@ -56,11 +63,13 @@ await pool(
     const r: PosRec = { i: j.i, q: await q.search(pre, P.quickNodes, 2) };
     if (!decidedByQuick(r.q, P)) {
       r.f = await q.search(pre, P.nodes, P.nbest);
-      if (!r.f.c.some((c) => c[0] === j.cells[j.i])) r.ch = await q.search(j.cells.slice(0, j.i + 1), P.nodes, 1);
+      if (!r.f.c.some((c) => c[0] === j.cells[j.i]))
+        r.ch = await q.search(j.cells.slice(0, j.i + 1), P.nodes, 1);
       r.dp = await q.search(pre, P.nodes * 4, P.nbest);
     }
     appendFileSync(posFile, JSON.stringify({ id: j.id, r }) + "\n");
-    if (++n % 100 === 0) console.log(`  ${n}/${todo.length} · ${((Date.now() - t0) / 60000).toFixed(1)}분`);
+    if (++n % 100 === 0)
+      console.log(`  ${n}/${todo.length} · ${((Date.now() - t0) / 60000).toFixed(1)}분`);
   },
 );
 const byGame = new Map<string, PosRec[]>();
@@ -71,8 +80,13 @@ for (const x of readLines<{ id: string; r: PosRec }>(posFile)) {
 }
 writeFileSync(
   join(out, "games.jsonl"),
-  games.map((g) => JSON.stringify({ id: g.id, p: (byGame.get(g.id) ?? []).sort((a, b) => a.i - b.i) })).join("\n") + "\n",
+  games
+    .map((g) => JSON.stringify({ id: g.id, p: (byGame.get(g.id) ?? []).sort((a, b) => a.i - b.i) }))
+    .join("\n") + "\n",
 );
-writeFileSync(join(out, "meta.json"), JSON.stringify({ nodes: P.nodes, deep: P.nodes * 4, nbest: P.nbest, from }));
+writeFileSync(
+  join(out, "meta.json"),
+  JSON.stringify({ nodes: P.nodes, deep: P.nodes * 4, nbest: P.nbest, from }),
+);
 console.log(`끝: ${jobs.length}국면 · ${((Date.now() - t0) / 60000).toFixed(1)}분`);
 process.exit(0);

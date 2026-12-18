@@ -135,7 +135,8 @@ describe("초반 가드(자유 렌주 북 밖 1 ~ 8수)", () => {
       { move: fromLabel("i8")!, ev: -15, mate: null },
     ];
     const after: Record<string, number> = { j7: 0, g9: -20, g8: -300, i8: -40 }; // 백 쪽
-    const label = (p: Move) => ["j7", "g9", "g8", "i8"][own.findIndex((c) => c.move.x === p.x && c.move.y === p.y)]!;
+    const label = (p: Move) =>
+      ["j7", "g9", "g8", "i8"][own.findIndex((c) => c.move.x === p.x && c.move.y === p.y)]!;
     const e = new FakeEngine((stones, opts) => {
       if (stones.length === 3) return own;
       expect(opts.nodes).toBe(OPENING_GUARD.nodes);

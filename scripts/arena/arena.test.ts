@@ -261,8 +261,18 @@ describe("25단계 결과 파일", () => {
     expect(file.levels.map((l) => [l.target, l.arenaBot])).toEqual(
       LEVELS.map((l) => [l.target, l.bot]),
     );
+    // 손잡이 값은 Math.pow · exp 로 계산돼 Node(V8) 판에 따라 끝자리가 1 ULP 다를 수 있다. 정의가 바뀌었는지만 보려고
+    // 유효숫자 12자리로 견준다.
+    const digits = (v: unknown): unknown =>
+      typeof v === "number"
+        ? Number(v.toPrecision(12))
+        : Array.isArray(v)
+          ? v.map(digits)
+          : v !== null && typeof v === "object"
+            ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, digits(x)]))
+            : v;
     for (const l of file.levels) {
-      expect(l.bot.skill).toEqual(arenaBot(l.arenaBot).skill);
+      expect(digits(l.bot.skill)).toEqual(digits(arenaBot(l.arenaBot).skill));
       expect(l.bot.tier).toBe(arenaBot(l.arenaBot).tier);
     }
   });
@@ -295,7 +305,10 @@ describe("명단 봇의 측정", () => {
     if (issues.length) expect(() => assertFreshAnchors()).toThrow(/앵커 표를 지금 쓸 수 없어요/);
     // 정의가 그대로인 앵커에는 정의 몫의 문제가 없다(정책 몫은 표 전체에 걸린다).
     for (const n of Object.keys(ANCHOR_TABLE.ratings).filter((x) => !changed.includes(x)))
-      expect(anchorIssues([n]).some((x) => x.startsWith(`${n}:`)), n).toBe(false);
+      expect(
+        anchorIssues([n]).some((x) => x.startsWith(`${n}:`)),
+        n,
+      ).toBe(false);
   });
 
   it("레이팅이 있는 봇은 지금 정의 · 엔진으로 잰 값이다(세기 칸을 바꾸면 rating 을 null 로 두고 다시 잰다)", () => {

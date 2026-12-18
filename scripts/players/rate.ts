@@ -48,7 +48,9 @@ interface Game {
   movesUnreliable?: boolean;
 }
 const games = readLines<Game>(resolve(opt("games")));
-const scored = new Map(readLines<{ id: string; p: PosRec[] }>(resolve(opt("score"))).map((g) => [g.id, g.p]));
+const scored = new Map(
+  readLines<{ id: string; p: PosRec[] }>(resolve(opt("score"))).map((g) => [g.id, g.p]),
+);
 const priors = JSON.parse(readFileSync(resolve(opt("priors")), "utf8")) as Record<
   string,
   { at?: [number, number]; late?: [number, number] }
@@ -89,7 +91,10 @@ const meta = new Map(names.map((n) => [n, { games: 0, pos: 0, book: 0, big: 0, s
 for (const g of games) {
   const p = scored.get(g.id);
   if (!p || !g.moves || g.movesUnreliable) continue;
-  const cells = g.moves.trim().split(/\s+/).map((t) => moveKey(fromLabel(t)!));
+  const cells = g.moves
+    .trim()
+    .split(/\s+/)
+    .map((t) => moveKey(fromLabel(t)!));
   const from = firstScored(cells);
   for (const who of [g.black, g.white]) meta.get(who)!.games++;
   for (const r of p) {
@@ -99,7 +104,11 @@ for (const g of games) {
       meta.get(pl)!.book++;
       continue;
     }
-    const d = moveLoss(DEEP && r.dp ? { ...r, f: r.dp } : r, cells[r.i]!, human.scoring.childOffset);
+    const d = moveLoss(
+      DEEP && r.dp ? { ...r, f: r.dp } : r,
+      cells[r.i]!,
+      human.scoring.childOffset,
+    );
     if (d === null) continue;
     hist.get(pl)![phaseOf(r.i)]![lossBin(d)]!++;
     const m = meta.get(pl)!;
@@ -111,7 +120,9 @@ for (const g of games) {
 const GRID = Array.from({ length: 441 }, (_, k) => 1000 + 5 * k);
 const LP = GRID.map((R) => curves.map((c) => logpAt(c, R)));
 const llCurve = (h: number[][]) =>
-  LP.map((lp) => h.reduce((s, row, q) => s + row.reduce((t, v, b) => t + (v ? v * lp[q]![b]! : 0), 0), 0));
+  LP.map((lp) =>
+    h.reduce((s, row, q) => s + row.reduce((t, v, b) => t + (v ? v * lp[q]![b]! : 0), 0), 0),
+  );
 const mq = new Map<string, { R: number; raw: number; sd: number } | null>();
 for (const n of names) {
   const h = hist.get(n)!;
@@ -122,7 +133,11 @@ for (const n of names) {
   const ll = llCurve(h);
   const raw = GRID[ll.indexOf(Math.max(...ll))]!;
   const pos = meta.get(n)!.pos;
-  mq.set(n, { raw, R: Math.round(raw + BIAS_A + BIAS_B / pos), sd: Math.sqrt(STYLE ** 2 + KPOS / pos) });
+  mq.set(n, {
+    raw,
+    R: Math.round(raw + BIAS_A + BIAS_B / pos),
+    sd: Math.sqrt(STYLE ** 2 + KPOS / pos),
+  });
 }
 
 // ── 사전값
@@ -133,7 +148,8 @@ const prior = new Map(
   names.map((n) => {
     const p = priors[n];
     if (p?.at) return [n, { R: p.at[0], sd: p.at[1], src: "RenjuNet(대회 무렵)" }];
-    if (p?.late) return [n, { R: p.late[0], sd: Math.hypot(p.late[1], DRIFT), src: "RenjuNet(대회 뒤)" }];
+    if (p?.late)
+      return [n, { R: p.late[0], sd: Math.hypot(p.late[1], DRIFT), src: "RenjuNet(대회 뒤)" }];
     return [n, { R: Math.round(fieldMean), sd: FIELD, src: "참가자 평균" }];
   }),
 );
@@ -184,7 +200,10 @@ function fit(src: Src) {
         Hi[j] = Hi[j]! + w;
         Hj[i] = Hj[i]! + w;
       }
-    const step = solve(H.map((r) => r.map((v) => -v)), Array.from(g));
+    const step = solve(
+      H.map((r) => r.map((v) => -v)),
+      Array.from(g),
+    );
     let mx = 0;
     for (let i = 0; i < N; i++) {
       R[i] = R[i]! + step[i]!;
@@ -211,10 +230,12 @@ function solve(A: number[][], b: number[]): number[] {
   return M.map((r, i) => r[n]! / r[i]!);
 }
 function inverse(A: number[][]): number[][] {
-  return A.map((_, j) => solve(A, A.map((__, i) => (i === j ? 1 : 0)))).reduce<number[][]>(
-    (acc, col, j) => (col.forEach((v, i) => ((acc[i] ??= [])[j] = v)), acc),
-    [],
-  );
+  return A.map((_, j) =>
+    solve(
+      A,
+      A.map((__, i) => (i === j ? 1 : 0)),
+    ),
+  ).reduce<number[][]>((acc, col, j) => (col.forEach((v, i) => ((acc[i] ??= [])[j] = v)), acc), []);
 }
 const all = fit({ prior: true, mq: true, res: true });
 const only15 = fit({ prior: false, mq: true, res: true });
@@ -250,6 +271,10 @@ for (const r of rows)
   );
 writeFileSync(
   resolve(opt("out", "work/am15/rating.json")),
-  JSON.stringify({ params: { STYLE, KPOS, BIAS_A, BIAS_B, DRIFT, FIELD, fieldMean }, rows }, null, 1),
+  JSON.stringify(
+    { params: { STYLE, KPOS, BIAS_A, BIAS_B, DRIFT, FIELD, fieldMean }, rows },
+    null,
+    1,
+  ),
 );
 process.exit(0);
