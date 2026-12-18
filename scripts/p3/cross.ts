@@ -252,6 +252,72 @@ for (const d of deltas)
   console.log(`  ${d.name.padEnd(22)} ${d.delta.map((x) => (x >= 0 ? "+" : "") + x).join(" · ")}`);
 console.log(`  잣대 몫(제곱 평균, 1σ): ${spread.join(" · ")}`);
 
+// ── 어느 방식이 아레나 결과를 잘 맞히나(§4.1 모형 오차 (2)) ────────────────────────────────
+// 이웃 앵커 맞대결(P2 와 같은 쌍 · 같은 식)의 실제 점수를, 그 방식의 사람 닮음 차이(÷ 그 방식의 a)와 흑 이점으로 예측해
+// 레이팅 눈금의 RMS 로 견준다. 부트스트랩(사람 · 봇 판째)으로 방식끼리의 차이가 잡음보다 큰지 본다.
+const predicted: { name: string; yard: string; rms: number; sd: number; vsBest?: string }[] = [];
+if (args.includes("--predict")) {
+  const nb = (
+    JSON.parse(readFileSync(resolve("content/bots/arena-scale.json"), "utf8")) as {
+      neighbours: { a: string; b: string; actual: number; n: number }[];
+    }
+  ).neighbours;
+  const KQ = Math.LN10 / 400;
+  const BLACK = 31;
+  const lg = (p: number) =>
+    Math.log(Math.min(0.99, Math.max(0.01, p)) / (1 - Math.min(0.99, Math.max(0.01, p)))) / KQ;
+  const rmsOf = (fx: ReturnType<typeof fit>) => {
+    const H = new Map(fx.bots.map((x) => [x.bot, x.human]));
+    const e: number[] = [];
+    for (const r of nb) {
+      const ha = H.get(r.a);
+      const hb = H.get(r.b);
+      if (ha === undefined || hb === undefined) continue;
+      const d = (hb - ha) / fx.a;
+      const pr = (A: number) => 1 / (1 + Math.exp(-KQ * (d + A)));
+      e.push(lg((pr(BLACK) + pr(-BLACK)) / 2) - lg(r.actual));
+    }
+    return Math.sqrt(sum(e.map((x) => x * x)) / e.length);
+  };
+  const PB = Number(opt("predict-boot", "200"));
+  const files = [opt("rows"), ...(args.includes("--also") ? opt("also").split(",") : [])];
+  const reps: number[][] = [];
+  const names: string[] = [];
+  for (const p of files) {
+    const inp = readInput(p);
+    const g = gamesOf(inp);
+    for (const v of VARIANTS)
+      for (const y of [0, 1] as const) {
+        const name = `결판 ${inp.decided} · ${v === "own" ? "잣대마다" : "모두 잰 수만"} · ${YARD[y]}`;
+        names.push(name);
+        const pts: number[] = [];
+        for (let r = 0; r < PB; r++) {
+          let seed = mix32(20261219, r);
+          const rand = () => (seed = mix32(seed, 1)) / 2 ** 32;
+          pts.push(rmsOf(fit(pick(g.hList, rand), pick(g.bList, rand), y, v)));
+        }
+        reps.push(pts);
+        predicted.push({
+          name,
+          yard: YARD[y]!,
+          rms: rmsOf(fit(g.hList, g.bList, y, v)),
+          sd: sd(pts),
+        });
+      }
+  }
+  // 같은 씨앗이라 사람 · 봇 판 재표집이 파일 안에서 짝지어진다 — 가장 나은 방식과의 차이의 오차.
+  const best = predicted.reduce((k, x, i) => (x.rms < predicted[k]!.rms ? i : k), 0);
+  console.log(`\n이웃 맞대결 예측 RMS(레이팅 눈금, 부트스트랩 ${PB}번 · 1σ):`);
+  predicted.forEach((x, i) => {
+    const d = reps[i]!.map((v, j) => v - reps[best]![j]!);
+    x.vsBest =
+      i === best
+        ? "가장 나음"
+        : `+${(x.rms - predicted[best]!.rms).toFixed(0)} ± ${sd(d).toFixed(0)}`;
+    console.log(`  ${x.name.padEnd(34)} ${x.rms.toFixed(0)} ± ${x.sd.toFixed(0)} · ${x.vsBest}`);
+  });
+}
+
 const out = args.includes("--out") ? opt("out") : null;
 if (out) {
   writeFileSync(
