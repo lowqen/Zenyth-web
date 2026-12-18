@@ -25,6 +25,7 @@ import { logpAt, lossBin } from "../b1h/rating-from-loss";
 import { curves, human } from "../arena/human-loss";
 import { PHASES, emptyHist, moveLoss, phaseOf } from "../arena/loss";
 import { readLines } from "../arena/pool";
+import { fitPlayers, mqCorrected, mqSd, type PlayerResult } from "./model";
 
 const args = process.argv.slice(2);
 const opt = (k: string, d = "") => {
@@ -135,8 +136,8 @@ for (const n of names) {
   const pos = meta.get(n)!.pos;
   mq.set(n, {
     raw,
-    R: Math.round(raw + BIAS_A + BIAS_B / pos),
-    sd: Math.sqrt(STYLE ** 2 + KPOS / pos),
+    R: mqCorrected(raw, pos, BIAS_A, BIAS_B),
+    sd: mqSd(pos, STYLE, KPOS),
   });
 }
 
@@ -156,86 +157,22 @@ const prior = new Map(
 
 // ── 사후: 가우스 사전(사전값 × 수의 질) + 결과 우도, 뉴턴.
 const idx = new Map(names.map((n, i) => [n, i]));
-const N = names.length;
+const results: PlayerResult[] = games.map((x) => ({
+  i: idx.get(x.black)!,
+  j: idx.get(x.white)!,
+  s: x.result === "B" ? 1 : x.result === "W" ? 0 : 0.5,
+}));
 type Src = { prior: boolean; mq: boolean; res: boolean };
 function fit(src: Src) {
-  const mu = new Float64Array(N);
-  const prec = new Float64Array(N);
-  names.forEach((n, i) => {
-    const parts: [number, number][] = [];
-    if (src.prior) parts.push([prior.get(n)!.R, prior.get(n)!.sd]);
-    else parts.push([fieldMean, 600]); // 아주 약한 기준(결과만으로는 척도가 정해지지 않는다)
+  const parts = names.map((n) => {
+    const ps: [number, number][] = [];
+    if (src.prior) ps.push([prior.get(n)!.R, prior.get(n)!.sd]);
+    else ps.push([fieldMean, 600]); // 아주 약한 기준(결과만으로는 척도가 정해지지 않는다)
     const m = mq.get(n);
-    if (src.mq && m) parts.push([m.R, m.sd]);
-    for (const [r, s] of parts) {
-      prec[i] = prec[i]! + 1 / s ** 2;
-      mu[i] = mu[i]! + r / s ** 2;
-    }
-    mu[i] = mu[i]! / prec[i]!;
+    if (src.mq && m) ps.push([m.R, m.sd]);
+    return ps;
   });
-  const R = Float64Array.from(mu);
-  const K = Math.log(10) / 400;
-  let H: number[][] = [];
-  for (let it = 0; it < 50; it++) {
-    const g = new Float64Array(N);
-    H = Array.from({ length: N }, () => new Array<number>(N).fill(0));
-    for (let i = 0; i < N; i++) {
-      g[i] = -prec[i]! * (R[i]! - mu[i]!);
-      H[i]![i] = -prec[i]!;
-    }
-    if (src.res)
-      for (const x of games) {
-        const i = idx.get(x.black)!;
-        const j = idx.get(x.white)!;
-        const s = x.result === "B" ? 1 : x.result === "W" ? 0 : 0.5;
-        const p = 1 / (1 + Math.exp(-K * (R[i]! - R[j]!)));
-        const d = K * (s - p);
-        const w = K * K * p * (1 - p);
-        g[i] = g[i]! + d;
-        g[j] = g[j]! - d;
-        const Hi = H[i]!;
-        const Hj = H[j]!;
-        Hi[i] = Hi[i]! - w;
-        Hj[j] = Hj[j]! - w;
-        Hi[j] = Hi[j]! + w;
-        Hj[i] = Hj[i]! + w;
-      }
-    const step = solve(
-      H.map((r) => r.map((v) => -v)),
-      Array.from(g),
-    );
-    let mx = 0;
-    for (let i = 0; i < N; i++) {
-      R[i] = R[i]! + step[i]!;
-      mx = Math.max(mx, Math.abs(step[i]!));
-    }
-    if (mx < 1e-3) break;
-  }
-  const cov = inverse(H.map((r) => r.map((v) => -v)));
-  return names.map((_, i) => ({ R: R[i]!, sd: Math.sqrt(cov[i]![i]!) }));
-}
-function solve(A: number[][], b: number[]): number[] {
-  const n = b.length;
-  const M = A.map((r, i) => [...r, b[i]!]);
-  for (let c = 0; c < n; c++) {
-    let p = c;
-    for (let r = c + 1; r < n; r++) if (Math.abs(M[r]![c]!) > Math.abs(M[p]![c]!)) p = r;
-    [M[c], M[p]] = [M[p]!, M[c]!];
-    for (let r = 0; r < n; r++) {
-      if (r === c) continue;
-      const f = M[r]![c]! / M[c]![c]!;
-      for (let k = c; k <= n; k++) M[r]![k]! -= f * M[c]![k]!;
-    }
-  }
-  return M.map((r, i) => r[n]! / r[i]!);
-}
-function inverse(A: number[][]): number[][] {
-  return A.map((_, j) =>
-    solve(
-      A,
-      A.map((__, i) => (i === j ? 1 : 0)),
-    ),
-  ).reduce<number[][]>((acc, col, j) => (col.forEach((v, i) => ((acc[i] ??= [])[j] = v)), acc), []);
+  return fitPlayers(parts, src.res ? results : []);
 }
 const all = fit({ prior: true, mq: true, res: true });
 const only15 = fit({ prior: false, mq: true, res: true });
