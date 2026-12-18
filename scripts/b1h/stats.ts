@@ -2,7 +2,7 @@
  * B1h 집계 2단계 — 국면 특징표(`extract.ts`)에서 레이팅대별 통계를 내 저장소에 커밋할 값 파일을 쓴다(§5 «뽑아서 쓰는 값»).
  *
  *   pnpm exec tsx scripts/b1h/stats.ts --in work/b1h/agg --rif ../renjunet_v10_20261205.rif \
- *     --whr-check work/b1h/whr-check.json --out content/bots
+ *     --whr-check work/b1h/whr-check.json --out content/bots [--blocks 50,200]
  *
  * human-stats.json     s · c, 손실 분포, 위협 놓침, 시간 등급, 방법 검증, 깊이 점검, 흑 이점, 타라구치 교환
  * human-openings.json  레이팅대별 오프닝 수순 빈도(대칭을 합친 수순 나무)
@@ -303,7 +303,7 @@ const heldOut = {
 };
 
 // ── 5. 방법 검증: 떼어 둔 선수의 50판 묶음을 손실 분포만으로 추정해 WHR 과 견준다(§5 4번).
-const BLOCKS = [50, 200] as const;
+const BLOCKS = opt("blocks", "50,200").split(",").map(Number);
 interface Block {
   size: number;
   pl: number;
@@ -398,7 +398,7 @@ function quality(e: Est[], key: "loss" | "regan") {
   };
 }
 const validation = {
-  method: `선수 ${FOLDS}묶음 교차 검증. 떼어 둔 선수의 50판 · 200판 묶음마다 손실 분포(또는 s · c 우도)를 나머지 선수로 만든 레이팅대별 값에 맞춰 레이팅을 추정하고 WHR 평균과 견줌`,
+  method: `선수 ${FOLDS}묶음 교차 검증. 떼어 둔 선수의 ${BLOCKS.join(" · ")}판 묶음마다 손실 분포(또는 s · c 우도)를 나머지 선수로 만든 레이팅대별 값에 맞춰 레이팅을 추정하고 WHR 평균과 견줌`,
   blocks: BLOCKS.map((size) => {
     const all = est.filter((x) => x.size === size);
     return {
