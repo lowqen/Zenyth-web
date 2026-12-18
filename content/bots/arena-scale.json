@@ -32,13 +32,13 @@
   "noise": 52.1,
   "scatter": 70.6,
   "method": 44.8,
-  "floor95": 150,
+  "floor95": 0,
   "neighbourRms": 68.6,
   "neighbourNoise": 71
  },
  "budget": {
   "method": "√(부트스트랩² + 흩어짐² + 방법² + 무게² + 잣대²)",
-  "cross": null
+  "cross": "content/bots/p3-cross.json"
  },
  "band": [
   {
@@ -46,119 +46,136 @@
    "display": 1462,
    "boot": 33,
    "weight": 7,
-   "ci95": 177
+   "cross": 96,
+   "ci95": 258
   },
   {
    "arena": 1500,
    "display": 1568,
    "boot": 29,
    "weight": 8,
-   "ci95": 174
+   "cross": 96,
+   "ci95": 256
   },
   {
    "arena": 1600,
    "display": 1675,
    "boot": 25,
    "weight": 9,
-   "ci95": 172
+   "cross": 92,
+   "ci95": 249
   },
   {
    "arena": 1700,
    "display": 1782,
    "boot": 22,
    "weight": 9,
-   "ci95": 170
+   "cross": 86,
+   "ci95": 240
   },
   {
    "arena": 1800,
    "display": 1888,
    "boot": 18,
    "weight": 10,
-   "ci95": 169
+   "cross": 81,
+   "ci95": 232
   },
   {
    "arena": 1900,
    "display": 1995,
    "boot": 16,
    "weight": 11,
-   "ci95": 168
+   "cross": 75,
+   "ci95": 224
   },
   {
    "arena": 2000,
    "display": 2102,
    "boot": 14,
    "weight": 11,
-   "ci95": 168
+   "cross": 73,
+   "ci95": 220
   },
   {
    "arena": 2100,
    "display": 2208,
    "boot": 14,
    "weight": 12,
-   "ci95": 168
+   "cross": 70,
+   "ci95": 217
   },
   {
    "arena": 2200,
    "display": 2315,
    "boot": 15,
    "weight": 13,
-   "ci95": 168
+   "cross": 68,
+   "ci95": 215
   },
   {
    "arena": 2300,
    "display": 2422,
    "boot": 17,
    "weight": 13,
-   "ci95": 169
+   "cross": 66,
+   "ci95": 213
   },
   {
    "arena": 2400,
    "display": 2528,
    "boot": 20,
    "weight": 14,
-   "ci95": 171
+   "cross": 66,
+   "ci95": 214
   },
   {
    "arena": 2500,
    "display": 2635,
    "boot": 24,
    "weight": 15,
-   "ci95": 173
+   "cross": 66,
+   "ci95": 216
   },
   {
    "arena": 2600,
    "display": 2742,
    "boot": 28,
    "weight": 15,
-   "ci95": 175
+   "cross": 66,
+   "ci95": 218
   },
   {
    "arena": 2700,
    "display": 2848,
    "boot": 32,
    "weight": 16,
-   "ci95": 178
+   "cross": 66,
+   "ci95": 220
   },
   {
    "arena": 2800,
    "display": 2955,
    "boot": 36,
    "weight": 17,
-   "ci95": 181
+   "cross": 66,
+   "ci95": 223
   },
   {
    "arena": 2900,
    "display": 3062,
    "boot": 40,
    "weight": 18,
-   "ci95": 185
+   "cross": 66,
+   "ci95": 226
   },
   {
    "arena": 3000,
    "display": 3168,
    "boot": 44,
    "weight": 18,
-   "ci95": 189
+   "cross": 66,
+   "ci95": 229
   }
  ],
  "sensitivity": [

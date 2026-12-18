@@ -3,7 +3,12 @@
  * 환산식을 따로 만들고, 표시 레이팅(1600 · 2000 · 2400)의 차이 Δ 를 낸다.
  *
  *   pnpm exec tsx scripts/p3/analyze.ts --dir work/p3/main --decided 0.99 --rows work/p3/main/rows-99.json
- *   pnpm exec tsx scripts/p3/cross.ts --rows work/p3/main/rows-99.json [--boot 1000] [--out content/bots/p3-cross.json]
+ *   pnpm exec tsx scripts/p3/cross.ts --rows work/p3/main/rows-99.json [--also work/p3/main/rows-95.json] \
+ *     [--boot 1000] [--out content/bots/p3-cross.json]
+ *
+ * `--also` 는 수를 세는 다른 방식(다른 결판 기준)의 파일이다. 주 파일과 `--also` 파일마다 «잣대마다 잴 수 있는 수» ·
+ * «두 잣대 모두 잰 수만» 두 방식의 Δ 를 내고, 그 모두의 제곱 평균을 «잣대» 몫(1σ)으로 쓴다(사용자 결정 2026-12-18:
+ * 환산식은 P2 직선 그대로 두고, Δ 가 수를 세는 방식에 따라 흔들리는 만큼을 오차로 넣는다).
  *
  * 방법은 P2(`scripts/arena/scale.ts`)와 같다: 레이팅대 · 단계(초반 · 중반 · 끝)마다 손실 구간 비율을 레이팅의 2차식으로
  * 매끄럽게 하고, 봇 수는 사람 표본의 수 번호 비율로 무게를 주어 세 단계를 함께 놓고 가장 그럴듯한 레이팅을 찾는다.
@@ -33,11 +38,13 @@ const BOOT = Number(opt("boot", "1000"));
 const AT = [1600, 2000, 2400];
 
 type RowT = [0 | 1, number, number | string, number, number | null, number | null];
-const input = JSON.parse(readFileSync(resolve(opt("rows")), "utf8")) as {
+interface Input {
   decided: number;
   visits: number;
   rows: RowT[];
-};
+}
+const readInput = (p: string) => JSON.parse(readFileSync(resolve(p), "utf8")) as Input;
+const input = readInput(opt("rows"));
 const scale = JSON.parse(readFileSync(resolve("content/bots/arena-scale.json"), "utf8")) as {
   line: { a: number; b: number };
   anchors: { bot: string; arena: number; human: number; used: boolean }[];
@@ -56,19 +63,23 @@ interface Mv {
   ply: number;
   loss: [number | null, number | null];
 }
-const humanGames = new Map<number, Mv[]>();
-const botGames = new Map<number, Mv[]>();
-let skipped = 0;
-for (const [k, g, side, ply, kata, rapfi] of input.rows) {
-  if (k === 1 && !arenaOf.has(side as string)) {
-    skipped++;
-    continue;
+function gamesOf(inp: Input) {
+  const humanGames = new Map<number, Mv[]>();
+  const botGames = new Map<number, Mv[]>();
+  let skipped = 0;
+  for (const [k, g, side, ply, kata, rapfi] of inp.rows) {
+    if (k === 1 && !arenaOf.has(side as string)) {
+      skipped++;
+      continue;
+    }
+    const m = k === 0 ? humanGames : botGames;
+    const list = m.get(g) ?? [];
+    m.set(g, list);
+    list.push({ side, ply, loss: [rapfi, kata] });
   }
-  const m = k === 0 ? humanGames : botGames;
-  const list = m.get(g) ?? [];
-  m.set(g, list);
-  list.push({ side, ply, loss: [rapfi, kata] });
+  return { hList: [...humanGames.values()], bList: [...botGames.values()], skipped };
 }
+const { hList, bList, skipped } = gamesOf(input);
 const YARD = ["Rapfi", "KataGomo"] as const;
 type Variant = "own" | "both";
 
@@ -129,8 +140,6 @@ function fit(hg: readonly Mv[][], bg: readonly Mv[][], y: 0 | 1, variant: Varian
   return { a, b, disp, bots, anchors: pts.length, range: [LO, HI], at, n: sum(rn) };
 }
 
-const hList = [...humanGames.values()];
-const bList = [...botGames.values()];
 const VARIANTS: Variant[] = ["own", "both"];
 const full = VARIANTS.map((v) => [fit(hList, bList, 0, v), fit(hList, bList, 1, v)] as const);
 
@@ -217,6 +226,32 @@ for (const x of [...R0.bots].sort((p, q) => p.arena - q.arena)) {
   );
 }
 
+// ── 잣대 몫: 수를 세는 방식마다의 Δ 의 제곱 평균 ────────────────────────────────────────
+const deltas: { name: string; delta: number[] }[] = [];
+const addDeltas = (name: string, fits: (typeof full)[number][]) =>
+  fits.forEach(([R, K], i) =>
+    deltas.push({
+      name: `${name} · ${VARIANTS[i] === "own" ? "잣대마다" : "모두 잰 수만"}`,
+      delta: AT.map((_, k) => Math.round(K.disp[k]! - R.disp[k]!)),
+    }),
+  );
+addDeltas(`결판 ${input.decided}`, full);
+for (const p of args.includes("--also") ? opt("also").split(",") : []) {
+  const inp = readInput(p);
+  const g = gamesOf(inp);
+  addDeltas(
+    `결판 ${inp.decided}`,
+    VARIANTS.map((v) => [fit(g.hList, g.bList, 0, v), fit(g.hList, g.bList, 1, v)] as const),
+  );
+}
+const spread = AT.map((_, k) =>
+  Math.round(Math.sqrt(sum(deltas.map((d) => d.delta[k]! ** 2)) / deltas.length)),
+);
+console.log(`\n수를 세는 방식마다 Δ(${AT.join(" · ")}):`);
+for (const d of deltas)
+  console.log(`  ${d.name.padEnd(22)} ${d.delta.map((x) => (x >= 0 ? "+" : "") + x).join(" · ")}`);
+console.log(`  잣대 몫(제곱 평균, 1σ): ${spread.join(" · ")}`);
+
 const out = args.includes("--out") ? opt("out") : null;
 if (out) {
   writeFileSync(
@@ -231,6 +266,12 @@ if (out) {
         boot: BOOT,
         p2: P2,
         result,
+        yardstick: {
+          rule: "사용자 결정(2026-12-18): P2 직선을 그대로 두고, 수를 세는 방식마다의 Δ 의 제곱 평균을 표시 레이팅별 «잣대» 몫(1σ)으로 오차 예산에 넣어요. 점 사이는 직선으로 잇고 바깥은 끝값이에요.",
+          display: AT,
+          sd: spread,
+          deltas,
+        },
       },
       null,
       2,

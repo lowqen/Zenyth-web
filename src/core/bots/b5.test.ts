@@ -219,18 +219,19 @@ describe("내 렌주 레이팅 — 확정 · 추천", () => {
   });
 
   it("다섯 봇과 흑백 고르게 많이 두면 숫자가 나온다", () => {
-    // 2026-12-15 4단계 직선 환산식은 척도 오차가 95% ±170 안팎이라(그전 ±150), 판 몫이 약 100 아래여야 확정돼요:
-    // 하루 5판씩 150판. 하루 한 판씩이면 판 사이 레이팅 변화(WHR) 몫이 커서 300판을 둬도 확정되지 않아요.
+    // 2026-12-18 확정은 내 몫(판수 · 봇)만 봐요(척도 몫은 판으로 줄지 않아요). 하루 한 판씩 60판이면 돼요.
     const t0 = Date.UTC(2026, 9, 1);
-    const rows = Array.from({ length: 150 }, (_, i) => ({
+    const rows = Array.from({ length: 60 }, (_, i) => ({
       ...game({ botId: BOTS[i % 5]!.id, score: (i * 7) % 3 === 0 ? 0 : i % 2 }, i),
-      date: t0 + Math.floor(i / 5) * DAY,
+      date: t0 + i * DAY,
     }));
-    const e = estimate(rows, lookup, SHA, t0 + 30 * DAY)!;
+    const e = estimate(rows, lookup, SHA, t0 + 60 * DAY)!;
     expect(e.confirmed).toBe(true);
     expect(e.needMore).toBe(0);
-    expect(e.ci95).toBeLessThanOrEqual(CONFIRM.ci95);
-    expect(e.parts.scale).toBeGreaterThanOrEqual(150);
+    expect(e.own95).toBeLessThanOrEqual(e.ownLimit);
+    expect(e.ownLimit).toBeGreaterThanOrEqual(CONFIRM.ownMin);
+    expect(e.ownLimit).toBeLessThanOrEqual(CONFIRM.ownMax);
+    expect(e.ci95).toBeGreaterThan(e.parts.scale);
   });
 
   it("추천은 반반에 가깝고 덜 둔 봇부터", () => {

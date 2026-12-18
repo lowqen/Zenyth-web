@@ -36,6 +36,8 @@ export interface SimOutcome {
   /** 척도를 참값으로 두고 판수 · 봇 몫만으로 낸 범위. */
   ci95NoScale: number;
   confirmed: boolean;
+  /** 범위 말고 나머지 확정 조건(판 · 봇 수 · 가까운 봇 · 흑백)을 채웠나. */
+  basics: boolean;
 }
 
 /**
@@ -118,6 +120,12 @@ export function simulatePlayer(a: {
         ci95: a.noScale ? e0.ci95 : e.ci95,
         ci95NoScale: e0.ci95,
         confirmed: e.confirmed,
+        basics:
+          e.counted >= 10 &&
+          e.distinctBots >= 5 &&
+          e.nearBots >= 3 &&
+          e.colors.black > 0 &&
+          e.colors.white > 0,
       });
     }
   }

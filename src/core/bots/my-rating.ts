@@ -30,8 +30,27 @@ export const REPEAT_PLIES = 15;
 export const REPEAT_MIN = 9;
 export const REPEAT_WEIGHT = 0.2;
 
-/** «추정 중»이 풀리는 조건(§7.2 «확정 조건»). */
-export const CONFIRM = { games: 10, ci95: 200, distinctBots: 5, nearBots: 3, nearRange: 200 };
+/**
+ * «추정 중»이 풀리는 조건(§7.2 «확정 조건», 2026-12-18 바꿈). 범위는 **내 몫**(판수 · 봇 레이팅, 둘수록 줄어요)만 보고,
+ * 척도 몫(모두에게 같고 판으로는 줄지 않아요)은 따로 보여요. 내 몫의 한계는 «판을 끝없이 더 둬도 전체 범위가
+ * `slack` 배 넘게 줄지 않는» 크기, 곧 √(slack² − 1) × 척도 몫을 [ownMin, ownMax] 로 자른 값이에요. 모의 시험에서 이
+ * 기준(1.2)이 판수 중앙 22~40판으로, 1.15 보다 판이 약 30% 적고 전체 범위는 약 5% 넓을 뿐이었어요.
+ */
+export const CONFIRM = {
+  games: 10,
+  distinctBots: 5,
+  nearBots: 3,
+  nearRange: 200,
+  slack: 1.2,
+  ownMin: 120,
+  ownMax: 160,
+};
+
+/** 이 레이팅에서 확정에 필요한 내 몫(판수 · 봇)의 95% 반폭 상한. 척도 몫은 늘 앱의 값(`scaleCi95`)으로 잰다. */
+export function ownLimit(rating: number): number {
+  const k = Math.sqrt(CONFIRM.slack ** 2 - 1);
+  return Math.min(CONFIRM.ownMax, Math.max(CONFIRM.ownMin, k * scaleCi95(rating)));
+}
 
 const Q = Math.LN10 / 400;
 const DAY_MS = 86_400_000;
@@ -331,6 +350,9 @@ export interface Estimate {
   /** 95% 범위의 반폭 — 아래 셋을 제곱해 더한 값. */
   ci95: number;
   parts: { games: number; bots: number; scale: number };
+  /** 내 몫(판수 · 봇)의 95% 반폭과 확정에 필요한 상한. */
+  own95: number;
+  ownLimit: number;
   counted: number;
   /** 무게를 더한 판 수. */
   effective: number;
@@ -394,6 +416,8 @@ export function estimate(
   const bots95 = botPart(counted, rating);
   const scale95 = scaleOf(rating);
   const ci95 = combine(games95, bots95, scale95);
+  const own95 = combine(games95, bots95);
+  const limit = ownLimit(rating);
   const bots = new Set(counted.map((c) => c.bot.id));
   const near = new Set(
     counted
@@ -406,14 +430,14 @@ export function estimate(
   };
   const confirmed =
     counted.length >= CONFIRM.games &&
-    ci95 <= CONFIRM.ci95 &&
+    own95 <= limit &&
     bots.size >= CONFIRM.distinctBots &&
     near.size >= CONFIRM.nearBots &&
     colors.black > 0 &&
     colors.white > 0;
   let needMore = 0;
   if (!confirmed) {
-    const room = CONFIRM.ci95 ** 2 - bots95 ** 2 - scale95 ** 2;
+    const room = limit ** 2 - bots95 ** 2;
     let forInfo = 99;
     if (room > 0) {
       const target = 1 / ((Math.sqrt(room) / 1.96) * Q) ** 2;
@@ -433,6 +457,8 @@ export function estimate(
     rating,
     ci95,
     parts: { games: games95, bots: bots95, scale: scale95 },
+    own95,
+    ownLimit: limit,
     counted: counted.length,
     effective: counted.reduce((s, c) => s + c.weight, 0),
     distinctBots: bots.size,

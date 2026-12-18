@@ -2034,6 +2034,7 @@ export const EN: Readonly<Record<string, string>> = {
   "판수 몫": "From game count",
   "봇 레이팅 몫": "From bot ratings",
   "척도 몫": "From the scale",
+  "내 몫(판수 · 봇)": "Your part (games and bots)",
   "서로 다른 봇": "Different bots",
   "비슷한 봇(±200)": "Bots nearby (±200)",
   "흑 · 백": "Black · White",
@@ -2056,8 +2057,10 @@ export const EN: Readonly<Record<string, string>> = {
     "The same WHR as rating.renju.net. Your rating is assumed to drift slowly day by day and is solved from games against bots with known ratings. Older games count less",
   "도전 모드와 도움을 쓰지 않은 친선 모드 판만 넣어요. 같은 봇과 거듭 둔 판은 갈수록 덜 세고, 같은 수순을 되풀이한 판은 크게 줄여요":
     "Only Challenge games and Friendly games without help are counted. Repeat games against the same bot count less and less, and repeated sequences count much less",
-  "서로 다른 봇 {a}개 이상, 추정 근처 봇 {b}개 이상, 흑백 모두, {c}판 이상이고 95% 범위가 ±{d} 안이면 숫자가 나와요":
-    "A number appears once you have {a} or more different bots, {b} or more bots near your estimate, both colors, {c} or more games, and a 95% range within ±{d}",
+  "서로 다른 봇 {a}개 이상, 추정 근처 봇 {b}개 이상, 흑백 모두, {c}판 이상이고 내 몫(판수 · 봇) 범위가 ±{d} 안이면 숫자가 나와요":
+    "A number appears once you have {a} or more different bots, {b} or more bots near your estimate, both colors, {c} or more games, and your own part of the range (games and bots) within ±{d}",
+  "척도 몫은 모두에게 같고 판을 더 둬도 줄지 않아요. 그래서 확정 조건에는 넣지 않고 95% 범위에만 더해요. 내 몫의 기준은 판을 더 둬도 전체 범위가 크게 줄지 않는 크기예요":
+    "The scale part is the same for everyone and does not shrink with more games, so it is added to the 95% range but not to the condition. The limit for your own part is the point where more games would barely narrow the whole range",
   "기록 내보내기": "Export games",
   "기록 가져오기": "Import games",
   "{a}판을 가져왔어요 · 이미 있는 판 {b}": "Imported {a} {a|game|games} · {b} already there",

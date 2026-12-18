@@ -290,6 +290,10 @@ export function MyRatingDetail({
             <dd>±{fmt(e.parts.bots)}</dd>
             <dt>{t("척도 몫")}</dt>
             <dd>±{fmt(e.parts.scale)}</dd>
+            <dt>{t("내 몫(판수 · 봇)")}</dt>
+            <dd>
+              ±{fmt(e.own95)} / ±{fmt(e.ownLimit)}
+            </dd>
             <dt>{t("서로 다른 봇")}</dt>
             <dd>
               {e.distinctBots} / {CONFIRM.distinctBots}
@@ -367,13 +371,18 @@ export function MyRatingDetail({
         </p>
         <p className="panel__hint">
           {t(
-            "서로 다른 봇 {a}개 이상, 추정 근처 봇 {b}개 이상, 흑백 모두, {c}판 이상이고 95% 범위가 ±{d} 안이면 숫자가 나와요",
+            "서로 다른 봇 {a}개 이상, 추정 근처 봇 {b}개 이상, 흑백 모두, {c}판 이상이고 내 몫(판수 · 봇) 범위가 ±{d} 안이면 숫자가 나와요",
             {
               a: CONFIRM.distinctBots,
               b: CONFIRM.nearBots,
               c: CONFIRM.games,
-              d: CONFIRM.ci95,
+              d: e ? fmt(e.ownLimit) : `${CONFIRM.ownMin}~${CONFIRM.ownMax}`,
             },
+          )}
+        </p>
+        <p className="panel__hint">
+          {t(
+            "척도 몫은 모두에게 같고 판을 더 둬도 줄지 않아요. 그래서 확정 조건에는 넣지 않고 95% 범위에만 더해요. 내 몫의 기준은 판을 더 둬도 전체 범위가 크게 줄지 않는 크기예요",
           )}
         </p>
         <div className="panel__actions">

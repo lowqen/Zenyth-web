@@ -13,8 +13,8 @@
  *
  * 4단계(§8 «4단계: 판단 규칙» P2): `--final` 이면 앵커 후보가 `FINAL` 의 L · `max` 밖 봇이고, 오차 예산을 미리 정한
  * 규칙대로 낸다 — √(부트스트랩² + 흩어짐² + 방법² + 무게² + 잣대²). 방법 몫은 앵커 수와 무관하게 √16 으로 나누고(앵커가
- * 같은 계열이라), 무게 몫은 60수 앞만 쓴 식과의 차이의 절반, 잣대 몫은 `--cross <1σ>`(P3 결과). P3 전에는 95% 바닥
- * ±150 을 두고, `--cross` 를 주면 바닥을 걷는다.
+ * 같은 계열이라), 무게 몫은 60수 앞만 쓴 식과의 차이의 절반, 잣대 몫은 `--cross <1σ>` 또는 `--cross <p3-cross.json>`
+ * (P3 결과, 표시 레이팅별 1σ 를 직선으로 잇고 바깥은 끝값). P3 전에는 95% 바닥 ±150 을 두고, `--cross` 를 주면 바닥을 걷는다.
  */
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -94,7 +94,28 @@ const weightOf = new Map(
   }),
 );
 const FINAL_MODE = args.includes("--final");
-const CROSS = opt("cross") ? Number(opt("cross")) : null;
+/** 잣대 몫(1σ)을 표시 레이팅으로. 숫자면 어디서나 같고, 파일이면 P3 의 `yardstick`(표시 · 1σ) 을 잇는다. */
+const CROSS: ((display: number) => number) | null = (() => {
+  const v = opt("cross");
+  if (!v) return null;
+  if (Number.isFinite(Number(v))) return () => Number(v);
+  const y = (
+    JSON.parse(readFileSync(resolve(v), "utf8")) as {
+      yardstick: { display: number[]; sd: number[] };
+    }
+  ).yardstick;
+  return (d: number) => {
+    const xs = y.display;
+    if (d <= xs[0]!) return y.sd[0]!;
+    for (let i = 1; i < xs.length; i++)
+      if (d <= xs[i]!)
+        return (
+          y.sd[i - 1]! + ((y.sd[i]! - y.sd[i - 1]!) * (d - xs[i - 1]!)) / (xs[i]! - xs[i - 1]!)
+        );
+    return y.sd.at(-1)!;
+  };
+})();
+const CROSS_ARG = opt("cross") || null;
 const scaleBots = (
   FINAL_MODE ? FINAL.filter((b) => !b.endsWith("L") && b !== "max") : SCALE
 ).filter((b) => plyCount.has(b));
@@ -386,7 +407,9 @@ const weightTerm = (x: number) => Math.abs(cutLine(x) - fitted(x)) / 2;
 const band = XS.map((x, i) => {
   const bs = sd(boot.map((r) => r.pred[chosen]![i]!));
   const tot = FINAL_MODE
-    ? Math.sqrt(bs ** 2 + scatter ** 2 + method ** 2 + weightTerm(x) ** 2 + (CROSS ?? 0) ** 2)
+    ? Math.sqrt(
+        bs ** 2 + scatter ** 2 + method ** 2 + weightTerm(x) ** 2 + (CROSS?.(fitted(x)) ?? 0) ** 2,
+      )
     : Math.sqrt(bs ** 2 + method ** 2 + scatter ** 2 / pts.length);
   return {
     arena: x,
@@ -529,13 +552,19 @@ if (opt("out"))
           neighbourNoise: +pairNoise.toFixed(1),
         },
         ...(FINAL_MODE
-          ? { budget: { method: "√(부트스트랩² + 흩어짐² + 방법² + 무게² + 잣대²)", cross: CROSS } }
+          ? {
+              budget: {
+                method: "√(부트스트랩² + 흩어짐² + 방법² + 무게² + 잣대²)",
+                cross: CROSS_ARG,
+              },
+            }
           : {}),
         band: band.map((r) => ({
           arena: r.arena,
           display: Math.round(r.display),
           boot: Math.round(r.boot),
           ...(FINAL_MODE ? { weight: Math.round(r.weight) } : {}),
+          ...(CROSS ? { cross: Math.round(CROSS(r.display)) } : {}),
           ci95: Math.round(r.ci95),
         })),
         sensitivity: sensitivity.map((r) => ({
