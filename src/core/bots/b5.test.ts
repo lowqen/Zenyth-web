@@ -78,7 +78,10 @@ describe("내 렌주 레이팅 — WHR", () => {
   it("1900 상대 반반이면 1900, 이기면 위 · 지면 아래", () => {
     const even = whrFit(
       weighGames(
-        Array.from({ length: 10 }, (_, i) => game({ botId: "c", score: i % 2 }, 0)),
+        // 흑백 이점이 0 인 균형 개시(기준 대국)로: 모두 흑이라 타라구치-10 이면 P4 의 흑 이점만큼 내려간다.
+        Array.from({ length: 10 }, (_, i) =>
+          game({ botId: "c", score: i % 2, rule: "renju", opening: "balanced" }, 0),
+        ),
         lookup,
         SHA,
       ).counted,
