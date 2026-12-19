@@ -4,13 +4,20 @@ name: 봇 알려진 문제 정리
 # (profile.ts --no-human), 숨은 위협(hidden.ts --all), 되풀이 · 적응형(human-check.ts)을 내고, 보고서를
 # docs/reports/fix2-<실행 번호>.txt 로 실행한 브랜치에 커밋한다.
 #
-#   gh workflow run bot-fix2-report.yml --ref <브랜치> -f run=<측정 실행 번호>
+#   gh workflow run bot-fix2-report.yml --ref <브랜치> -f run=<측정 실행 번호> [-f write=21=2400x5g,22=2477x5g]
+#
+# write 를 주면 fix2.ts --write 로 그 단계의 정의 · 레이팅을 engine-levels.json · arena-anchors.json 에 쓰고 함께 커밋한다
+# (브랜치의 levels.ts 를 먼저 고쳐 둔다).
 on:
   workflow_dispatch:
     inputs:
       run:
         description: "«봇 알려진 문제 측정» 실행 번호"
         required: true
+        type: string
+      write:
+        description: "고칠 단계(21=봇,22=봇). 비우면 보고서만"
+        default: ""
         type: string
 
 permissions:
@@ -28,6 +35,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       RUN: ${{ inputs.run }}
+      WRITE: ${{ inputs.write }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -65,14 +73,21 @@ jobs:
             sed -n '/== bal/,/== free/p' work/profile.txt
           } 2>&1 | tee "$f"
           { echo '```'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          mkdir -p docs/reports && cp "$f" "docs/reports/fix2-$RUN.txt"
+          # 이미 커밋한 보고서(같은 실행)는 그대로 둔다 — 단계를 쓰려고 다시 돌릴 때 표의 이름이 바뀌어서.
+          mkdir -p docs/reports && { [ -e "docs/reports/fix2-$RUN.txt" ] || cp "$f" "docs/reports/fix2-$RUN.txt"; }
+      - name: 단계 쓰기
+        if: inputs.write != ''
+        run: |
+          [[ "$WRITE" =~ ^[0-9]+=[0-9A-Za-z.]+(,[0-9]+=[0-9A-Za-z.]+)*$ ]] || { echo "::error::21=봇,22=봇 꼴이에요: $WRITE"; exit 1; }
+          pnpm exec tsx scripts/arena/fix2.ts --games work/fix2/fix2 --write "$WRITE" | tee -a "$GITHUB_STEP_SUMMARY"
+          pnpm exec prettier --write content/bots/engine-levels.json content/bots/arena-anchors.json > /dev/null
       - name: 커밋
         env:
           REF: ${{ github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "docs/reports/fix2-$RUN.txt"
+          git add "docs/reports/fix2-$RUN.txt" content/bots/engine-levels.json content/bots/arena-anchors.json
           git diff --cached --quiet && { echo "바뀐 것이 없어요"; exit 0; }
-          git commit -q -m "data(fix2): known-issue measurement report for run $RUN"
+          git commit -q -m "data(fix2): known-issue report for run $RUN${WRITE:+, levels $WRITE}"
           git push origin "HEAD:$REF"
