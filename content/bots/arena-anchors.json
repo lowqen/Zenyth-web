@@ -5,7 +5,7 @@
     "wasm": "public/engine/rapfi-single-simd128.wasm",
     "sha256": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
   },
-  "policy": "cefffabc08d59948",
+  "policy": "856188eebdbc121c",
   "games": 51480,
   "blackAdvantage": 31.4,
   "ratings": {
