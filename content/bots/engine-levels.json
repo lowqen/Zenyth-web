@@ -1249,13 +1249,13 @@
     {
       "level": 21,
       "target": 2490,
-      "arenaBot": "2477g",
-      "arena": 2357,
-      "arenaSe": 19,
-      "games": 1800,
+      "arenaBot": "2400x5g",
+      "arena": 2383,
+      "arenaSe": 15,
+      "games": 480,
       "bot": {
         "id": "engine-21",
-        "version": 5,
+        "version": 6,
         "name": {
           "ko": "엔진 21단계",
           "en": "Engine level 21"
@@ -1263,8 +1263,8 @@
         "category": "engine",
         "color": "#9e6038",
         "target": 2490,
-        "rating": 2482,
-        "ratingCi": 39,
+        "rating": 2510,
+        "ratingCi": 31,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1279,10 +1279,10 @@
         "lines": {},
         "tier": "H",
         "skill": {
-          "theta": 2.477,
+          "theta": 2.4,
           "nodes": 50000,
-          "nbest": 6,
-          "s": 0.11324223424733912,
+          "nbest": 5,
+          "s": 0.433,
           "c": 1.5,
           "vcfVision": 13.383099029051326,
           "openGuard": {
@@ -1295,9 +1295,9 @@
           },
           "lapse": {
             "rates": {
-              "four": 0.00072,
-              "openThree": 0.00038,
-              "splitThree": 0.00086,
+              "four": 0.0007,
+              "openThree": 0.00044,
+              "splitThree": 0.00076,
               "indirect": 0
             },
             "diagonalFactor": 2,
@@ -1314,13 +1314,13 @@
     {
       "level": 22,
       "target": 2570,
-      "arenaBot": "2800x5g",
-      "arena": 2465,
-      "arenaSe": 26,
+      "arenaBot": "2477x5g",
+      "arena": 2413,
+      "arenaSe": 15,
       "games": 480,
       "bot": {
         "id": "engine-22",
-        "version": 5,
+        "version": 6,
         "name": {
           "ko": "엔진 22단계",
           "en": "Engine level 22"
@@ -1328,8 +1328,8 @@
         "category": "engine",
         "color": "#9e5638",
         "target": 2570,
-        "rating": 2598,
-        "ratingCi": 54,
+        "rating": 2543,
+        "ratingCi": 31,
         "style": {
           "attack": 0,
           "defense": 0,
@@ -1344,10 +1344,10 @@
         "lines": {},
         "tier": "H",
         "skill": {
-          "theta": 2.8,
+          "theta": 2.477,
           "nodes": 50000,
           "nbest": 5,
-          "s": 0.05,
+          "s": 0.11324223424733912,
           "c": 1.5,
           "vcfVision": 13.383099029051326,
           "openGuard": {
@@ -1360,9 +1360,9 @@
           },
           "lapse": {
             "rates": {
-              "four": 0.00015,
-              "openThree": 0,
-              "splitThree": 0.00013,
+              "four": 0.00072,
+              "openThree": 0.00038,
+              "splitThree": 0.00086,
               "indirect": 0
             },
             "diagonalFactor": 2,
