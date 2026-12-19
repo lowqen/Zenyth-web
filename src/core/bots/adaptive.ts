@@ -48,7 +48,20 @@ export const ADAPT = {
    * 것으로 읽어, 새싹이 지고 있을 때 오히려 약해졌다).
    */
   evalNodes: 2_000,
+  /**
+   * 판 안에서 범위 밖으로 더 갈 수 있는 단계 수(엔진 단계 1~25 안). 0 이면 범위를 넘지 않아요. 모의 시험에서 규칙을 견줄
+   * 때만 바꿔요(`adaptive-sim.ts --variant`).
+   */
+  overshoot: 0,
 } as const;
+
+/** 옮기는 규칙의 손잡이(`ADAPT` 와 같은 꼴). 모의 시험이 다른 값을 견줄 때 넘겨요. */
+export interface AdaptRules {
+  swing: number;
+  gapPlies: number;
+  maxDrift: number;
+  overshoot: number;
+}
 
 export interface AdaptState {
   /** 지금 두는 단계. */
@@ -61,9 +74,17 @@ export interface AdaptState {
   path: number[];
 }
 
-/** 시작 단계에서 위아래로 옮길 수 있는 폭: `maxDrift` 와 범위 끝까지의 거리 중 작은 것. */
-export const driftOf = (b: AdaptiveBot, start: number): number =>
-  Math.max(0, Math.min(ADAPT.maxDrift, start - b.levels[0], b.levels[1] - start));
+/** 판 안에서 둘 수 있는 단계의 끝: 범위에 `overshoot` 를 더하고 엔진 단계 안으로 자른 것. */
+const reachOf = (b: AdaptiveBot, rules: AdaptRules): [number, number] => [
+  Math.max(1, b.levels[0] - rules.overshoot),
+  Math.min(ENGINE_LEVELS.length, b.levels[1] + rules.overshoot),
+];
+
+/** 시작 단계에서 위아래로 옮길 수 있는 폭: `maxDrift` 와 (범위 + `overshoot`) 끝까지의 거리 중 작은 것. */
+export const driftOf = (b: AdaptiveBot, start: number, rules: AdaptRules = ADAPT): number => {
+  const [lo, hi] = reachOf(b, rules);
+  return Math.max(0, Math.min(rules.maxDrift, start - lo, hi - start));
+};
 
 const clampTo = (b: AdaptiveBot, n: number) =>
   Math.max(b.levels[0], Math.min(b.levels[1], Math.round(n)));
@@ -130,15 +151,16 @@ export function adaptStep(
     /** 판세 신호(`adaptiveValue`, 엔진 ev 봇 쪽). 모르면 null. */
     value: number | null;
   },
+  rules: AdaptRules = ADAPT,
 ): AdaptState {
   const signal = a.value === null ? null : Math.max(-5, Math.min(5, a.value / EV_SCALE));
   let level = st.level;
   let lastShift = st.lastShift;
-  if (signal !== null && a.ply - st.lastShift >= ADAPT.gapPlies) {
-    const want = signal >= ADAPT.swing ? level - 1 : signal <= -ADAPT.swing ? level + 1 : level;
-    const d = driftOf(b, st.start);
-    const bounded = Math.max(st.start - d, Math.min(st.start + d, want));
-    const next = clampTo(b, bounded);
+  if (signal !== null && a.ply - st.lastShift >= rules.gapPlies) {
+    const want = signal >= rules.swing ? level - 1 : signal <= -rules.swing ? level + 1 : level;
+    const d = driftOf(b, st.start, rules);
+    const [lo, hi] = reachOf(b, rules);
+    const next = Math.max(lo, Math.min(hi, Math.max(st.start - d, Math.min(st.start + d, want))));
     if (next !== level) {
       level = next;
       lastShift = a.ply;

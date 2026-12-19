@@ -1,0 +1,109 @@
+name: 봇 알려진 문제 측정
+
+# 4단계 남은 문제 고치기(docs/봇-대국-설계.md §8 «4단계» 남은 문제, 2026-12-19)의 대국 · 채점. 판 번호마다 씨앗이 정해져
+# 있어 어느 러너가 돌려도 같은 판이 나온다. 결과는 작업 묶음(artifact)으로 남기고, 정리는 «봇 알려진 문제 정리»
+# (bot-fix2-report.yml)가 이 실행 번호로 받아서 한다.
+#
+#  - fix2: 21 · 22단계 후보와 지금 봇이 앵커 셋과 80쌍씩(3,360판). 앞 15쌍은 그 봇 차례의 15~29수만 채점(중반 터짐).
+#  - fix2-free: 자유 렌주 되풀이(1,200판).
+#  - fix2-yeou: 여우와 앵커 셋 80쌍씩(480판), 여우 차례를 모두 채점(숨은 위협).
+#  - adaptive: 적응형 모의 연속 판, 규칙 셋(now · early · over1)을 같은 판 번호로.
+#
+#   gh workflow run bot-fix2.yml --ref <브랜치>
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: "대진표마다 작업 수 (1~10)"
+        default: "6"
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  split:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - id: p
+        env:
+          PARTS: ${{ inputs.parts }}
+        run: |
+          [[ "$PARTS" =~ ^[0-9]+$ ]] && (( PARTS >= 1 && PARTS <= 10 )) || { echo "::error::작업 수는 1~10: $PARTS"; exit 1; }
+          echo "parts=[$(seq -s, 0 $((PARTS - 1)))]" >> "$GITHUB_OUTPUT"
+
+  play:
+    needs: split
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        plan: [fix2, fix2-free, fix2-yeou]
+        part: ${{ fromJSON(needs.split.outputs.parts) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PLAN: ${{ matrix.plan }}
+      PART: ${{ matrix.part }}
+      PARTS: ${{ inputs.parts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/score-engine
+      - name: 대국
+        run: |
+          pnpm exec tsx scripts/arena/run.ts --plan "$PLAN" --part "$PART/$PARTS" --out "work/fix2/$PLAN" \
+            | tail -n 20 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 채점
+        if: matrix.plan != 'fix2-free'
+        run: |
+          exe=work/score-engine/pbrain-rapfi
+          if [ "$PLAN" = fix2 ]; then
+            bots=2400x5g,2440x5g,2477x5g,2800x5s0.07g,2319g,2477g,2800x5g
+            pnpm exec tsx scripts/arena/run.ts --plan fix2-score --part "$PART/$PARTS" --out work/fix2/fix2-score \
+              --games-from work/fix2/fix2 --score "$exe" --score-bots "$bots" --score-plies 15-29 \
+              | tail -n 5 | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            pnpm exec tsx scripts/arena/run.ts --plan fix2-yeou --part "$PART/$PARTS" --out work/fix2/fix2-yeou \
+              --score "$exe" --score-bots yeou | tail -n 5 | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fix2-${{ matrix.plan }}-${{ matrix.part }}
+          path: work/fix2
+          retention-days: 30
+
+  adaptive:
+    needs: split
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [now, early, over1]
+        part: ${{ fromJSON(needs.split.outputs.parts) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VARIANT: ${{ matrix.variant }}
+      PART: ${{ matrix.part }}
+      PARTS: ${{ inputs.parts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/score-engine
+      - name: 모의 연속 판
+        run: |
+          pnpm exec tsx scripts/arena/adaptive-sim.ts --variant "$VARIANT" --part "$PART/$PARTS" \
+            --out "work/fix2/adaptive-$VARIANT" | tail -n 5 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fix2-adaptive-${{ matrix.variant }}-${{ matrix.part }}
+          path: work/fix2
+          retention-days: 30

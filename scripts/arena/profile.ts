@@ -9,6 +9,8 @@
  *     [--windows 5,7,9,11,15]   단계 대신 이 경계로 자른 구간(수 번호, 0부터)
  *     [--skip-first k]   사람 판마다 처음 채점한 수(북을 벗어난 수)부터 k 수(plies)는 뺀다 — 북을 벗어나는 수에 실수가
  *                        몰리는 선택 편향을 재는 민감도 확인용
+ *     [--no-human]       사람 특징 파일(`work/b1h/agg`, 개발 PC 에만 있음) 없이 봇 값만: «닮은 레이팅» 자리에 잰 값
+ *                        (평균 손실 · δ≥2 · 터짐 · 한 방 비율)과 그 95% 를 그대로 둔다. 봇끼리 견줄 때(Actions) 쓴다.
  */
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -95,47 +97,50 @@ const value = (t: Acc, m: Metric) =>
 const EDGES = [
   0, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 9999,
 ];
-const F = readFeatures(resolve(opt("human", "work/b1h/agg")));
-const { pos: P, games: G } = F;
+const NO_HUMAN = args.includes("--no-human");
 const H = WINDOWS.map(() => EDGES.slice(1).map(acc));
-const SKIP = Number(opt("skip-first", "0"));
-const firstPly = new Map<number, number>();
-for (let i = 0; i < F.nPos; i++) {
-  const g = P.game[i]!;
-  const f = firstPly.get(g);
-  if (f === undefined || P.ply[i]! < f) firstPly.set(g, P.ply[i]!);
-}
 const Hr = WINDOWS.map(() => EDGES.slice(1).map(() => [0, 0]));
-for (let i = 0; i < F.nPos; i++) {
-  const n = P.nc[i]!;
-  const w = windowOf(P.ply[i]!);
-  if (n < 2 || w < 0) continue;
-  if (P.ply[i]! < firstPly.get(P.game[i]!)! + SKIP) continue;
-  const black = P.ply[i]! % 2 === 0;
-  if ((black ? G.sb : G.sw)[P.game[i]!]! > 80) continue;
-  let top = -Infinity;
-  let second = -Infinity;
-  let bestRaw = -Infinity;
-  for (let j = 0; j < n; j++) {
-    const r = P.v[i * NBEST + j]!;
-    bestRaw = Math.max(bestRaw, r);
-    const x = clamp(r);
-    if (x > top) [second, top] = [top, x];
-    else if (x > second) second = x;
+if (!NO_HUMAN) {
+  const F = readFeatures(resolve(opt("human", "work/b1h/agg")));
+  const { pos: P, games: G } = F;
+  const SKIP = Number(opt("skip-first", "0"));
+  const firstPly = new Map<number, number>();
+  for (let i = 0; i < F.nPos; i++) {
+    const g = P.game[i]!;
+    const f = firstPly.get(g);
+    if (f === undefined || P.ply[i]! < f) firstPly.set(g, P.ply[i]!);
   }
-  const pi = P.pi[i]!;
-  const ch = P.ch[i]!;
-  if (pi < 0 && ch === NONE) continue;
-  if (Math.abs(top) >= DECIDED || (top - second) / EV_SCALE >= 2) continue;
-  const own = pi >= 0 ? P.v[i * NBEST + pi]! : ch;
-  const v =
-    pi >= 0 ? clamp(own) : clamp(Math.abs(ch) >= CLAMP ? ch : ch + human.scoring.childOffset);
-  const d = Math.max(0, top - v) / EV_SCALE;
-  const r = (black ? G.rb : G.rw)[P.game[i]!]!;
-  const b = EDGES.findIndex((e, k) => r >= e && r < EDGES[k + 1]!);
-  add(H[w]![b]!, d, own, bestRaw);
-  Hr[w]![b]![0]! += r;
-  Hr[w]![b]![1]!++;
+  for (let i = 0; i < F.nPos; i++) {
+    const n = P.nc[i]!;
+    const w = windowOf(P.ply[i]!);
+    if (n < 2 || w < 0) continue;
+    if (P.ply[i]! < firstPly.get(P.game[i]!)! + SKIP) continue;
+    const black = P.ply[i]! % 2 === 0;
+    if ((black ? G.sb : G.sw)[P.game[i]!]! > 80) continue;
+    let top = -Infinity;
+    let second = -Infinity;
+    let bestRaw = -Infinity;
+    for (let j = 0; j < n; j++) {
+      const r = P.v[i * NBEST + j]!;
+      bestRaw = Math.max(bestRaw, r);
+      const x = clamp(r);
+      if (x > top) [second, top] = [top, x];
+      else if (x > second) second = x;
+    }
+    const pi = P.pi[i]!;
+    const ch = P.ch[i]!;
+    if (pi < 0 && ch === NONE) continue;
+    if (Math.abs(top) >= DECIDED || (top - second) / EV_SCALE >= 2) continue;
+    const own = pi >= 0 ? P.v[i * NBEST + pi]! : ch;
+    const v =
+      pi >= 0 ? clamp(own) : clamp(Math.abs(ch) >= CLAMP ? ch : ch + human.scoring.childOffset);
+    const d = Math.max(0, top - v) / EV_SCALE;
+    const r = (black ? G.rb : G.rw)[P.game[i]!]!;
+    const b = EDGES.findIndex((e, k) => r >= e && r < EDGES[k + 1]!);
+    add(H[w]![b]!, d, own, bestRaw);
+    Hr[w]![b]![0]! += r;
+    Hr[w]![b]![1]!++;
+  }
 }
 /** 단계 w 의 사람 곡선: [평균 레이팅, 값]. 표본 300 국면 넘는 띠만. */
 const curve = (w: number, m: Metric) =>
@@ -144,6 +149,7 @@ const curve = (w: number, m: Metric) =>
     .map((x) => [x[0], x[1]] as [number, number]);
 /** 값 x 를 내는 사람 레이팅(곡선은 레이팅이 오를수록 값이 준다). 끝 밖은 끝 두 점으로 늘인다. */
 function implied(w: number, m: Metric, x: number): number {
+  if (NO_HUMAN) return x;
   const c = curve(w, m);
   for (let k = 0; k + 1 < c.length; k++) {
     const [r0, v0] = c[k]!;
@@ -241,7 +247,9 @@ const label = (bot: string) => {
   return { name: `   ${id}`, sort: 100 + (r?.target ?? 0) / 10000, ref: r ?? null };
 };
 const out: Record<string, unknown> = {};
-const f0 = (x: number) => (Number.isFinite(x) ? Math.round(x).toString() : "—");
+/** 닮은 레이팅은 정수로, `--no-human` 의 잰 값(비율 · 로짓)은 소수 셋째 자리까지. */
+const f0 = (x: number) =>
+  Number.isFinite(x) ? (NO_HUMAN ? x.toFixed(3) : Math.round(x).toString()) : "—";
 for (const kind of KINDS) {
   console.log(`\n== ${kind} (닮은 레이팅: 평균 손실 · δ≥2 · 터짐 · 한 방, [95%])`);
   console.log(
@@ -281,16 +289,17 @@ for (const kind of KINDS) {
     );
   }
 }
-console.log("\n사람 곡선(단계별 평균 손실 · 터짐%):");
-WINDOWS.forEach((_, w) =>
-  console.log(
-    `${WNAME[w]} ` +
-      curve(w, "loss")
-        .map(
-          ([r, v], k) =>
-            `${Math.round(r)}:${v.toFixed(2)}/${(100 * curve(w, "burst")[k]![1]).toFixed(1)}`,
-        )
-        .join(" "),
-  ),
-);
+if (!NO_HUMAN) console.log("\n사람 곡선(단계별 평균 손실 · 터짐%):");
+if (!NO_HUMAN)
+  WINDOWS.forEach((_, w) =>
+    console.log(
+      `${WNAME[w]} ` +
+        curve(w, "loss")
+          .map(
+            ([r, v], k) =>
+              `${Math.round(r)}:${v.toFixed(2)}/${(100 * curve(w, "burst")[k]![1]).toFixed(1)}`,
+          )
+          .join(" "),
+    ),
+  );
 if (opt("json")) writeFileSync(resolve(opt("json")), JSON.stringify(out, null, 1));

@@ -617,6 +617,71 @@ function finalFixScore(): GameSpec[] {
 }
 
 /**
+ * 알려진 문제 고치기(2026-12-19, §8 «4단계» 남은 문제): 21 · 22단계 후보와 견줄 지금 봇. 짐작은 목표의 아레나 값(지금
+ * 봇은 잰 값)이다.
+ *  - 21단계(목표 2490, `2477g` 중반 터짐 2028): 후보 6 → 5 로 후보마다 노드를 늘린 `2400x5g` · `2440x5g` · `2477x5g`.
+ *  - 22단계(목표 2570, `2800x5g` 자유 렌주 되풀이 81%): 24단계와 같은 고침 s 0.05 → 0.07, `2800x5s0.07g`.
+ *  - 견줄 지금 봇: 20단계 `2319g`(터짐 통과) · 21단계 `2477g` · 22단계 `2800x5g`(터짐 통과). 앵커 표에 있어도 고정하지
+ *    않고 다시 재 앵커 고정 맞추기가 표의 값을 되찾는지 본다.
+ */
+export const FIX2_BOTS: readonly { bot: string; guess: number }[] = [
+  { bot: "2400x5g", guess: toArena(2490) },
+  { bot: "2440x5g", guess: toArena(2490) },
+  { bot: "2477x5g", guess: toArena(2490) },
+  { bot: "2800x5s0.07g", guess: toArena(2570) },
+  { bot: "2319g", guess: FINAL_ARENA["2319g"]! },
+  { bot: "2477g", guess: FINAL_ARENA["2477g"]! },
+  { bot: "2800x5g", guess: toArena(2570) },
+];
+
+/** `fix2`: `FIX2_BOTS` 마다 `final` 사다리 봇(자기 빼고) 중 짐작에 가장 가까운 셋과 80쌍씩, 균형 개시. */
+function fix2(): { bot: string; games: GameSpec[] }[] {
+  const ladder = FINAL.filter((n) => n in FINAL_ARENA);
+  return FIX2_BOTS.map((x, i) => {
+    const refs = ladder
+      .filter((n) => n !== x.bot)
+      .sort((p, q) => Math.abs(FINAL_ARENA[p]! - x.guess) - Math.abs(FINAL_ARENA[q]! - x.guess))
+      .slice(0, 3);
+    return {
+      bot: x.bot,
+      games: refs.flatMap((ref, k) => match(x.bot, ref, 80, 2_800_000 + i * 1000 + k * 200)),
+    };
+  });
+}
+
+/**
+ * `fix2-free`: 자유 렌주 되풀이(가운데 한 점). 22단계 · 21단계 후보와 지금 22단계가 자기와 · 아래 · 위 이웃과 40쌍씩
+ * (`finalColor` 에서 한 봇이 만나는 대진과 같은 꼴). 21단계 후보의 위 이웃은 새 22단계, 22단계의 아래는 지금 21단계다.
+ */
+function fix2Free(): GameSpec[] {
+  const rows: [string, string, string][] = [
+    ["2400x5g", "2319g", "2800x5s0.07g"],
+    ["2440x5g", "2319g", "2800x5s0.07g"],
+    ["2477x5g", "2319g", "2800x5s0.07g"],
+    ["2800x5s0.07g", "2477g", "2800x3g"],
+    ["2800x5g", "2477g", "2800x3g"],
+  ];
+  const out: GameSpec[] = [];
+  rows.forEach(([a, lo, hi]) => {
+    for (const b of [a, lo, hi]) out.push(...match(a, b, 40, 1_800_000 + out.length, true));
+  });
+  return out;
+}
+
+/**
+ * `fix2-yeou`: 여우의 숨은 위협(final-fix 에서 사건 30번)을 더 많은 판으로. 지금 여우가 시작 측정값에 가장 가까운
+ * `final` 봇 셋과 80쌍씩(`finalRoster` 와 같은 상대 고르기, 판 번호만 옮김). 모두 채점한다.
+ */
+function fix2Yeou(): GameSpec[] {
+  const b = ROSTER.find((x) => x.id === "yeou")!;
+  const guess = b.measured?.arena ?? toArena(b.target);
+  return [...FINAL]
+    .sort((x, y) => Math.abs(FINAL_GUESS[x]! - guess) - Math.abs(FINAL_GUESS[y]! - guess))
+    .slice(0, 3)
+    .flatMap((ref, k) => match(rosterName(b), ref, 80, 2_900_000 + k * 200));
+}
+
+/**
  * 정책 수정 확인 표본(2026-12-13 중반 확인 읽기): 엔진 25단계가 바로 위 단계와, 명단 봇은 목표가 가장 가까운 단계와
  * 균형 개시 20쌍씩. 모두 채점해 `blunder-diag.ts` 로 초반 · 중반 · 외길 표를 다시 낸다. 레이팅은 재지 않는다.
  */
@@ -704,6 +769,12 @@ export function plan(name: string): GameSpec[] {
   if (name === "fix-t10") return finalColor("t10", 1_600_000);
   // P4(2026-12-18): 첫 수 이후 교환을 지금 단계 이름으로(재조사의 `final-swap` 은 final-fix 전 단계였다).
   if (name === "fix-swap") return finalColor("swap", 1_700_000);
+  // 알려진 문제 고치기(2026-12-19): 21 · 22단계 후보 · 여우. `fix2-score` 는 `fix2` 대진마다 앞 40쌍(그 봇 차례의
+  // 15~29수만 채점해서 판을 늘렸다).
+  if (name === "fix2") return fix2().flatMap((x) => x.games);
+  if (name === "fix2-score") return fix2().flatMap((x) => x.games.filter((_, k) => k % 160 < 80));
+  if (name === "fix2-free") return fix2Free();
+  if (name === "fix2-yeou") return fix2Yeou();
   if (name === "roster-all") return roster(`roster:${ROSTER.map((b) => b.id).join(",")}`);
   if (name.startsWith("roster")) return roster(name);
   switch (name) {

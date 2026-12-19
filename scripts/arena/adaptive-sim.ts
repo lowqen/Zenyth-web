@@ -8,12 +8,14 @@
  * (상대 레이팅을 아는 «추정 있음» = 가장 가까운 단계, «처음» = 범위 가운데).
  *
  *   pnpm exec tsx scripts/arena/adaptive-sim.ts --part 0/4 --engines 8 --out work/arena/adaptive
+ *     [--variant now|early|over1]   옮기는 규칙(`VARIANTS`). 판 번호 · 씨앗이 같아 규칙끼리 같은 판을 짝지어 견줘요.
  */
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  ADAPT,
   ADAPTIVE,
   adaptStep,
   adaptiveValue,
@@ -22,6 +24,7 @@ import {
   newAdaptState,
   nextRemembered,
   startLevel,
+  type AdaptRules,
   type AdaptiveBot,
 } from "../../src/core/bots/adaptive";
 import { Grid, colorToMove } from "../../src/core/bots/grid";
@@ -52,6 +55,17 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const [part, parts] = (opt("part") ?? "0/1").split("/").map(Number) as [number, number];
 const slots = Number(opt("engines") ?? 0) || availableParallelism();
 const PAIRS = Number(opt("pairs") ?? 20);
+/**
+ * 옮기는 규칙(2026-12-19 알려진 문제 «적응형 첫 판»): `now` 는 앱의 규칙, `early` 는 문턱 1 → 0.5 로짓(약 62%)으로 판이
+ * 기울기 전에 옮기기, `over1` 은 그에 더해 판 안에서 범위 밖 한 단계까지.
+ */
+const VARIANTS: Record<string, AdaptRules> = {
+  now: ADAPT,
+  early: { ...ADAPT, swing: 0.5 },
+  over1: { ...ADAPT, swing: 0.5, overshoot: 1 },
+};
+const RULES = VARIANTS[opt("variant") ?? "now"];
+if (!RULES) throw new Error(`모르는 규칙: ${opt("variant")}`);
 const out = resolve(opt("out") ?? "work/arena/adaptive");
 mkdirSync(out, { recursive: true });
 const file = join(out, `adaptive-${part}.jsonl`);
@@ -152,7 +166,7 @@ async function play(
     moves.push(d.move);
     if (isBot) {
       const prev = ad.level;
-      ad = adaptStep(b, ad, { ply: n, value: await adaptiveValue(prev, d, moves, engine) });
+      ad = adaptStep(b, ad, { ply: n, value: await adaptiveValue(prev, d, moves, engine) }, RULES);
       // 앱처럼 단계가 바뀌면 시야를 새 단계의 값으로 다시 뽑는다.
       if (ad.level !== prev) states[k] = withoutVision(states[k]!);
     }

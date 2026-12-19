@@ -1,0 +1,78 @@
+name: 봇 알려진 문제 정리
+
+# «봇 알려진 문제 측정»(bot-fix2.yml) 실행의 작업 묶음을 받아 세기(앵커 고정 맞추기, scripts/arena/fix2.ts), 중반 터짐
+# (profile.ts --no-human), 숨은 위협(hidden.ts --all), 되풀이 · 적응형(human-check.ts)을 내고, 보고서를
+# docs/reports/fix2-<실행 번호>.txt 로 실행한 브랜치에 커밋한다.
+#
+#   gh workflow run bot-fix2-report.yml --ref <브랜치> -f run=<측정 실행 번호>
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "«봇 알려진 문제 측정» 실행 번호"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  report:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: 받기
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::실행 번호는 숫자예요: $RUN"; exit 1; }
+          gh release download engine-1387d113-a6 --dir public/engine --pattern rapfi.data
+          gh run download "$RUN" -D work/dl --pattern 'fix2-*'
+          mkdir -p work/fix2
+          for d in work/dl/*/; do cp -r "$d"* work/fix2/; done
+          ls work/fix2
+      - name: 정리
+        run: |
+          f=work/report.txt
+          {
+            echo "봇 알려진 문제 측정 실행 $RUN · $(git rev-parse --short HEAD) · $(date -u +%F)"
+            echo
+            echo "== 세기 · 중반 터짐(대리 잣대)"
+            pnpm exec tsx scripts/arena/profile.ts --no-human --games work/fix2/fix2 --scores work/fix2/fix2-score \
+              --json work/profile.json > work/profile.txt
+            pnpm exec tsx scripts/arena/fix2.ts --games work/fix2/fix2 --profile work/profile.json
+            echo
+            echo "== 숨은 위협(여우)"
+            pnpm exec tsx scripts/arena/hidden.ts --all --games work/fix2/fix2-yeou --scores work/fix2/fix2-yeou \
+              --out work/hidden.json
+            echo
+            echo '{}' > work/empty.json
+            for v in now early over1; do
+              echo "== 되풀이 · 숨은 위협 판정 · 적응형(규칙 $v)"
+              pnpm exec tsx scripts/arena/human-check.ts --profile work/empty.json --hidden work/hidden.json \
+                --games work/fix2/fix2-free --adaptive "work/fix2/adaptive-$v" --out "work/check-$v.json" || true
+              echo
+            done
+            echo "== profile.ts --no-human(균형 개시, 단계별 잰 값)"
+            sed -n '/== bal/,/== free/p' work/profile.txt
+          } 2>&1 | tee "$f"
+          { echo '```'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p docs/reports && cp "$f" "docs/reports/fix2-$RUN.txt"
+      - name: 커밋
+        env:
+          REF: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "docs/reports/fix2-$RUN.txt"
+          git diff --cached --quiet && { echo "바뀐 것이 없어요"; exit 0; }
+          git commit -q -m "data(fix2): known-issue measurement report for run $RUN"
+          git push origin "HEAD:$REF"

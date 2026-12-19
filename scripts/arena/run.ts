@@ -4,6 +4,8 @@
  *   pnpm exec tsx scripts/arena/run.ts --plan ladder --part 0/8 --engines 4 --out work/arena/ladder
  *   … --score <네이티브 pbrain 1387d113> [--score-nodes 3000000]     채점만 더(판은 파일에서 읽는다)
  *   … --score <pbrain> --games-from work/arena/final                   다른 대진표가 둔 판에서 이 대진표의 판만 골라 채점
+ *   … --score <pbrain> --score-bots 2477x5g,bot:yeou@… --score-plies 15-29   그 봇이 둘 차례 · 그 수 번호(0부터)만 채점
+ *                                                                   (값을 쓰는 잣대만 볼 때 채점 시간을 줄인다)
  *   … --native <pbrain>                                             WASM 대신 네이티브로(개발 PC 에서 흐름만 볼 때)
  *   … --trace                                                       수마다의 판단을 trace-<몫>.jsonl 에 더(`game.ts` TraceRow)
  *
@@ -93,6 +95,17 @@ if (!scoreExe) {
     : readLines<GameResult>(gamesFile);
   if (games.length < specs.length)
     throw new Error(`판이 모자라요: ${games.length}/${specs.length}`);
+  const onlyBots = opt("score-bots")?.split(",").filter(Boolean);
+  const [plyLo, plyHi] = (opt("score-plies") ?? "0-999").split("-").map(Number) as [number, number];
+  const scored = (g: GameResult, i: number) =>
+    i >= plyLo &&
+    i <= plyHi &&
+    (!onlyBots ||
+      onlyBots.some((x) => {
+        const bot = i % 2 === 0 ? g.black : g.white;
+        // 명단 봇은 id 만 줘도 된다(`yeou` → `bot:yeou@…`).
+        return bot === x || bot.startsWith(`bot:${x}@`);
+      }));
   const done = new Set(readLines<ScoreRec>(scoresFile).map((g) => g.id));
   const todo = games.filter((g) => !done.has(g.id));
   let full = 0;
@@ -104,6 +117,7 @@ if (!scoreExe) {
       const q = querier(e);
       const rec: ScoreRec = { id: g.id, p: [] };
       for (let i = Math.max(P.minPly, g.opening.length); i < g.moves.length; i++) {
+        if (!scored(g, i)) continue;
         const pre = g.moves.slice(0, i);
         const pr: PosRec = { i, q: await q.search(pre, P.quickNodes, 2) };
         if (!decidedByQuick(pr.q, P)) {

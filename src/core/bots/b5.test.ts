@@ -328,6 +328,23 @@ describe("적응형 봇", () => {
     expect(def.category).toBe("adaptive");
   });
 
+  it("모의 시험 규칙: 문턱을 낮추면 일찍, overshoot 만큼 범위 밖까지(엔진 단계 안) 옮긴다", () => {
+    const b = ADAPTIVE.find((x) => x.id === "meari")!;
+    const rules = { ...ADAPT, swing: 0.5, overshoot: 1 };
+    expect(ADAPT.overshoot).toBe(0);
+    expect(driftOf(b, 17, rules)).toBe(1);
+    let st = newAdaptState(17);
+    st = adaptStep(b, st, { ply: 10, value: -0.7 * EV_SCALE }, rules);
+    expect(st.level).toBe(18);
+    st = adaptStep(b, st, { ply: 12, value: -3 * EV_SCALE }, rules);
+    expect(st.level).toBe(18);
+    st = newAdaptState(17);
+    st = adaptStep(b, st, { ply: 10, value: -0.7 * EV_SCALE });
+    expect(st.level).toBe(17);
+    const top = ADAPTIVE.find((x) => x.id === "geoul")!;
+    expect(driftOf(top, 25, rules)).toBe(0);
+  });
+
   it("모양 점수 단계: 둔 뒤 국면을 엔진에 짧게 물어 판세를 읽는다(지고 있으면 세게)", async () => {
     const b = ADAPTIVE[0]!;
     const asked: { nodes: number; nbest: number }[] = [];
