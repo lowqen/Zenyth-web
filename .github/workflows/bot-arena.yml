@@ -34,6 +34,10 @@ on:
         description: "명단 봇이면 맞춘 roster.json 을 이 브랜치에 커밋"
         default: false
         type: boolean
+      with_run:
+        description: "명단 봇이면 이 실행(번호)의 판도 함께 맞춘다 — 확인 차례(roster2:…)를 첫 차례와 합칠 때"
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -131,6 +135,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      actions: read
+    env:
+      WITH_RUN: ${{ inputs.with_run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -138,6 +145,16 @@ jobs:
         with:
           pattern: arena-*
           path: work/arena-dl
+      - name: 앞 실행 번호 확인
+        if: env.WITH_RUN != ''
+        run: '[[ "$WITH_RUN" =~ ^[0-9]+$ ]] || { echo "::error::실행 번호가 이상해요: $WITH_RUN"; exit 1; }'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.WITH_RUN != ''
+        with:
+          pattern: arena-*
+          path: work/arena-dl/prev
+          run-id: ${{ inputs.with_run }}
+          github-token: ${{ github.token }}
 
       - name: 레이팅 맞추기
         run: |
