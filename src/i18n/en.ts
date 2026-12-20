@@ -1981,6 +1981,9 @@ export const EN: Readonly<Record<string, string>> = {
   "봇 분류": "Bot type",
   "오목을 막 배우는 봇이에요. 바로 생긴 4 도 가끔 못 봐요":
     "Bots just learning the game. They sometimes miss even a fresh four",
+  초심자: "Novice",
+  "띈 3 이나 멀리 떨어진 위협을 가끔 놓치는 봇이에요. 레이팅은 대국으로 잰 값이에요":
+    "Bots that sometimes miss a split three or a distant threat. Ratings come from measured games",
   "성격이 있는 봇이에요. 레이팅은 대국으로 잰 값이에요":
     "Bots with a personality. Ratings come from measured games",
   "멀리 떨어진 수": "Far from the stones",

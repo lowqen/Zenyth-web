@@ -7,7 +7,8 @@ name: 봇 아레나
 #
 # 명단 봇(content/bots/roster.json)의 정의가 바뀐 푸시에서는 **다시 재야 하는 봇만** 저절로 잰다(plan=roster,
 # 채점 없이). 앵커 표(content/bots/arena-anchors.json)에 대어 맞춘 결과는 요약에 적고, 레이팅을 써 넣은 정의 파일을
-# 아티팩트(roster-fit)로 올린다. 내려받아 content/bots/roster.json 에 덮어 커밋한다.
+# 아티팩트(roster-fit)로 올린다. 내려받아 content/bots/roster.json 에 덮어 커밋한다. 손으로 돌릴 때 commit=true 면
+# 그 정의 파일을 실행한 브랜치에 바로 커밋한다(아티팩트를 받을 수 없는 곳에서 잴 때).
 #
 # 기보 원본은 쓰지 않는다(균형 개시에서 봇이 둔 판만). 대진은 쌍 단위로 작업에 나눠, 어느 러너가 돌려도 같은 판이 나온다.
 on:
@@ -29,6 +30,10 @@ on:
         description: "채점 노드 (0 이면 대국만)"
         default: "3000000"
         type: string
+      commit:
+        description: "명단 봇이면 맞춘 roster.json 을 이 브랜치에 커밋"
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -124,6 +129,8 @@ jobs:
     if: needs.split.outputs.games != '0' && startsWith(inputs.plan || 'roster', 'roster')
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -146,3 +153,16 @@ jobs:
           name: roster-fit
           path: work/roster.json
           retention-days: 30
+
+      - name: 커밋
+        if: inputs.commit
+        env:
+          REF: ${{ github.ref_name }}
+        run: |
+          cp work/roster.json content/bots/roster.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/bots/roster.json
+          git diff --cached --quiet && { echo "바뀐 것이 없어요"; exit 0; }
+          git commit -q -m "data(roster): measured ratings for $PLAN"
+          git push origin "HEAD:$REF"

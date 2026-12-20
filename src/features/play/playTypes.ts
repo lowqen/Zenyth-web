@@ -22,7 +22,7 @@ export type FirstChoice = "me" | "bot" | "random";
 /** `reference` 는 기준 대국(§4.6) — 도움 없이, 규칙 · 개시 · 색이 정해져 있다. */
 export type PlayMode = "challenge" | "friendly" | "custom" | "reference";
 /** 고르는 화면의 분류(§6). 엔진 · 기준 대국은 슬라이더, 나머지는 목록이다. 기준 대국은 레이팅 카드에서 연다. */
-export type PlayCategory = "intro" | "style" | "adaptive" | "engine" | "reference";
+export type PlayCategory = "intro" | "beginner" | "style" | "adaptive" | "engine" | "reference";
 
 export interface PlaySetup {
   category: PlayCategory;
