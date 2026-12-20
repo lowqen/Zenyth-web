@@ -30,6 +30,7 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build
   `pnpm exec tsx scripts/arena/fingerprint.ts --engine-dir public/engine --write`(그 뒤 prettier). 바뀐 봇 줄만 달라졌는지
   보고, `content/bots/arena-anchors.json` 의 `"policy"` 를 새 `policyHash()` 로 고친다.
 - 명단 봇 레이팅은 `bot-arena.yml`(plan `roster` → 확인 차례 `roster2:<id,…>` + `with_run`)로 480판 잰다. 목표 ±50.
+  두 차례를 함께 띄워도 된다(`with_run` 은 그 실행이 끝날 때까지 기다리고, 쉼표로 여럿을 받는다).
 - 결과와 결정은 `docs/봇-대국-설계.md` 의 해당 절에 날짜와 실행 번호를 붙여 적는다.
 
 ## 커밋하지 않는 것
