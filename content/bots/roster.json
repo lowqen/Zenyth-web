@@ -1172,6 +1172,631 @@
       }
     },
     {
+      "id": "eunhaeng",
+      "version": 1,
+      "name": {
+        "ko": "은행",
+        "en": "Ginkgo"
+      },
+      "category": "intermediate",
+      "tier": "M",
+      "color": "#c9a227",
+      "target": 1200,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "엔진 앵커 1400x16s13k1b0.7(9단계 1400x16s9.5k1b0.7 에서 s 만 올림), 수비 +0.2, 북 4수 (2026-12-20 B6)",
+      "skill": {
+        "theta": 1.4,
+        "nodes": 1585,
+        "nbest": 16,
+        "s": 13,
+        "c": 1.5,
+        "vcfVision": 3.340196085910261,
+        "openGuard": {
+          "maxLoss": 5,
+          "keep": 0.5
+        },
+        "midGuard": {
+          "maxLoss": 1.5,
+          "keep": 1
+        },
+        "lapse": {
+          "rates": {
+            "four": 0,
+            "openThree": 0.08399999999999999,
+            "splitThree": 0.126,
+            "indirect": 0.474
+          },
+          "diagonalFactor": 1.3,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 2,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0,
+        "defense": 0.2,
+        "center": 0,
+        "trap": 0,
+        "window": 0.5
+      },
+      "book": {
+        "from": "renjunet",
+        "depth": 4,
+        "joseki": 0.5
+      },
+      "think": {
+        "minMs": 600,
+        "maxMs": 2000
+      },
+      "blurb": {
+        "ko": "기본을 차근차근 지키는 봇이에요",
+        "en": "Sticks to the basics, one step at a time"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "차근차근 둬 봐요",
+            "en": "Let's take it step by step"
+          },
+          {
+            "ko": "기본부터 갈게요",
+            "en": "Basics first"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "탄탄한 수예요",
+            "en": "A solid move"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "거기는 비었어요",
+            "en": "That spot was open"
+          },
+          {
+            "ko": "고마워요, 잘 쓸게요",
+            "en": "Thanks, I'll use that"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "하나 더 이어 볼게요",
+            "en": "Let me add one more"
+          },
+          {
+            "ko": "여기 줄이 생겼어요",
+            "en": "A line is forming here"
+          }
+        ],
+        "win": [
+          {
+            "ko": "기본이 이겼어요",
+            "en": "The basics won"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "차근차근 다시 배울게요",
+            "en": "I'll learn it again, step by step"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "둘 다 꼼꼼했네요",
+            "en": "We were both careful"
+          }
+        ]
+      }
+    },
+    {
+      "id": "yeoul",
+      "version": 1,
+      "name": {
+        "ko": "여울",
+        "en": "Rapids"
+      },
+      "category": "intermediate",
+      "tier": "M",
+      "color": "#3a8fb7",
+      "target": 1250,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "엔진 앵커 1400x16s11k1b0.7, 공격 +0.6 · 수비 −0.2, 북 4수 (2026-12-20 B6)",
+      "skill": {
+        "theta": 1.4,
+        "nodes": 1585,
+        "nbest": 16,
+        "s": 11,
+        "c": 1.5,
+        "vcfVision": 3.340196085910261,
+        "openGuard": {
+          "maxLoss": 5,
+          "keep": 0.5
+        },
+        "midGuard": {
+          "maxLoss": 1.5,
+          "keep": 1
+        },
+        "lapse": {
+          "rates": {
+            "four": 0,
+            "openThree": 0.08399999999999999,
+            "splitThree": 0.126,
+            "indirect": 0.474
+          },
+          "diagonalFactor": 1.3,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 2,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0.6,
+        "defense": -0.2,
+        "center": 0,
+        "trap": 0,
+        "window": 0.5
+      },
+      "book": {
+        "from": "renjunet",
+        "depth": 4,
+        "joseki": 0.5
+      },
+      "think": {
+        "minMs": 300,
+        "maxMs": 1200
+      },
+      "blurb": {
+        "ko": "빠르게 흘러가며 몰아쳐요",
+        "en": "Rushes ahead like fast water"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "물살이 빨라요",
+            "en": "The current is fast"
+          },
+          {
+            "ko": "따라올 수 있겠어요?",
+            "en": "Can you keep up?"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "물길을 막으셨네요",
+            "en": "You blocked my stream"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "물이 새는 곳이 보여요",
+            "en": "I see a leak"
+          },
+          {
+            "ko": "그쪽으로 흘러갈게요",
+            "en": "Flowing that way"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "물살이 세졌어요",
+            "en": "The current is picking up"
+          },
+          {
+            "ko": "곧 넘칠 거예요",
+            "en": "About to overflow"
+          }
+        ],
+        "win": [
+          {
+            "ko": "한 번에 쓸려 갔어요!",
+            "en": "Swept away in one go!"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "물길이 막혔네요",
+            "en": "My stream ran dry"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "잔잔해졌네요",
+            "en": "It all calmed down"
+          }
+        ]
+      }
+    },
+    {
+      "id": "deungdae",
+      "version": 1,
+      "name": {
+        "ko": "등대",
+        "en": "Beacon"
+      },
+      "category": "intermediate",
+      "tier": "M",
+      "color": "#d9534f",
+      "target": 1350,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "엔진 앵커 1391x16s9(10단계 1391x16s7 에서 s 만 올림), 수비 +0.8 · 공격 −0.2, 북 6수 (2026-12-20 B6)",
+      "skill": {
+        "theta": 1.391,
+        "nodes": 1585,
+        "nbest": 16,
+        "s": 9,
+        "c": 1.5,
+        "vcfVision": 3.340196085910261,
+        "openGuard": {
+          "maxLoss": 5,
+          "keep": 0.5
+        },
+        "midGuard": {
+          "maxLoss": 1.5,
+          "keep": 0.3
+        },
+        "lapse": {
+          "rates": {
+            "four": 0.01699,
+            "openThree": 0.05274,
+            "splitThree": 0.05833,
+            "indirect": 0.1827
+          },
+          "diagonalFactor": 2,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 3,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": -0.2,
+        "defense": 0.8,
+        "center": 0,
+        "trap": 0,
+        "window": 0.5
+      },
+      "book": {
+        "from": "renjunet",
+        "depth": 6,
+        "joseki": 0.5
+      },
+      "think": {
+        "minMs": 700,
+        "maxMs": 2400
+      },
+      "blurb": {
+        "ko": "판 전체를 비추며 위협을 미리 막아요",
+        "en": "Lights up the whole board and blocks threats early"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "판을 환하게 비출게요",
+            "en": "I'll light up the board"
+          },
+          {
+            "ko": "어디로 오든 보여요",
+            "en": "I can see you coming"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "그늘에 숨은 수였네요",
+            "en": "That one hid in the shadows"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "불빛에 다 보였어요",
+            "en": "My light caught that"
+          },
+          {
+            "ko": "그 틈은 제가 쓸게요",
+            "en": "I'll take that gap"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "이쪽도 비춰 볼까요",
+            "en": "Let me shine over here"
+          },
+          {
+            "ko": "길이 하나 열렸어요",
+            "en": "A path just opened"
+          }
+        ],
+        "win": [
+          {
+            "ko": "끝까지 길을 잃지 않았어요",
+            "en": "I never lost my way"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "불빛이 못 닿은 곳이 있었네요",
+            "en": "Some spot my light missed"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "밤새 지켰네요",
+            "en": "We kept watch all night"
+          }
+        ]
+      }
+    },
+    {
+      "id": "gorae",
+      "version": 1,
+      "name": {
+        "ko": "고래",
+        "en": "Whale"
+      },
+      "category": "intermediate",
+      "tier": "M",
+      "color": "#3d5a80",
+      "target": 1400,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "엔진 앵커 1391x16s8, 가운데 +0.6, 북 4수 (2026-12-20 B6)",
+      "skill": {
+        "theta": 1.391,
+        "nodes": 1585,
+        "nbest": 16,
+        "s": 8,
+        "c": 1.5,
+        "vcfVision": 3.340196085910261,
+        "openGuard": {
+          "maxLoss": 5,
+          "keep": 0.5
+        },
+        "midGuard": {
+          "maxLoss": 1.5,
+          "keep": 0.3
+        },
+        "lapse": {
+          "rates": {
+            "four": 0.01699,
+            "openThree": 0.05274,
+            "splitThree": 0.05833,
+            "indirect": 0.1827
+          },
+          "diagonalFactor": 2,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 3,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0,
+        "defense": 0,
+        "center": 0.6,
+        "trap": 0,
+        "window": 0.5
+      },
+      "book": {
+        "from": "renjunet",
+        "depth": 4,
+        "joseki": 0.5
+      },
+      "think": {
+        "minMs": 900,
+        "maxMs": 2800
+      },
+      "blurb": {
+        "ko": "판 가운데를 크게 쓰는 느긋한 봇이에요",
+        "en": "Takes it slow and plays big in the center"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "천천히 헤엄쳐 볼게요",
+            "en": "I'll swim slowly"
+          },
+          {
+            "ko": "바다는 넓어요",
+            "en": "The sea is wide"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "깊은 수예요",
+            "en": "A deep move"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "물결이 바뀌었어요",
+            "en": "The tide turned"
+          },
+          {
+            "ko": "그 자리는 제가 쓸게요",
+            "en": "I'll take that spot"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "크게 숨을 쉴게요",
+            "en": "Taking a big breath"
+          },
+          {
+            "ko": "물보라가 일어요",
+            "en": "Here comes a splash"
+          }
+        ],
+        "win": [
+          {
+            "ko": "큰 물결이 이겼어요",
+            "en": "The big wave won"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "얕은 데로 왔나 봐요",
+            "en": "I drifted into the shallows"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "바다가 잔잔하네요",
+            "en": "The sea is calm"
+          }
+        ]
+      }
+    },
+    {
+      "id": "neukdae",
+      "version": 1,
+      "name": {
+        "ko": "늑대",
+        "en": "Wolf"
+      },
+      "category": "intermediate",
+      "tier": "M",
+      "color": "#5c5c6e",
+      "target": 1450,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "엔진 앵커 1391x16s7(10단계), 공격 +0.8, 북 6수 (2026-12-20 B6)",
+      "skill": {
+        "theta": 1.391,
+        "nodes": 1585,
+        "nbest": 16,
+        "s": 7,
+        "c": 1.5,
+        "vcfVision": 3.340196085910261,
+        "openGuard": {
+          "maxLoss": 5,
+          "keep": 0.5
+        },
+        "midGuard": {
+          "maxLoss": 1.5,
+          "keep": 0.3
+        },
+        "lapse": {
+          "rates": {
+            "four": 0.01699,
+            "openThree": 0.05274,
+            "splitThree": 0.05833,
+            "indirect": 0.1827
+          },
+          "diagonalFactor": 2,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 3,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0.8,
+        "defense": 0,
+        "center": 0,
+        "trap": 0,
+        "window": 0.6
+      },
+      "book": {
+        "from": "renjunet",
+        "depth": 6,
+        "joseki": 0.5
+      },
+      "think": {
+        "minMs": 500,
+        "maxMs": 1800
+      },
+      "blurb": {
+        "ko": "끈질기게 쫓아오는 사냥꾼이에요",
+        "en": "A hunter who keeps chasing"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "냄새를 따라왔어요",
+            "en": "I followed the scent"
+          },
+          {
+            "ko": "끝까지 쫓아갈게요",
+            "en": "I'll chase you to the end"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "발자국을 지우셨네요",
+            "en": "You covered your tracks"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "발자국이 보여요",
+            "en": "I see your tracks"
+          },
+          {
+            "ko": "그 틈으로 갈게요",
+            "en": "Going through that gap"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "거의 따라잡았어요",
+            "en": "Almost caught up"
+          },
+          {
+            "ko": "포위했어요",
+            "en": "You're surrounded"
+          }
+        ],
+        "win": [
+          {
+            "ko": "사냥 끝이에요!",
+            "en": "The hunt is over!"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "이번엔 놓쳤네요",
+            "en": "Got away this time"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "서로 지쳤네요",
+            "en": "We both ran out of breath"
+          }
+        ]
+      }
+    },
+    {
       "id": "bulkkot",
       "version": 4,
       "name": {
