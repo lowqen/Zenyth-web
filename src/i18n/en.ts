@@ -1852,18 +1852,14 @@ export const EN: Readonly<Record<string, string>> = {
   "한 수 평균(초)": "Average time per move (s)",
   // ── 봇과 대국(/play, docs/봇-대국-설계.md §7) ──
   "봇과 대국": "Play bots",
-  "이제 봇과 둘 수 있어요. 보드는 분석에 집중해요.":
-    "You can now play bots. The board is all about analysis.",
-  "레일의 «대국»에서 엔진 봇 25단계와 둬요":
-    "Play the 25 engine bot levels from «Play» in the menu",
-  "렌주(자유 · 첫 수 교환)와 타라구치-10 을 골라요":
-    "Choose renju (free or swap after move 1) or Taraguchi-10",
-  "도전 · 친선 · 사용자 정의 모드가 있고, 친선은 힌트와 무르기가 세 번씩이에요":
-    "Pick challenge, friendly or custom mode. Friendly gives you three hints and three takebacks",
-  "끝난 판은 기록으로 남고 곧바로 리뷰할 수 있어요":
-    "Finished games are saved and you can review them right away",
-  "보드의 [대국] 탭은 봇과 대국으로 옮겼어요. 보드는 분석 판 하나예요":
-    "The board's [Play] tab moved to Play bots. The board is now one analysis board",
+  "봇과 대국에 초심자 봇과 블라인드 대국이 생겼어요.":
+    "Play bots now has novice bots and blind games.",
+  "초심자 봇 다섯이 550 ~ 1150 사이를 채워요. 레이팅은 대국으로 잰 값이에요":
+    "Five novice bots fill the 550 to 1150 range. Their ratings come from measured games",
+  "블라인드: 최근 몇 수만 보이고, 이 판은 레이팅 추정에 넣지 않아요":
+    "Blind: only the last few moves are shown, and these games stay out of your rating estimate",
+  "자유 렌주 · 첫 수 교환 · 타라구치-10 의 흑 이점을 새로 재서 레이팅 추정에 넣어요":
+    "Black's edge in free renju, swap after move 1 and Taraguchi-10 was measured again and now feeds the rating estimate",
   "규칙을 바꾸면 새 판이 됩니다": "Changing the rule starts a new board",
   "봇 대국이 엔진을 쓰는 중이에요. 대국 화면을 떠나면 놓아요":
     "A bot game is using the engine. It lets go when you leave the game screen",
@@ -2019,10 +2015,6 @@ export const EN: Readonly<Record<string, string>> = {
   "불러온 판": "Loaded game",
   비김: "Draw",
   어색해요: "Looks odd",
-  "입문 봇 다섯과 성격이 다른 스타일 봇 여섯도 있어요":
-    "There are also five beginner bots and six style bots, each with its own character",
-  "봇이 인사하고 대국 중에 가끔 말을 걸어요":
-    "Bots greet you and sometimes speak up during the game",
   "아직 넣은 판이 없어요": "No counted games yet",
   "도전 모드로 봇과 두면 쌓여요": "Play bots in Challenge mode to build it up",
   "추정 중": "Estimating",
@@ -2103,8 +2095,4 @@ export const EN: Readonly<Record<string, string>> = {
     "Games against adaptive bots don't count toward my renju rating estimate",
   "사용자 정의 모드 판은 내 렌주 레이팅 추정에 넣지 않아요":
     "Custom mode games don't count toward my renju rating estimate",
-  "적응형 봇 다섯은 판 흐름과 내 실력에 맞춰 세기를 바꿔요":
-    "Five adaptive bots adjust their strength to the game and to your level",
-  "봇 대국 기록으로 내 렌주 레이팅을 오차 범위와 함께 추정해요":
-    "Your bot games estimate your renju rating, with an error range",
 };

@@ -384,15 +384,18 @@ function SetupPanels({ onRating }: { onRating: () => void }) {
             </button>
           </div>
         ) : (
-          <Segmented<PlayCategory>
-            label={t("봇 분류")}
-            value={setup.category}
-            options={PICK_CATEGORIES.map((c) => ({
-              value: c,
-              label: t(CATEGORY_LABEL[c]),
-            }))}
-            onChange={(category) => setSetup({ category })}
-          />
+          // 분류가 다섯이라 좁은 패널(영어)에서는 한 줄에 안 들어가요: 숨은 가로 스크롤 대신 줄을 바꿔요.
+          <div className="play__wrapseg">
+            <Segmented<PlayCategory>
+              label={t("봇 분류")}
+              value={setup.category}
+              options={PICK_CATEGORIES.map((c) => ({
+                value: c,
+                label: t(CATEGORY_LABEL[c]),
+              }))}
+              onChange={(category) => setSetup({ category })}
+            />
+          </div>
         )}
         <p className="panel__hint">{t(CATEGORY_NOTE[setup.category])}</p>
         {setup.category === "adaptive" ? (
@@ -500,12 +503,14 @@ function SetupPanels({ onRating }: { onRating: () => void }) {
             </OptRow>
             <p className="panel__hint">{t(MODE_NOTE[setup.mode])}</p>
             <OptRow label={t("블라인드")}>
-              <Segmented<PlayBlind>
-                label={t("블라인드")}
-                value={setup.blind}
-                options={BLIND_CHOICES.map((b) => ({ value: b, label: t(BLIND_LABEL[b]) }))}
-                onChange={(blind) => setSetup({ blind })}
-              />
+              <div className="play__wrapseg">
+                <Segmented<PlayBlind>
+                  label={t("블라인드")}
+                  value={setup.blind}
+                  options={BLIND_CHOICES.map((b) => ({ value: b, label: t(BLIND_LABEL[b]) }))}
+                  onChange={(blind) => setSetup({ blind })}
+                />
+              </div>
             </OptRow>
             {setup.blind !== "off" && (
               <p className="panel__hint" data-k="blind-note">

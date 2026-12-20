@@ -15,7 +15,7 @@ import { readPref, writePref } from "../data/prefs";
  * 이 배포의 «새로워진 점» 번호(날짜). 사람에게 알릴 만한 배포에서만 올리고, `releaseNotes.ts` 의 글을
  * 같이 고친다 — 시험(`firstVisit.test.ts`)이 둘이 맞는지 본다.
  */
-export const RELEASE = 20261212;
+export const RELEASE = 20261220;
 /** 화면에 보이는 판 이름. */
 export const RELEASE_NAME = "2026.12";
 

@@ -1572,6 +1572,15 @@ a:focus-visible {
   color: var(--c-on-secondary-container);
 }
 
+/* 봇과 대국의 분류 탭 · 블라인드: 다섯 개라 좁은 패널에서는 숨은 가로 스크롤 대신 줄을 바꾼다(밀리는 알약은 offsetTop 도 따른다). */
+.play__wrapseg .seg {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+.play__wrapseg .seg__opt {
+  padding: 0 var(--space-m);
+}
+
 /* ── 스위치 ─────────────────────────────────────────────────────────
    Material 3 스위치. 켜짐은 색 + 손잡이 위치 + 크기 세 갈래로 말한다. */
 .switch {
