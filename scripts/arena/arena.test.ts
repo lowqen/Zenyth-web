@@ -330,7 +330,13 @@ describe("명단 봇의 측정", () => {
     const g = plan("roster-all");
     expect(g).toHaveLength(ROSTER.length * 3 * 80);
     expect(new Set(g.map((x) => x.id)).size).toBe(g.length);
-    for (const b of ROSTER) expect(rosterRefs(b)).toHaveLength(3);
+    for (const b of ROSTER) {
+      const refs = rosterRefs(b);
+      expect(refs).toHaveLength(3);
+      // 옛 정의의 명단 봇은 둘 수 없으니 상대가 되면 안 된다.
+      for (const r of refs) expect(() => arenaBot(r)).not.toThrow();
+      expect(refs).not.toContain(rosterName(b));
+    }
     // 같은 대진은 어느 대진표에서든 같은 판이다.
     const one = plan(`roster:${ROSTER[0]!.id}`);
     expect(one).toEqual(g.slice(0, one.length));

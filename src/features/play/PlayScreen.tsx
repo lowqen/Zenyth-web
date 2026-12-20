@@ -28,6 +28,9 @@ import {
   type PlayMode,
   type PlayRule,
   type RenjuOpening,
+  type PlayBlind,
+  BLIND_CHOICES,
+  blindShown,
 } from "./playTypes";
 import {
   botName,
@@ -95,11 +98,14 @@ function PlayBoard() {
     if (game && game.setup.mode === "custom" && !game.result)
       for (const m of threatCells(game)) lose.add(moveKey(m, size));
     const humanPlaces = game && !game.result && !ask;
+    // 블라인드(B6): 판이 끝나기 전에는 최근 몇 수만 그린다. 금수 표시도 숨은 돌을 드러내서 끈다(두면 알려 줘요).
+    const shown = game && !game.result ? blindShown(game.setup.blind) : null;
     return {
       ...base,
       stones,
+      hiddenBefore: shown === null ? 0 : Math.max(0, stones.length - shown),
       lastMove: stones.at(-1) ?? null,
-      forbidden: game && needsForbidden(game) ? forbidden : [],
+      forbidden: game && needsForbidden(game) && shown === null ? forbidden : [],
       ghosts: [],
       bestMark: hint && game && hint.ply === game.moves.length ? hint.move : null,
       tags: new Map(),
@@ -213,6 +219,14 @@ const MODE_NOTE: Record<PlayMode, string> = {
   friendly: msg("힌트 3번 · 무르기 3번"),
   custom: msg("평가 막대 · 위협 표시 · 무르기 무제한"),
   reference: msg("도움 없이 둬요"),
+};
+
+const BLIND_LABEL: Record<PlayBlind, string> = {
+  off: msg("끔"),
+  "8": msg("8수"),
+  "4": msg("4수"),
+  "2": msg("2수"),
+  "0": msg("모두 숨김"),
 };
 
 const CATEGORY_LABEL: Record<PlayCategory, string> = {
@@ -485,6 +499,21 @@ function SetupPanels({ onRating }: { onRating: () => void }) {
               />
             </OptRow>
             <p className="panel__hint">{t(MODE_NOTE[setup.mode])}</p>
+            <OptRow label={t("블라인드")}>
+              <Segmented<PlayBlind>
+                label={t("블라인드")}
+                value={setup.blind}
+                options={BLIND_CHOICES.map((b) => ({ value: b, label: t(BLIND_LABEL[b]) }))}
+                onChange={(blind) => setSetup({ blind })}
+              />
+            </OptRow>
+            {setup.blind !== "off" && (
+              <p className="panel__hint" data-k="blind-note">
+                {t(
+                  "최근 수만 보여요. 승패 · 금수는 진짜 판으로 정하고, 이 판은 레이팅 추정에 넣지 않아요",
+                )}
+              </p>
+            )}
             {IS_DESKTOP && (
               <OptRow label={t("대국 시계")}>
                 <ClockControl />

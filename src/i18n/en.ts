@@ -1982,6 +1982,15 @@ export const EN: Readonly<Record<string, string>> = {
   "오목을 막 배우는 봇이에요. 바로 생긴 4 도 가끔 못 봐요":
     "Bots just learning the game. They sometimes miss even a fresh four",
   초심자: "Novice",
+  블라인드: "Blind",
+  끔: "Off",
+  "8수": "8 moves",
+  "4수": "4 moves",
+  "2수": "2 moves",
+  "모두 숨김": "All hidden",
+  "최근 수만 보여요. 승패 · 금수는 진짜 판으로 정하고, 이 판은 레이팅 추정에 넣지 않아요":
+    "Only the latest moves are shown. Wins and forbidden points follow the real board, and these games stay out of your rating estimate",
+  "블라인드로 둔 판": "Blind games",
   "띈 3 이나 멀리 떨어진 위협을 가끔 놓치는 봇이에요. 레이팅은 대국으로 잰 값이에요":
     "Bots that sometimes miss a split three or a distant threat. Ratings come from measured games",
   "성격이 있는 봇이에요. 레이팅은 대국으로 잰 값이에요":

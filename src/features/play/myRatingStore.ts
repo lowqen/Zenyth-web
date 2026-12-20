@@ -157,6 +157,7 @@ export function isBotGameRow(x: unknown): x is Omit<BotGameRow, "id"> {
     (r.chosenBotId === undefined || typeof r.chosenBotId === "string") &&
     (r.gameId === undefined || typeof r.gameId === "string") &&
     (r.continued === undefined || typeof r.continued === "boolean") &&
+    (r.blind === undefined || isCount(r.blind)) &&
     (r.mode !== "reference" ||
       (!!r.reference &&
         Number.isFinite(r.reference.rating) &&

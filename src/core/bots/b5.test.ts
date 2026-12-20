@@ -137,6 +137,9 @@ describe("내 렌주 레이팅 — 넣는 판과 무게", () => {
       "help",
     );
     expect(exclusionOf(game({ botId: "c", score: 1, mode: "custom" }), b, SHA)).toBe("custom");
+    // 블라인드 변형(B6): 보인 수가 0 이어도(모두 숨김) 뺀다.
+    expect(exclusionOf(game({ botId: "c", score: 1, blind: 4 }), b, SHA)).toBe("blind");
+    expect(exclusionOf(game({ botId: "c", score: 1, blind: 0 }), b, SHA)).toBe("blind");
     expect(exclusionOf(game({ botId: "c", score: 1, botVersion: 2 }), b, SHA)).toBe("version");
     expect(exclusionOf(game({ botId: "c", score: 1, engineSha: "x" }), b, SHA)).toBe("engine");
     expect(exclusionOf(game({ botId: "z", score: 1 }), undefined, SHA)).toBe("unknownBot");

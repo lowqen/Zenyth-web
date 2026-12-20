@@ -34,6 +34,10 @@ export interface BoardRender {
   size: number;
   /** 둔 순서. 짝수 인덱스가 흑. */
   stones: readonly Move[];
+  /**
+   * 이 번호(0부터) 앞의 돌은 그리지 않는다(봇과 대국의 블라인드 변형, B6). 판의 차례 · 수 번호는 그대로다. 없으면 0.
+   */
+  hiddenBefore?: number;
   lastMove: Move | null;
   forbidden: readonly Move[];
   /** 현재 국면에서 이어지는 PV 미리보기. */
@@ -252,6 +256,7 @@ function stampStones(
   g: BoardGeometry,
   stones: readonly Move[],
   skin: BoardSkin,
+  from = 0,
 ): boolean {
   const t = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
   if (!t || typeof t.a !== "number" || t.b !== 0 || t.c !== 0 || t.a <= 0 || t.d <= 0) return false;
@@ -265,7 +270,7 @@ function stampStones(
   const side = 2 * pad + 1;
   const base = `${r}|${g.hair}|${t.a}|${t.d}|`;
   const sprites: (StoneSprite | null)[] = [];
-  for (let i = 0; i < stones.length; i++) {
+  for (let i = from; i < stones.length; i++) {
     const m = stones[i]!;
     const black = i % 2 === 0;
     const dx = t.a * g.cx(m.x) + t.e;
@@ -288,9 +293,9 @@ function stampStones(
   }
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  for (let i = 0; i < stones.length; i++) {
+  for (let i = from; i < stones.length; i++) {
     const m = stones[i]!;
-    const s = sprites[i]!;
+    const s = sprites[i - from]!;
     const dx = t.a * g.cx(m.x) + t.e;
     const dy = t.d * g.cy(m.y) + t.f;
     ctx.drawImage(s.canvas, Math.floor(dx) - s.pad, Math.floor(dy) - s.pad);
@@ -410,7 +415,8 @@ export function drawDynamic(
   // 빈 점의 분석 태그와 모양 표식. 돌이 놓인 점에는 그리지 않는다. 한 점에 둘 다 있으면(오프닝 탐색의
   // «판 수 칩» + «흑 5수 유불리») 칩을 가운데, 표식을 오른쪽 위 모서리에 작게 — 예전에는 칩이 표식을
   // 덮어 유불리가 판에서 사라졌다.
-  const occupied = new Set(render.stones.map((m) => moveKey(m, render.size)));
+  const hidden = Math.max(0, render.hiddenBefore ?? 0);
+  const occupied = new Set(render.stones.slice(hidden).map((m) => moveKey(m, render.size)));
   const corner: [Move, BoardMark][] = [];
   for (const [key, mark] of render.marks) {
     if (occupied.has(key)) continue;
@@ -418,14 +424,16 @@ export function drawDynamic(
     if (render.tags.get(key)?.label) corner.push([m, mark]);
     else drawMark(ctx, cx(m), cy(m), r * 0.62, mark, skin.line, hair);
   }
-  if (stampStones(ctx, g, render.stones, skin)) {
+  if (stampStones(ctx, g, render.stones, skin, hidden)) {
     if (render.showNumbers) {
       render.stones.forEach((m, i) => {
+        if (i < hidden) return;
         drawStoneNumber(ctx, g, cx(m), cy(m), i % 2 === 0, String(i + 1), skin);
       });
     }
   } else {
     render.stones.forEach((m, i) => {
+      if (i < hidden) return;
       drawStone(
         ctx,
         g,

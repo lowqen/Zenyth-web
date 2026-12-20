@@ -310,10 +310,16 @@ const fnv = (s: string) => {
 export const rosterBase = (a: string, b: string, round: number): number =>
   5_000_000 + (fnv(`${a}|${b}|${round}`) % 400_000) * 100;
 
-/** 명단 봇의 상대: 지난 측정(없으면 목표를 아레나로 옮긴 값)에 가장 가까운 앵커 `k` 개. */
+/**
+ * 명단 봇의 상대: 지난 측정(없으면 목표를 아레나로 옮긴 값)에 가장 가까운 앵커 `k` 개. 표에는 정의를 바꾸기 전의 명단 봇
+ * (`bot:<id>@<옛 해시>`)도 남아 있는데, 그 봇은 이제 둘 수 없으니 상대로 고르지 않는다(지금 정의의 명단 봇과 손잡이 봇만).
+ */
 export function rosterRefs(b: BotDefinition, k = 3): string[] {
   const guess = b.measured?.arena ?? toArena(b.target);
+  const current = new Set(ROSTER.map(rosterName));
+  const self = rosterName(b);
   return Object.entries(ANCHOR_TABLE.ratings)
+    .filter(([n]) => n !== self && (!n.startsWith("bot:") || current.has(n)))
     .sort((x, y) => Math.abs(x[1].arena - guess) - Math.abs(y[1].arena - guess))
     .slice(0, k)
     .map(([n]) => n);

@@ -72,6 +72,8 @@ export interface MyGame {
   moves: readonly number[];
   /** 끝난 판을 무르고 이어 둔 끝(첫 끝이 따로 있다). */
   continued?: boolean;
+  /** 블라인드 변형(B6)으로 둔 판(보인 최근 수의 개수). 돌이 안 보여 세기가 달라서 넣지 않는다. */
+  blind?: number;
 }
 
 /** 추정에 필요한 봇의 값. 레이팅은 화면에 보이는 값(교정 포함)이다. */
@@ -90,7 +92,15 @@ export interface BotInfo {
 export type BotLookup = (id: string) => BotInfo | undefined;
 
 export type Exclusion =
-  "help" | "custom" | "continued" | "retired" | "adaptive" | "unknownBot" | "version" | "engine";
+  | "help"
+  | "custom"
+  | "blind"
+  | "continued"
+  | "retired"
+  | "adaptive"
+  | "unknownBot"
+  | "version"
+  | "engine";
 
 /** 넣지 않는 까닭, 넣으면 null(§7.2 «어떤 판을 넣나»). */
 export function exclusionOf(
@@ -100,6 +110,7 @@ export function exclusionOf(
 ): Exclusion | null {
   if (g.mode === "custom") return "custom";
   if (g.hints > 0 || g.undos > 0) return "help";
+  if (g.blind !== undefined) return "blind";
   if (g.continued) return "continued";
   // 뺀 RIF 개시(흑이 세 수를 놓기만 하고 교환 · 5수 제시가 없었다 — 흑이 필승 주형을 고를 수 있었다).
   if (g.rule === "renju" && g.opening === "rif") return "retired";

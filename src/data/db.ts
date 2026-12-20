@@ -165,6 +165,8 @@ export interface BotGameRow {
   };
   /** 적응형 봇이면 봇 수마다 둔 엔진 단계. */
   adaptiveLevels?: number[];
+  /** 블라인드 변형(B6)으로 둔 판이면 보인 최근 수의 개수 — 추정에 넣지 않는다. */
+  blind?: number;
 }
 
 /** 봇 엔진 질의 메모 한 줄(`engine/bot-memo.ts`). 키가 질의 전부다. */

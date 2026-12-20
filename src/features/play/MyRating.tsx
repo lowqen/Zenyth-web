@@ -223,6 +223,7 @@ function RatingChart({ points }: { points: readonly EstimatePoint[] }) {
 const EXCLUSION_TEXT: Record<string, string> = {
   help: msg("힌트 · 무르기를 쓴 판"),
   custom: msg("사용자 정의 모드 판"),
+  blind: msg("블라인드로 둔 판"),
   continued: msg("끝난 뒤 무르고 이어 둔 판"),
   retired: msg("뺀 RIF 개시로 둔 판"),
   adaptive: msg("적응형 봇과 둔 판"),

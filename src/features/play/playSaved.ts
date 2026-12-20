@@ -14,6 +14,7 @@ import {
   type PlayCategory,
   type PlaySetup,
   type PlayGame,
+  BLIND_CHOICES,
   BOARD,
 } from "./playTypes";
 import { readJsonPref, writeJsonPref } from "../../data/prefs";
@@ -75,6 +76,7 @@ export function cleanSetup(x: Partial<PlaySetup> | undefined): PlaySetup {
     color: oneOf(s.color, ["black", "white", "random"] as const, DEFAULT_SETUP.color),
     first: oneOf(s.first, ["me", "bot", "random"] as const, DEFAULT_SETUP.first),
     mode: oneOf(s.mode, ["challenge", "friendly", "custom"] as const, "challenge"),
+    blind: oneOf(s.blind, BLIND_CHOICES, "off"),
   };
 }
 
@@ -137,6 +139,7 @@ export function restoreGame(raw: unknown): { game: PlayGame | null; note: string
     color: oneOf(s.color, ["black", "white", "random"] as const, DEFAULT_SETUP.color),
     first: oneOf(s.first, ["me", "bot", "random"] as const, DEFAULT_SETUP.first),
     botId: typeof s.botId === "string" ? s.botId : null,
+    blind: oneOf(s.blind, BLIND_CHOICES, "off"),
   } as PlaySetup;
   const startedAt = Number.isFinite(g.startedAt) ? g.startedAt! : Date.now();
   const game: PlayGame = {

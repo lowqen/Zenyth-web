@@ -21,6 +21,16 @@ export type ColorChoice = "black" | "white" | "random";
 export type FirstChoice = "me" | "bot" | "random";
 /** `reference` 는 기준 대국(§4.6) — 도움 없이, 규칙 · 개시 · 색이 정해져 있다. */
 export type PlayMode = "challenge" | "friendly" | "custom" | "reference";
+/**
+ * 블라인드 변형(B6): 판에 최근 몇 수의 돌만 보여요(`off` 는 다 보임, `0` 은 모두 숨김). 승패 · 금수는 진짜 판으로
+ * 판정하고, 판이 끝나면 다 보여요. 이 판은 내 레이팅 추정에 넣지 않아요.
+ */
+export type PlayBlind = "off" | "8" | "4" | "2" | "0";
+export const BLIND_CHOICES: readonly PlayBlind[] = ["off", "8", "4", "2", "0"];
+/** 보이는 최근 수의 개수. 블라인드가 아니면 null. */
+export const blindShown = (b: PlayBlind | undefined): number | null =>
+  b === undefined || b === "off" ? null : Number(b);
+
 /** 고르는 화면의 분류(§6). 엔진 · 기준 대국은 슬라이더, 나머지는 목록이다. 기준 대국은 레이팅 카드에서 연다. */
 export type PlayCategory = "intro" | "beginner" | "style" | "adaptive" | "engine" | "reference";
 
@@ -37,6 +47,8 @@ export interface PlaySetup {
   /** 타라구치-10 에서 처음 흑을 쥘 쪽. */
   first: FirstChoice;
   mode: PlayMode;
+  /** 블라인드 변형(B6). 옛 판본의 판에는 없어요(= `off`). */
+  blind: PlayBlind;
 }
 
 export const DEFAULT_SETUP: PlaySetup = {
@@ -48,6 +60,7 @@ export const DEFAULT_SETUP: PlaySetup = {
   color: "black",
   first: "random",
   mode: "challenge",
+  blind: "off",
 };
 
 /** 모드마다 쓸 수 있는 힌트 · 무르기 수(§7 «모드»). */

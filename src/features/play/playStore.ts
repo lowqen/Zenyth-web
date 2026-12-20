@@ -57,6 +57,7 @@ import {
   type PlayGame,
   type PlayAsk,
   BOARD,
+  blindShown,
 } from "./playTypes";
 import {
   colorOf,
@@ -279,6 +280,8 @@ export const usePlayStore = create<PlayState>((set, get) => {
       moves: g.moves.map((m) => moveKey(m, BOARD)),
     };
     if (continued) row.continued = true;
+    const shown = blindShown(g.setup.blind);
+    if (shown !== null) row.blind = shown;
     if (g.reference)
       row.reference = {
         rating: g.reference.profile.rating,
@@ -648,6 +651,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
           rule: "renju",
           opening: "balanced",
           mode: "reference",
+          blind: "off",
         }
       : chosen.category === "reference"
         ? { ...chosen, category: "engine" }
