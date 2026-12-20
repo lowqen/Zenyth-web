@@ -237,7 +237,13 @@ function setupFor(id: string): Partial<PlaySetup> | null {
   const l = ENGINE_LEVELS.find((x) => x.bot.id === id);
   if (l) return { category: "engine", level: l.level };
   const b = ROSTER.find((x) => x.id === id);
-  if (b && (b.category === "intro" || b.category === "beginner" || b.category === "style"))
+  if (
+    b &&
+    (b.category === "intro" ||
+      b.category === "beginner" ||
+      b.category === "intermediate" ||
+      b.category === "style")
+  )
     return { category: b.category, botId: b.id };
   return null;
 }

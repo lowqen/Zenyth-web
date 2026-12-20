@@ -1978,6 +1978,8 @@ export const EN: Readonly<Record<string, string>> = {
   "오목을 막 배우는 봇이에요. 바로 생긴 4 도 가끔 못 봐요":
     "Bots just learning the game. They sometimes miss even a fresh four",
   초심자: "Novice",
+  "바로 보이는 위협은 막지만 짧은 VCF 까지만 보는 봇이에요. 레이팅은 대국으로 잰 값이에요":
+    "Bots that block the obvious threats but only see short VCFs. Ratings come from measured games",
   블라인드: "Blind",
   끔: "Off",
   "8수": "8 moves",

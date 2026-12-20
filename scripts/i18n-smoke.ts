@@ -43,9 +43,9 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
       );
     },
   },
-  // 입문 · 초심자(B6) · 스타일(B4) · 적응형(B5) 목록 — 분류 단추는 고르기 패널의 첫 라디오 묶음
-  // (입문 · 초심자 · 스타일 · 적응형 · 엔진).
-  ...[0, 1, 2, 3].map((nth) => ({
+  // 입문 · 초심자 · 중급(B6) · 스타일(B4) · 적응형(B5) 목록 — 분류 단추는 고르기 패널의 첫 라디오 묶음
+  // (입문 · 초심자 · 중급 · 스타일 · 적응형 · 엔진).
+  ...[0, 1, 2, 3, 4].map((nth) => ({
     path: "/play",
     prepare: async (p: Page) => {
       await p.locator('[data-k="play-setup"] [role="radio"]').nth(nth).click();
@@ -64,7 +64,7 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
     path: "/play",
     prepare: async (p) => {
       // 엔진 분류로 되돌리고 시작한다(목록 장면이 고른 분류가 남아 있다).
-      await p.locator('[data-k="play-setup"] [role="radio"]').nth(4).click();
+      await p.locator('[data-k="play-setup"] [role="radio"]').nth(5).click();
       await p.locator('[data-k="play-start"]').click();
       await p.locator('[data-k="play-game"]').waitFor({ timeout: 10_000 });
     },

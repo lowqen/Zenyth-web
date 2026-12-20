@@ -17,5 +17,8 @@ describe("블라인드 변형(B6)", () => {
     expect(cleanSetup({ ...DEFAULT_SETUP, blind: "3" as never }).blind).toBe("off");
     expect(cleanSetup({ ...DEFAULT_SETUP, blind: "2" }).blind).toBe("2");
     expect(cleanSetup({ ...DEFAULT_SETUP, category: "beginner" }).category).toBe("beginner");
+    expect(cleanSetup({ ...DEFAULT_SETUP, category: "intermediate" }).category).toBe(
+      "intermediate",
+    );
   });
 });

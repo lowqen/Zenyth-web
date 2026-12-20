@@ -65,7 +65,7 @@ export function cleanSetup(x: Partial<PlaySetup> | undefined): PlaySetup {
     // 기준 대국 고르기는 남기지 않는다(공개 레이팅을 넣고 다시 연다).
     category: oneOf(
       s.category,
-      ["intro", "beginner", "style", "adaptive", "engine"] as const,
+      ["intro", "beginner", "intermediate", "style", "adaptive", "engine"] as const,
       "engine",
     ),
     botId: typeof s.botId === "string" ? s.botId : null,
@@ -102,7 +102,15 @@ export function restoreGame(raw: unknown): { game: PlayGame | null; note: string
   const modes = Object.keys(MODE_LIMITS) as PlayMode[];
   const rules: PlayRule[] = ["renju", "taraguchi10"];
   const openings: RenjuOpening[] = ["none", "swapFirst", "balanced"];
-  const cats: PlayCategory[] = ["intro", "beginner", "style", "adaptive", "engine", "reference"];
+  const cats: PlayCategory[] = [
+    "intro",
+    "beginner",
+    "intermediate",
+    "style",
+    "adaptive",
+    "engine",
+    "reference",
+  ];
   if (
     !modes.includes(s.mode as PlayMode) ||
     !rules.includes(s.rule as PlayRule) ||

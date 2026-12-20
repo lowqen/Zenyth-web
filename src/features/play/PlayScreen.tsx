@@ -232,6 +232,7 @@ const BLIND_LABEL: Record<PlayBlind, string> = {
 const CATEGORY_LABEL: Record<PlayCategory, string> = {
   intro: msg("입문"),
   beginner: msg("초심자"),
+  intermediate: msg("중급"),
   style: msg("스타일"),
   adaptive: msg("적응형"),
   engine: msg("엔진"),
@@ -240,6 +241,9 @@ const CATEGORY_LABEL: Record<PlayCategory, string> = {
 const CATEGORY_NOTE: Record<PlayCategory, string> = {
   intro: msg("오목을 막 배우는 봇이에요. 바로 생긴 4 도 가끔 못 봐요"),
   beginner: msg("띈 3 이나 멀리 떨어진 위협을 가끔 놓치는 봇이에요. 레이팅은 대국으로 잰 값이에요"),
+  intermediate: msg(
+    "바로 보이는 위협은 막지만 짧은 VCF 까지만 보는 봇이에요. 레이팅은 대국으로 잰 값이에요",
+  ),
   style: msg("성격이 있는 봇이에요. 레이팅은 대국으로 잰 값이에요"),
   adaptive: msg(
     "지고 있으면 세게, 이기고 있으면 느슨하게 둬요. 판이 끝나면 내 추정 레이팅에 맞춰 옮겨요",
@@ -250,7 +254,17 @@ const CATEGORY_NOTE: Record<PlayCategory, string> = {
   ),
 };
 /** 분류 단추(기준 대국은 레이팅 카드에서 연다). */
-const PICK_CATEGORIES = ["intro", "beginner", "style", "adaptive", "engine"] as const;
+const PICK_CATEGORIES = [
+  "intro",
+  "beginner",
+  "intermediate",
+  "style",
+  "adaptive",
+  "engine",
+] as const;
+
+/** 목록으로 보여 주는 명단 분류. */
+type ListCategory = "intro" | "beginner" | "intermediate" | "style";
 
 const lang = () => (getLang() === "en" ? "en" : "ko");
 
@@ -301,7 +315,7 @@ function AdaptiveList() {
   );
 }
 
-function BotList({ category }: { category: "intro" | "beginner" | "style" }) {
+function BotList({ category }: { category: ListCategory }) {
   const setup = usePlayStore((s) => s.setup);
   const setSetup = usePlayStore((s) => s.setSetup);
   const chosen = chosenBot(setup);
@@ -401,7 +415,7 @@ function SetupPanels({ onRating }: { onRating: () => void }) {
         {setup.category === "adaptive" ? (
           <AdaptiveList />
         ) : !engine ? (
-          <BotList category={setup.category as "intro" | "beginner" | "style"} />
+          <BotList category={setup.category as ListCategory} />
         ) : (
           <label className="levelslider">
             <span className="levelslider__label">
