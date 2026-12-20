@@ -587,8 +587,8 @@
       "tier": "L",
       "color": "#9fb8d0",
       "target": 550,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 532,
+      "ratingCi": 78,
       "basis": "모양 점수 앵커 595L(2026-12-20 B6, 단계 봇과 같은 L 곡선에서 목표에 맞춰 고름)",
       "skill": {
         "theta": 0.595,
@@ -686,6 +686,13 @@
             "en": "It drifted by like a cloud"
           }
         ]
+      },
+      "measured": {
+        "defHash": "f45baa1764a5df1f",
+        "arena": 528,
+        "arenaSe": 37.1,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -699,8 +706,8 @@
       "tier": "L",
       "color": "#a0522d",
       "target": 700,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 751,
+      "ratingCi": 79,
       "basis": "모양 점수 앵커 736L(2026-12-20 B6, 단계 봇과 같은 L 곡선에서 목표에 맞춰 고름)",
       "skill": {
         "theta": 0.736,
@@ -798,6 +805,13 @@
             "en": "We blocked everything"
           }
         ]
+      },
+      "measured": {
+        "defHash": "7491e9887284b040",
+        "arena": 734,
+        "arenaSe": 37.8,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -811,8 +825,8 @@
       "tier": "L",
       "color": "#e8a0b4",
       "target": 850,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 870,
+      "ratingCi": 77,
       "basis": "모양 점수 앵커 853L(2026-12-20 B6, 단계 봇과 같은 L 곡선에서 목표에 맞춰 고름)",
       "skill": {
         "theta": 0.853,
@@ -910,6 +924,13 @@
             "en": "We crossed the line together"
           }
         ]
+      },
+      "measured": {
+        "defHash": "bc3dcce4c6fdf2bc",
+        "arena": 846,
+        "arenaSe": 36.7,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -923,8 +944,8 @@
       "tier": "L",
       "color": "#8d8a83",
       "target": 1000,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1021,
+      "ratingCi": 75,
       "basis": "모양 점수 앵커 976L(2026-12-20 B6, 단계 봇과 같은 L 곡선에서 목표에 맞춰 고름)",
       "skill": {
         "theta": 0.976,
@@ -1022,6 +1043,13 @@
             "en": "Neither of us budged"
           }
         ]
+      },
+      "measured": {
+        "defHash": "559a97a18335d9b9",
+        "arena": 987,
+        "arenaSe": 36.1,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -1035,8 +1063,8 @@
       "tier": "L",
       "color": "#6b4f2a",
       "target": 1150,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1149,
+      "ratingCi": 70,
       "basis": "모양 점수 앵커 1100L(2026-12-20 B6, 단계 봇과 같은 L 곡선에서 목표에 맞춰 고름)",
       "skill": {
         "theta": 1.1,
@@ -1134,6 +1162,13 @@
             "en": "We just circled each other"
           }
         ]
+      },
+      "measured": {
+        "defHash": "f22c7ee5b03b27d5",
+        "arena": 1107,
+        "arenaSe": 33.7,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
