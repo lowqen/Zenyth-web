@@ -202,14 +202,34 @@ describe("내 렌주 레이팅 — 넣는 판과 무게", () => {
   });
 
   it("흑백 이점: 규칙 · 개시마다 color-advantage.json 의 use, 기준 대국(균형)은 0", () => {
-    expect(blackAdvantage({ rule: "taraguchi10", opening: null }, 2200)).toBe(useOf("t10", 2200));
-    expect(blackAdvantage({ rule: "renju", opening: "balanced" }, 2200)).toBe(0);
-    expect(blackAdvantage({ rule: "renju", opening: "none" }, 2200)).toBe(useOf("free", 2200));
-    expect(blackAdvantage({ rule: "renju", opening: "none" }, 1700)).toBe(useOf("free", 1700));
-    expect(blackAdvantage({ rule: "renju", opening: "swapFirst" }, 1700)).toBe(
+    const H2 = [1 * 15 + 7];
+    const CENTER = [7 * 15 + 7];
+    expect(blackAdvantage({ rule: "taraguchi10", opening: null, moves: CENTER }, 2200)).toBe(
+      useOf("t10", 2200),
+    );
+    expect(blackAdvantage({ rule: "renju", opening: "balanced", moves: CENTER }, 2200)).toBe(0);
+    expect(blackAdvantage({ rule: "renju", opening: "none", moves: CENTER }, 2200)).toBe(
+      useOf("free", 2200),
+    );
+    expect(blackAdvantage({ rule: "renju", opening: "none", moves: CENTER }, 1700)).toBe(
+      useOf("free", 1700),
+    );
+    expect(blackAdvantage({ rule: "renju", opening: "swapFirst", moves: H2 }, 1700)).toBe(
       useOf("swapFirst", 1700),
     );
-    expect(blackAdvantage({ rule: "taraguchi10", opening: null }, 1700)).toBe(useOf("t10", 1700));
+    expect(blackAdvantage({ rule: "taraguchi10", opening: null, moves: CENTER }, 1700)).toBe(
+      useOf("t10", 1700),
+    );
+    // 첫 수 이후 교환에서 사람이 안쪽에 둔 첫 수(봇이 교환한 판)는 자유 렌주 값이다.
+    expect(blackAdvantage({ rule: "renju", opening: "swapFirst", moves: CENTER }, 2500)).toBe(
+      useOf("free", 2500),
+    );
+    expect(blackAdvantage({ rule: "renju", opening: "swapFirst", moves: H2 }, 2500)).toBe(
+      useOf("swapFirst", 2500),
+    );
+    expect(blackAdvantage({ rule: "renju", opening: "swapFirst", moves: [3 * 15 + 2] }, 2500)).toBe(
+      useOf("swapFirst", 2500),
+    );
     const rows = [
       game({ botId: "c", score: 1, rule: "renju", opening: "none", humanColor: "black" }),
       game({ botId: "c", score: 1, rule: "renju", opening: "none", humanColor: "white" }, 1),
