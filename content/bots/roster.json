@@ -1552,14 +1552,14 @@
       "tier": "M",
       "color": "#3d5a80",
       "target": 1400,
-      "rating": 1438,
-      "ratingCi": 64,
-      "basis": "엔진 앵커 1391x16s12(가운데 +0.6 이 세기를 올려 s 를 키움), 가운데 +0.6, 북 4수 (2026-12-20 B6)",
+      "rating": null,
+      "ratingCi": null,
+      "basis": "엔진 앵커 1391x16s15(가운데 +0.6 이 세기를 올려 s 를 키움), 가운데 +0.6, 북 4수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.391,
         "nodes": 1585,
         "nbest": 16,
-        "s": 12,
+        "s": 15,
         "c": 1.5,
         "vcfVision": 3.340196085910261,
         "openGuard": {
@@ -1664,13 +1664,6 @@
             "en": "The sea is calm"
           }
         ]
-      },
-      "measured": {
-        "defHash": "a2000f31c3a7ada1",
-        "arena": 1378,
-        "arenaSe": 30.4,
-        "games": 480,
-        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -1684,14 +1677,14 @@
       "tier": "M",
       "color": "#5c5c6e",
       "target": 1450,
-      "rating": 1423,
-      "ratingCi": 63,
-      "basis": "엔진 앵커 1391x16s6, 공격 +0.8, 북 6수 (2026-12-20 B6)",
+      "rating": null,
+      "ratingCi": null,
+      "basis": "엔진 앵커 1391x16s5.5, 공격 +0.8, 북 6수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.391,
         "nodes": 1585,
         "nbest": 16,
-        "s": 6,
+        "s": 5.5,
         "c": 1.5,
         "vcfVision": 3.340196085910261,
         "openGuard": {
@@ -1796,13 +1789,6 @@
             "en": "We both ran out of breath"
           }
         ]
-      },
-      "measured": {
-        "defHash": "4050ad391ebc05a0",
-        "arena": 1363,
-        "arenaSe": 30.2,
-        "games": 480,
-        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
