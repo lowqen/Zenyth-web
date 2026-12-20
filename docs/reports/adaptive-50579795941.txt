@@ -1,0 +1,19 @@
+# 적응형 다음 판 시작 규칙 견주기 (2026-12-20)
+# Actions bot-adaptive.yml 실행 50579795941, 규칙마다 3,680판(같은 판 번호), 판정 human-check.ts --adaptive
+
+## now
+적응형: 60묶음 중 벗어남 2 · saessak|7|fresh|셋째 판부터 26% · mulgyeol|6|fresh|셋째 판부터 75% · 참고 10(saessak|1|fresh|첫 판 100% · saessak|7|fresh|첫 판 43% · mulgyeol|6|fresh|첫 판 70% · mulgyeol|12|fresh|첫 판 15% · meari|11|fresh|첫 판 70% · meari|17|fresh|첫 판 0% · geurimja|16|fresh|첫 판 83% · geurimja|21|fresh|첫 판 13% · geoul|20|fresh|첫 판 80% · geoul|25|fresh|첫 판 30%)
+
+## start
+적응형: 60묶음 중 벗어남 1 · mulgyeol|6|fresh|셋째 판부터 79% · 참고 10(saessak|1|fresh|첫 판 100% · saessak|7|fresh|첫 판 43% · mulgyeol|6|fresh|첫 판 70% · mulgyeol|12|fresh|첫 판 15% · meari|11|fresh|첫 판 70% · meari|17|fresh|첫 판 0% · geurimja|16|fresh|첫 판 83% · geurimja|21|fresh|첫 판 13% · geoul|20|fresh|첫 판 80% · geoul|25|fresh|첫 판 30%)
+
+## step1
+적응형: 60묶음 중 벗어남 1 · mulgyeol|6|fresh|셋째 판부터 83% · 참고 10(saessak|1|fresh|첫 판 100% · saessak|7|fresh|첫 판 43% · mulgyeol|6|fresh|첫 판 70% · mulgyeol|12|fresh|첫 판 15% · meari|11|fresh|첫 판 70% · meari|17|fresh|첫 판 0% · geurimja|16|fresh|첫 판 83% · geurimja|21|fresh|첫 판 13% · geoul|20|fresh|첫 판 80% · geoul|25|fresh|첫 판 30%)
+
+## «처음» 시작, 판마다(봇 점수 · 시작 단계 평균 · 판 안 평균 단계)
+now   saessak 7 g0 43% 4.0 5.4 | g1 43% 5.3 5.6 | g2 30% 5.6 5.7 | g3 23% 6.0 5.9
+now   mulgyeol 6 g0 70% 9.0 9.5 | g1 70% 8.2 8.4 | g2 75% 7.7 7.8 | g3 75% 7.2 7.2
+start saessak 7 g0 43% 4.0 5.4 | g1 23% 4.2 4.4 | g2 30% 4.7 5.5 | g3 28% 5.1 5.4
+start mulgyeol 6 g0 70% 9.0 9.5 | g1 80% 8.6 9.1 | g2 78% 8.0 8.5 | g3 80% 7.5 7.5
+step1 saessak 7 g0 43% 4.0 5.4 | g1 28% 4.5 4.7 | g2 33% 5.0 5.6 | g3 25% 5.5 5.8
+step1 mulgyeol 6 g0 70% 9.0 9.5 | g1 85% 8.8 9.2 | g2 75% 8.2 8.4 | g3 90% 7.8 8.0
