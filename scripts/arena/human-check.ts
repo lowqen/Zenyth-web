@@ -21,7 +21,9 @@
  * 단계 묶음(1~8 · 9~12 · 13~16 · 17~20 · 21~25):
  *   타라구치-10 흑 이점(목표 레이팅 차를 뺀 Elo) 95% 범위가 사람 같은 레이팅대 값 ±50 과 겹쳐요(`human-stats.json`
  *   `blackAdvantage`). 자유 렌주 비김 비율은 사람 고전 규칙의 같은 대 값과 함께 «참고»로만 찍어요.
- * 적응형(범위 안의 고정 상대): 첫 판 봇 점수 25~75%, 셋째 판부터 40~60%(95% 범위가 걸치면 통과).
+ * 적응형(범위 안의 고정 상대): 첫 판 봇 점수 25~75%, 셋째 판부터 40~60%(95% 범위가 걸치면 통과). 상대 세기를 모르고
+ *   범위 가운데에서 시작한 첫 판(«처음»)에 상대가 범위 끝 단계면 «참고»예요(사용자 결정 2026-12-20: 판이 기운 뒤에야
+ *   끝 단계에 닿고, 그 단계는 상대와 같은 세기라 되찾을 수 없어요 — 규칙 셋을 견줘도 그대로였어요).
  */
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -255,7 +257,8 @@ for (const [lo, hi] of GROUPS) {
 
 // 5. 적응형
 const adaptiveDir = opt("adaptive");
-const adaptive: Record<string, { games: number; score: number; pass: boolean }> = {};
+/** `pass` 가 null 이면 «참고»(판정 안 함). */
+const adaptive: Record<string, { games: number; score: number; pass: boolean | null }> = {};
 if (adaptiveDir) {
   const rows = lines<{ bot: string; opp: number; start: string; game?: number; botScore: number }>(
     adaptiveDir,
@@ -274,10 +277,16 @@ if (adaptiveDir) {
     const score = xs.reduce((s, x) => s + x, 0) / xs.length;
     const se = Math.sqrt(Math.max(0.05, score * (1 - score)) / xs.length);
     const [a, b] = k.endsWith("첫 판") ? RULES.adaptiveFirst : RULES.adaptiveLater;
+    const [bot, opp, start] = k.split("|") as [string, string, string];
+    const [lo, hi] = range.get(bot) ?? [0, 99];
+    const atEnd = Number(opp) === lo || Number(opp) === hi;
     adaptive[k] = {
       games: xs.length,
       score,
-      pass: score + 1.96 * se >= a && score - 1.96 * se <= b,
+      pass:
+        k.endsWith("첫 판") && start === "fresh" && atEnd
+          ? null
+          : score + 1.96 * se >= a && score - 1.96 * se <= b,
     };
   }
 }
@@ -302,15 +311,19 @@ for (const c of groupChecks)
     `${c.pass === false ? "✗" : c.pass ? "✓" : "·"} ${c.group.padEnd(10)} ${c.rule} ${c.value}`,
   );
 const gBad = groupChecks.filter((c) => c.pass === false).length;
-const aBad = Object.entries(adaptive).filter(([, v]) => !v.pass);
+const aBad = Object.entries(adaptive).filter(([, v]) => v.pass === false);
+const aRef = Object.entries(adaptive).filter(([, v]) => v.pass === null);
 if (adaptiveDir)
   console.log(
     `적응형: ${Object.keys(adaptive).length}묶음 중 벗어남 ${aBad.length}` +
       (aBad.length
         ? ` · ${aBad.map(([k, v]) => `${k} ${(100 * v.score).toFixed(0)}%`).join(" · ")}`
+        : "") +
+      (aRef.length
+        ? ` · 참고 ${aRef.length}(${aRef.map(([k, v]) => `${k} ${(100 * v.score).toFixed(0)}%`).join(" · ")})`
         : ""),
   );
-console.log(`판정: 실패 ${fail + gBad + aBad.length} · 참고(판정 안 함) ${unjudged}`);
+console.log(`판정: 실패 ${fail + gBad + aBad.length} · 참고(판정 안 함) ${unjudged + aRef.length}`);
 const out = opt("out");
 if (out)
   writeFileSync(
