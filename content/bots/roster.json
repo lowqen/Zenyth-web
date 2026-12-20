@@ -587,8 +587,8 @@
       "tier": "L",
       "color": "#b08d57",
       "target": 500,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 564,
+      "ratingCi": 84,
       "basis": "모양 점수 앵커 510L, 공격 +0.3, 빨리 둬요 (2026-12-20 B6)",
       "skill": {
         "theta": 0.51,
@@ -686,6 +686,13 @@
             "en": "We were both busy"
           }
         ]
+      },
+      "measured": {
+        "defHash": "d013cf26ad4b8006",
+        "arena": 559,
+        "arenaSe": 40,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -818,8 +825,8 @@
       "tier": "L",
       "color": "#e39ec8",
       "target": 650,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 579,
+      "ratingCi": 83,
       "basis": "모양 점수 앵커 650L, 가운데 +0.5 (2026-12-20 B6)",
       "skill": {
         "theta": 0.65,
@@ -917,6 +924,13 @@
             "en": "We flew together"
           }
         ]
+      },
+      "measured": {
+        "defHash": "83aa59e41ff7e8dc",
+        "arena": 573,
+        "arenaSe": 39.8,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -1049,8 +1063,8 @@
       "tier": "L",
       "color": "#5b8c5a",
       "target": 800,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 720,
+      "ratingCi": 81,
       "basis": "모양 점수 앵커 790L, 수비 +0.3, 천천히 둬요 (2026-12-20 B6)",
       "skill": {
         "theta": 0.79,
@@ -1148,6 +1162,13 @@
             "en": "We were both solid"
           }
         ]
+      },
+      "measured": {
+        "defHash": "2006b7a9c13bbf8c",
+        "arena": 705,
+        "arenaSe": 38.9,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -1280,8 +1301,8 @@
       "tier": "L",
       "color": "#7d7268",
       "target": 950,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1035,
+      "ratingCi": 78,
       "basis": "모양 점수 앵커 930L, 공격 +0.5 (2026-12-20 B6)",
       "skill": {
         "theta": 0.93,
@@ -1379,6 +1400,13 @@
             "en": "We are both rascals"
           }
         ]
+      },
+      "measured": {
+        "defHash": "0e0e1808e4c2e127",
+        "arena": 1000,
+        "arenaSe": 37.3,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -1511,8 +1539,8 @@
       "tier": "L",
       "color": "#8a6d3b",
       "target": 1100,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1091,
+      "ratingCi": 71,
       "basis": "모양 점수 앵커 1060L, 수비 +0.5 (2026-12-20 B6)",
       "skill": {
         "theta": 1.06,
@@ -1610,6 +1638,13 @@
             "en": "We kept watch all night"
           }
         ]
+      },
+      "measured": {
+        "defHash": "b85191f28f8f79d8",
+        "arena": 1053,
+        "arenaSe": 34.1,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -1861,8 +1896,8 @@
       "tier": "L",
       "color": "#2e6b3f",
       "target": 1225,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1259,
+      "ratingCi": 67,
       "basis": "모양 점수 앵커 1180L, 수비 +0.3 (2026-12-20 B6)",
       "skill": {
         "theta": 1.18,
@@ -1960,6 +1995,13 @@
             "en": "We both stood firm"
           }
         ]
+      },
+      "measured": {
+        "defHash": "3922d5c74ac7a1bc",
+        "arena": 1210,
+        "arenaSe": 32.1,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -2092,8 +2134,8 @@
       "tier": "M",
       "color": "#9aa5c4",
       "target": 1275,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1300,
+      "ratingCi": 71,
       "basis": "엔진 앵커 1400x16s13k1b0.7, 스타일 없음, 북 4수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.4,
@@ -2204,6 +2246,13 @@
             "en": "It was a calm night"
           }
         ]
+      },
+      "measured": {
+        "defHash": "39bf4725ba8860ae",
+        "arena": 1248,
+        "arenaSe": 33.9,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -2349,8 +2398,8 @@
       "tier": "M",
       "color": "#f2a541",
       "target": 1375,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1418,
+      "ratingCi": 75,
       "basis": "엔진 앵커 1391x16s11, 스타일 없음, 북 4수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.391,
@@ -2461,6 +2510,13 @@
             "en": "The sky was wide"
           }
         ]
+      },
+      "measured": {
+        "defHash": "a7afaca6ba8c83aa",
+        "arena": 1359,
+        "arenaSe": 35.8,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -2606,8 +2662,8 @@
       "tier": "M",
       "color": "#c47a2c",
       "target": 1425,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1456,
+      "ratingCi": 72,
       "basis": "엔진 앵커 1391x16s7.5, 공격 +0.4, 북 6수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.391,
@@ -2718,6 +2774,13 @@
             "en": "A proud match"
           }
         ]
+      },
+      "measured": {
+        "defHash": "0af965b021b45fa6",
+        "arena": 1395,
+        "arenaSe": 34.3,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -2863,8 +2926,8 @@
       "tier": "M",
       "color": "#6b4226",
       "target": 1500,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1438,
+      "ratingCi": 65,
       "basis": "엔진 앵커 1391x16s5.5, 수비 +0.3, 북 6수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.391,
@@ -2975,6 +3038,13 @@
             "en": "We both held firm"
           }
         ]
+      },
+      "measured": {
+        "defHash": "4aaa2a7571101c1a",
+        "arena": 1378,
+        "arenaSe": 31.3,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
