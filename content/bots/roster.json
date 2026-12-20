@@ -577,6 +577,118 @@
       }
     },
     {
+      "id": "chamsae",
+      "version": 1,
+      "name": {
+        "ko": "참새",
+        "en": "Sparrow"
+      },
+      "category": "beginner",
+      "tier": "L",
+      "color": "#b08d57",
+      "target": 500,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "모양 점수 앵커 510L, 공격 +0.3, 빨리 둬요 (2026-12-20 B6)",
+      "skill": {
+        "theta": 0.51,
+        "nodes": 1,
+        "nbest": 1,
+        "s": 0.45012520620613367,
+        "c": 1,
+        "vcfVision": null,
+        "lapse": {
+          "rates": {
+            "four": 0,
+            "openThree": 0.3613333333333334,
+            "splitThree": 0.44399999999999995,
+            "indirect": 0
+          },
+          "diagonalFactor": 1.3,
+          "multiFactor": 1.2,
+          "nearFactor": 0.7,
+          "scale": 1,
+          "perGame": 3,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0.3,
+        "defense": 0,
+        "center": 0,
+        "trap": 0,
+        "window": 0.5
+      },
+      "think": {
+        "minMs": 200,
+        "maxMs": 700
+      },
+      "blurb": {
+        "ko": "짹짹, 바쁘게 콕콕 찍어요",
+        "en": "Hops around and pecks fast"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "짹짹, 반가워요",
+            "en": "Tweet tweet, hello"
+          },
+          {
+            "ko": "빨리 둘게요",
+            "en": "I play fast"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "어, 막혔어요",
+            "en": "Oops, blocked"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "빈자리 찾았어요!",
+            "en": "Found an empty spot!"
+          },
+          {
+            "ko": "콕 찍을게요",
+            "en": "Peck!"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "줄이 생겼어요",
+            "en": "A line is growing"
+          },
+          {
+            "ko": "하나 더요",
+            "en": "One more"
+          }
+        ],
+        "win": [
+          {
+            "ko": "짹! 이겼어요",
+            "en": "Tweet! I won"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "너무 서둘렀나 봐요",
+            "en": "I rushed too much"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "둘 다 바빴네요",
+            "en": "We were both busy"
+          }
+        ]
+      }
+    },
+    {
       "id": "gureum",
       "version": 1,
       "name": {
@@ -693,6 +805,118 @@
         "arenaSe": 34.7,
         "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
+      }
+    },
+    {
+      "id": "nabi",
+      "version": 1,
+      "name": {
+        "ko": "나비",
+        "en": "Butterfly"
+      },
+      "category": "beginner",
+      "tier": "L",
+      "color": "#e39ec8",
+      "target": 650,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "모양 점수 앵커 650L, 가운데 +0.5 (2026-12-20 B6)",
+      "skill": {
+        "theta": 0.65,
+        "nodes": 1,
+        "nbest": 1,
+        "s": 0.2928644564625237,
+        "c": 1,
+        "vcfVision": null,
+        "lapse": {
+          "rates": {
+            "four": 0,
+            "openThree": 0.2866666666666667,
+            "splitThree": 0.36,
+            "indirect": 0
+          },
+          "diagonalFactor": 1.3,
+          "multiFactor": 1.2,
+          "nearFactor": 0.7,
+          "scale": 1,
+          "perGame": 1,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0,
+        "defense": 0,
+        "center": 0.5,
+        "trap": 0,
+        "window": 0.5
+      },
+      "think": {
+        "minMs": 500,
+        "maxMs": 1800
+      },
+      "blurb": {
+        "ko": "가운데를 팔랑팔랑 날아다녀요",
+        "en": "Flutters around the center"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "팔랑팔랑 왔어요",
+            "en": "Fluttering in"
+          },
+          {
+            "ko": "가운데가 좋아요",
+            "en": "I like the middle"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "날개가 접혔어요",
+            "en": "My wings folded"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "꽃이 보여요",
+            "en": "I see a flower"
+          },
+          {
+            "ko": "그쪽으로 날아갈게요",
+            "en": "Flying over there"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "바람을 탔어요",
+            "en": "Caught the breeze"
+          },
+          {
+            "ko": "줄이 이어져요",
+            "en": "The line keeps going"
+          }
+        ],
+        "win": [
+          {
+            "ko": "꽃밭에 앉았어요!",
+            "en": "Landed in the flowers!"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "바람이 세었어요",
+            "en": "The wind was too strong"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "함께 날았네요",
+            "en": "We flew together"
+          }
+        ]
       }
     },
     {
@@ -815,6 +1039,118 @@
       }
     },
     {
+      "id": "geobuk",
+      "version": 1,
+      "name": {
+        "ko": "거북",
+        "en": "Turtle"
+      },
+      "category": "beginner",
+      "tier": "L",
+      "color": "#5b8c5a",
+      "target": 800,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "모양 점수 앵커 790L, 수비 +0.3, 천천히 둬요 (2026-12-20 B6)",
+      "skill": {
+        "theta": 0.79,
+        "nodes": 1,
+        "nbest": 1,
+        "s": 0.19054607179632474,
+        "c": 1,
+        "vcfVision": null,
+        "lapse": {
+          "rates": {
+            "four": 0,
+            "openThree": 0.21200000000000002,
+            "splitThree": 0.276,
+            "indirect": 0
+          },
+          "diagonalFactor": 1.3,
+          "multiFactor": 1.2,
+          "nearFactor": 0.7,
+          "scale": 1,
+          "perGame": 1,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0,
+        "defense": 0.3,
+        "center": 0,
+        "trap": 0,
+        "window": 0.5
+      },
+      "think": {
+        "minMs": 900,
+        "maxMs": 2400
+      },
+      "blurb": {
+        "ko": "느리지만 꼼꼼히 막아요",
+        "en": "Slow but careful on defense"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "천천히 둘게요",
+            "en": "I will take my time"
+          },
+          {
+            "ko": "서두르지 않아요",
+            "en": "No hurry"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "등껍질에 쏙 숨을게요",
+            "en": "Hiding in my shell"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "한 걸음씩 갈게요",
+            "en": "One step at a time"
+          },
+          {
+            "ko": "그 틈 고마워요",
+            "en": "Thanks for that gap"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "조금씩 다가가요",
+            "en": "Creeping closer"
+          },
+          {
+            "ko": "거의 다 왔어요",
+            "en": "Almost there"
+          }
+        ],
+        "win": [
+          {
+            "ko": "느려도 이겼어요",
+            "en": "Slow, but I won"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "조금 더 빨랐어야 했네요",
+            "en": "I should have been a bit faster"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "둘 다 단단했네요",
+            "en": "We were both solid"
+          }
+        ]
+      }
+    },
+    {
       "id": "tokki",
       "version": 1,
       "name": {
@@ -934,6 +1270,118 @@
       }
     },
     {
+      "id": "neoguri",
+      "version": 1,
+      "name": {
+        "ko": "너구리",
+        "en": "Raccoon"
+      },
+      "category": "beginner",
+      "tier": "L",
+      "color": "#7d7268",
+      "target": 950,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "모양 점수 앵커 930L, 공격 +0.5 (2026-12-20 B6)",
+      "skill": {
+        "theta": 0.93,
+        "nodes": 1,
+        "nbest": 1,
+        "s": 0.12397477630289444,
+        "c": 1,
+        "vcfVision": null,
+        "lapse": {
+          "rates": {
+            "four": 0,
+            "openThree": 0.13733333333333334,
+            "splitThree": 0.192,
+            "indirect": 0
+          },
+          "diagonalFactor": 1.3,
+          "multiFactor": 1.2,
+          "nearFactor": 0.7,
+          "scale": 1,
+          "perGame": 1,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0.5,
+        "defense": 0,
+        "center": 0,
+        "trap": 0,
+        "window": 0.5
+      },
+      "think": {
+        "minMs": 400,
+        "maxMs": 1500
+      },
+      "blurb": {
+        "ko": "장난스럽게 먼저 걸어와요",
+        "en": "Playful, likes to strike first"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "놀러 왔어요",
+            "en": "I came to play"
+          },
+          {
+            "ko": "장난 좀 칠게요",
+            "en": "Time for some mischief"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "들켰네요",
+            "en": "You caught me"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "헤헤, 틈이 보여요",
+            "en": "Heh, I see a gap"
+          },
+          {
+            "ko": "살짝 들어갈게요",
+            "en": "Sneaking in"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "몰래 줄을 만들었어요",
+            "en": "I made a line on the sly"
+          },
+          {
+            "ko": "하나 남았어요",
+            "en": "One left"
+          }
+        ],
+        "win": [
+          {
+            "ko": "장난 성공!",
+            "en": "Mischief managed!"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "이번엔 들켰어요",
+            "en": "Caught this time"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "둘 다 장난꾸러기네요",
+            "en": "We are both rascals"
+          }
+        ]
+      }
+    },
+    {
       "id": "bawi",
       "version": 1,
       "name": {
@@ -1050,6 +1498,118 @@
         "arenaSe": 31.8,
         "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
+      }
+    },
+    {
+      "id": "bueongi",
+      "version": 1,
+      "name": {
+        "ko": "부엉이",
+        "en": "Owl"
+      },
+      "category": "beginner",
+      "tier": "L",
+      "color": "#8a6d3b",
+      "target": 1100,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "모양 점수 앵커 1060L, 수비 +0.5 (2026-12-20 B6)",
+      "skill": {
+        "theta": 1.06,
+        "nodes": 1,
+        "nbest": 1,
+        "s": 0.0831763771102671,
+        "c": 1,
+        "vcfVision": null,
+        "lapse": {
+          "rates": {
+            "four": 0,
+            "openThree": 0.068,
+            "splitThree": 0.11399999999999999,
+            "indirect": 0
+          },
+          "diagonalFactor": 1.3,
+          "multiFactor": 1.2,
+          "nearFactor": 0.7,
+          "scale": 1,
+          "perGame": 1,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0,
+        "defense": 0.5,
+        "center": 0,
+        "trap": 0,
+        "window": 0.5
+      },
+      "think": {
+        "minMs": 800,
+        "maxMs": 2200
+      },
+      "blurb": {
+        "ko": "밤눈이 밝아 위협을 잘 봐요",
+        "en": "Sharp eyes that spot threats"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "부엉, 잘 보고 있어요",
+            "en": "Hoo, I am watching"
+          },
+          {
+            "ko": "밤이 깊었네요",
+            "en": "The night is deep"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "눈을 피했네요",
+            "en": "You slipped past my eyes"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "어둠 속에서도 보여요",
+            "en": "I can see it even in the dark"
+          },
+          {
+            "ko": "그 자리는 제 거예요",
+            "en": "That spot is mine"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "조용히 다가가요",
+            "en": "Gliding in quietly"
+          },
+          {
+            "ko": "곧 닿아요",
+            "en": "Almost there"
+          }
+        ],
+        "win": [
+          {
+            "ko": "부엉! 이겼어요",
+            "en": "Hoo! I won"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "날이 밝아 버렸네요",
+            "en": "The sun came up on me"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "밤새 지켰네요",
+            "en": "We kept watch all night"
+          }
+        ]
       }
     },
     {
@@ -1291,6 +1851,118 @@
       }
     },
     {
+      "id": "sol",
+      "version": 1,
+      "name": {
+        "ko": "솔",
+        "en": "Pine"
+      },
+      "category": "intermediate",
+      "tier": "L",
+      "color": "#2e6b3f",
+      "target": 1225,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "모양 점수 앵커 1180L, 수비 +0.3 (2026-12-20 B6)",
+      "skill": {
+        "theta": 1.18,
+        "nodes": 1,
+        "nbest": 1,
+        "s": 0.057543993733715694,
+        "c": 1,
+        "vcfVision": null,
+        "lapse": {
+          "rates": {
+            "four": 0,
+            "openThree": 0.02,
+            "splitThree": 0.041999999999999996,
+            "indirect": 0
+          },
+          "diagonalFactor": 1.3,
+          "multiFactor": 1.2,
+          "nearFactor": 0.7,
+          "scale": 1,
+          "perGame": 1,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0,
+        "defense": 0.3,
+        "center": 0,
+        "trap": 0,
+        "window": 0.5
+      },
+      "think": {
+        "minMs": 700,
+        "maxMs": 2200
+      },
+      "blurb": {
+        "ko": "사계절 내내 꿋꿋한 봇이에요",
+        "en": "Steady in every season"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "꿋꿋하게 둘게요",
+            "en": "I will stand firm"
+          },
+          {
+            "ko": "솔향이 나요",
+            "en": "Smell the pine"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "가지가 흔들렸어요",
+            "en": "My branches shook"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "바람길이 보여요",
+            "en": "I see where the wind goes"
+          },
+          {
+            "ko": "그 틈에 뿌리내릴게요",
+            "en": "Taking root in that gap"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "쑥쑥 자라요",
+            "en": "Growing tall"
+          },
+          {
+            "ko": "가지가 뻗었어요",
+            "en": "A branch reached out"
+          }
+        ],
+        "win": [
+          {
+            "ko": "끝까지 버텼어요",
+            "en": "I held on to the end"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "눈이 너무 많이 왔네요",
+            "en": "Too much snow this time"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "둘 다 꿋꿋했네요",
+            "en": "We both stood firm"
+          }
+        ]
+      }
+    },
+    {
       "id": "yeoul",
       "version": 1,
       "name": {
@@ -1407,6 +2079,131 @@
         "arenaSe": 29.1,
         "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
+      }
+    },
+    {
+      "id": "dalbit",
+      "version": 1,
+      "name": {
+        "ko": "달빛",
+        "en": "Moonlight"
+      },
+      "category": "intermediate",
+      "tier": "M",
+      "color": "#9aa5c4",
+      "target": 1275,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "엔진 앵커 1400x16s13k1b0.7, 스타일 없음, 북 4수 (2026-12-20 B6)",
+      "skill": {
+        "theta": 1.4,
+        "nodes": 1585,
+        "nbest": 16,
+        "s": 13,
+        "c": 1.5,
+        "vcfVision": 3.340196085910261,
+        "openGuard": {
+          "maxLoss": 5,
+          "keep": 0.5
+        },
+        "midGuard": {
+          "maxLoss": 1.5,
+          "keep": 1
+        },
+        "lapse": {
+          "rates": {
+            "four": 0,
+            "openThree": 0.08399999999999999,
+            "splitThree": 0.126,
+            "indirect": 0.474
+          },
+          "diagonalFactor": 1.3,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 2,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0,
+        "defense": 0,
+        "center": 0,
+        "trap": 0,
+        "window": 0.5
+      },
+      "book": {
+        "from": "renjunet",
+        "depth": 4,
+        "joseki": 0.5
+      },
+      "think": {
+        "minMs": 800,
+        "maxMs": 2400
+      },
+      "blurb": {
+        "ko": "조용하고 차분하게 둬요",
+        "en": "Calm and quiet at the board"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "조용히 둬 볼까요",
+            "en": "Shall we play quietly"
+          },
+          {
+            "ko": "달이 밝네요",
+            "en": "The moon is bright"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "구름이 가렸어요",
+            "en": "A cloud covered me"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "달빛에 비쳤어요",
+            "en": "The moonlight showed it"
+          },
+          {
+            "ko": "살며시 둘게요",
+            "en": "Placing it softly"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "빛이 모여요",
+            "en": "The light is gathering"
+          },
+          {
+            "ko": "하나 남았어요",
+            "en": "One left"
+          }
+        ],
+        "win": [
+          {
+            "ko": "조용히 이겼어요",
+            "en": "A quiet win"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "새벽이 왔네요",
+            "en": "Dawn came too soon"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "고요한 밤이었어요",
+            "en": "It was a calm night"
+          }
+        ]
       }
     },
     {
@@ -1542,6 +2339,131 @@
       }
     },
     {
+      "id": "hyeseong",
+      "version": 1,
+      "name": {
+        "ko": "혜성",
+        "en": "Comet"
+      },
+      "category": "intermediate",
+      "tier": "M",
+      "color": "#f2a541",
+      "target": 1375,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "엔진 앵커 1391x16s11, 스타일 없음, 북 4수 (2026-12-20 B6)",
+      "skill": {
+        "theta": 1.391,
+        "nodes": 1585,
+        "nbest": 16,
+        "s": 11,
+        "c": 1.5,
+        "vcfVision": 3.340196085910261,
+        "openGuard": {
+          "maxLoss": 5,
+          "keep": 0.5
+        },
+        "midGuard": {
+          "maxLoss": 1.5,
+          "keep": 0.3
+        },
+        "lapse": {
+          "rates": {
+            "four": 0.01699,
+            "openThree": 0.05274,
+            "splitThree": 0.05833,
+            "indirect": 0.1827
+          },
+          "diagonalFactor": 2,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 3,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0,
+        "defense": 0,
+        "center": 0,
+        "trap": 0,
+        "window": 0.5
+      },
+      "book": {
+        "from": "renjunet",
+        "depth": 4,
+        "joseki": 0.5
+      },
+      "think": {
+        "minMs": 400,
+        "maxMs": 1500
+      },
+      "blurb": {
+        "ko": "어디로 튈지 모르는 봇이에요",
+        "en": "You never know where it will fly"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "어디로 갈지 몰라요",
+            "en": "Who knows where I will go"
+          },
+          {
+            "ko": "꼬리를 따라와요",
+            "en": "Follow my tail"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "궤도가 틀어졌어요",
+            "en": "My orbit bent"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "빈 하늘이 보여요",
+            "en": "I see open sky"
+          },
+          {
+            "ko": "그쪽으로 날아가요",
+            "en": "Flying that way"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "빛이 길어져요",
+            "en": "My tail is growing"
+          },
+          {
+            "ko": "곧 떨어져요",
+            "en": "About to land"
+          }
+        ],
+        "win": [
+          {
+            "ko": "반짝, 이겼어요!",
+            "en": "Flash! I won"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "너무 멀리 날았네요",
+            "en": "I flew too far"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "하늘이 넓었네요",
+            "en": "The sky was wide"
+          }
+        ]
+      }
+    },
+    {
       "id": "gorae",
       "version": 1,
       "name": {
@@ -1674,6 +2596,131 @@
       }
     },
     {
+      "id": "saja",
+      "version": 1,
+      "name": {
+        "ko": "사자",
+        "en": "Lion"
+      },
+      "category": "intermediate",
+      "tier": "M",
+      "color": "#c47a2c",
+      "target": 1425,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "엔진 앵커 1391x16s7.5, 공격 +0.4, 북 6수 (2026-12-20 B6)",
+      "skill": {
+        "theta": 1.391,
+        "nodes": 1585,
+        "nbest": 16,
+        "s": 7.5,
+        "c": 1.5,
+        "vcfVision": 3.340196085910261,
+        "openGuard": {
+          "maxLoss": 5,
+          "keep": 0.5
+        },
+        "midGuard": {
+          "maxLoss": 1.5,
+          "keep": 0.3
+        },
+        "lapse": {
+          "rates": {
+            "four": 0.01699,
+            "openThree": 0.05274,
+            "splitThree": 0.05833,
+            "indirect": 0.1827
+          },
+          "diagonalFactor": 2,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 3,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0.4,
+        "defense": 0,
+        "center": 0,
+        "trap": 0,
+        "window": 0.5
+      },
+      "book": {
+        "from": "renjunet",
+        "depth": 6,
+        "joseki": 0.5
+      },
+      "think": {
+        "minMs": 500,
+        "maxMs": 1800
+      },
+      "blurb": {
+        "ko": "당당하게 정면으로 맞붙어요",
+        "en": "Meets you head on"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "정면으로 붙어요",
+            "en": "Let us meet head on"
+          },
+          {
+            "ko": "어흥, 시작해요",
+            "en": "Roar, let us begin"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "발톱을 피했네요",
+            "en": "You dodged my claws"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "틈이 보여요",
+            "en": "I see an opening"
+          },
+          {
+            "ko": "그 자리로 뛰어들게요",
+            "en": "Leaping in there"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "갈기가 섰어요",
+            "en": "My mane is up"
+          },
+          {
+            "ko": "하나 남았어요",
+            "en": "One left"
+          }
+        ],
+        "win": [
+          {
+            "ko": "어흥! 이겼어요",
+            "en": "Roar! I won"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "오늘은 졌네요",
+            "en": "You got me today"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "당당한 승부였어요",
+            "en": "A proud match"
+          }
+        ]
+      }
+    },
+    {
       "id": "neukdae",
       "version": 1,
       "name": {
@@ -1803,6 +2850,131 @@
         "arenaSe": 29.9,
         "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
+      }
+    },
+    {
+      "id": "gom",
+      "version": 1,
+      "name": {
+        "ko": "곰",
+        "en": "Bear"
+      },
+      "category": "intermediate",
+      "tier": "M",
+      "color": "#6b4226",
+      "target": 1500,
+      "rating": null,
+      "ratingCi": null,
+      "basis": "엔진 앵커 1391x16s5.5, 수비 +0.3, 북 6수 (2026-12-20 B6)",
+      "skill": {
+        "theta": 1.391,
+        "nodes": 1585,
+        "nbest": 16,
+        "s": 5.5,
+        "c": 1.5,
+        "vcfVision": 3.340196085910261,
+        "openGuard": {
+          "maxLoss": 5,
+          "keep": 0.5
+        },
+        "midGuard": {
+          "maxLoss": 1.5,
+          "keep": 0.3
+        },
+        "lapse": {
+          "rates": {
+            "four": 0.01699,
+            "openThree": 0.05274,
+            "splitThree": 0.05833,
+            "indirect": 0.1827
+          },
+          "diagonalFactor": 2,
+          "multiFactor": 1.2,
+          "nearFactor": 1,
+          "scale": 1,
+          "perGame": 3,
+          "swingThreshold": 400
+        }
+      },
+      "style": {
+        "attack": 0,
+        "defense": 0.3,
+        "center": 0,
+        "trap": 0,
+        "window": 0.5
+      },
+      "book": {
+        "from": "renjunet",
+        "depth": 6,
+        "joseki": 0.5
+      },
+      "think": {
+        "minMs": 800,
+        "maxMs": 2400
+      },
+      "blurb": {
+        "ko": "묵직하게 버티다 한 번에 밀어요",
+        "en": "Holds firm, then pushes hard"
+      },
+      "lines": {
+        "greet": [
+          {
+            "ko": "묵직하게 가 볼게요",
+            "en": "Here comes the heavy stuff"
+          },
+          {
+            "ko": "겨울잠은 끝났어요",
+            "en": "Winter sleep is over"
+          }
+        ],
+        "goodMove": [
+          {
+            "ko": "힘이 빠졌어요",
+            "en": "You took my strength"
+          },
+          {
+            "ko": "좋은 수예요",
+            "en": "Good move"
+          }
+        ],
+        "blunder": [
+          {
+            "ko": "꿀이 보여요",
+            "en": "I smell honey"
+          },
+          {
+            "ko": "그 자리로 밀고 갈게요",
+            "en": "Pushing over there"
+          }
+        ],
+        "threat": [
+          {
+            "ko": "천천히 밀어요",
+            "en": "Pushing slowly"
+          },
+          {
+            "ko": "하나 남았어요",
+            "en": "One left"
+          }
+        ],
+        "win": [
+          {
+            "ko": "한 번에 밀었어요!",
+            "en": "One big push!"
+          }
+        ],
+        "lose": [
+          {
+            "ko": "다시 겨울잠 자러 갈게요",
+            "en": "Back to winter sleep"
+          }
+        ],
+        "draw": [
+          {
+            "ko": "둘 다 버텼네요",
+            "en": "We both held firm"
+          }
+        ]
       }
     },
     {
