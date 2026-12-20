@@ -2398,8 +2398,8 @@
       "tier": "M",
       "color": "#f2a541",
       "target": 1375,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1395,
+      "ratingCi": 64,
       "basis": "엔진 앵커 1391x16s13k0.42(s 를 더 키워도 약해지지 않아 중반 확인을 덜 따르게 함, k0.3 은 1411 · k0.65 는 1308), 스타일 없음, 북 4수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.391,
@@ -2510,6 +2510,13 @@
             "en": "The sky was wide"
           }
         ]
+      },
+      "measured": {
+        "defHash": "d46439972d9601d3",
+        "arena": 1337,
+        "arenaSe": 30.6,
+        "games": 480,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
