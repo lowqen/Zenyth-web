@@ -127,21 +127,39 @@ interface AdvBand {
   use: number;
 }
 type AdvKind = "free" | "swapFirst" | "t10";
+
+/** 첫 수가 봇이 동전 없이 교환하는 안쪽 칸인가(`swapAfterFirstMove` 와 같은 칸). */
+function innerFirst(key: number | undefined): boolean {
+  if (key === undefined) return false;
+  const m = fromKey(key, BOARD);
+  const x = Math.min(m.x, BOARD - 1 - m.x);
+  const y = Math.min(m.y, BOARD - 1 - m.y);
+  return x > 1 && y > 1 && x + y > 5;
+}
 const ADV = colorJson as unknown as Record<AdvKind, { bands: AdvBand[] }>;
 
 /**
  * 흑을 쥔 쪽의 이점(레이팅). 4단계 P4(`content/bots/color-advantage.json`, `scripts/arena/p4.ts`)가 자유 렌주 · 첫 수 이후
  * 교환 · 타라구치-10 마다 레이팅대별로 잰 값의 `use`(95% 범위가 0 을 걸치면 0)다. 기준 대국(균형 개시)은 0 이다.
  * 레이팅대는 봇의 표시 레이팅으로 고른다.
+ *
+ * 첫 수 이후 교환은 아레나가 가장자리(h2) 첫 수만 쟀다. 사람이 흑으로 첫 수를 안쪽에 두면 봇이 교환해서
+ * (`swapAfterFirstMove`) 봇이 그 돌로 흑을 쥐니, 그 판은 자유 렌주 값을 쓴다. 가운데가 아닌 안쪽 첫 수에도 가운데 첫 수로
+ * 잰 값을 쓰는 건 짐작이다. 동전으로 정하는 경계 두 칸과 가장자리 쪽 첫 수는 h2 값이다.
  */
-export function blackAdvantage(g: Pick<MyGame, "rule" | "opening">, botRating: number): number {
+export function blackAdvantage(
+  g: Pick<MyGame, "rule" | "opening" | "moves">,
+  botRating: number,
+): number {
   const kind: AdvKind | null =
     g.rule === "taraguchi10"
       ? "t10"
       : g.opening === "none"
         ? "free"
         : g.opening === "swapFirst"
-          ? "swapFirst"
+          ? innerFirst(g.moves[0])
+            ? "free"
+            : "swapFirst"
           : null;
   if (!kind) return 0;
   const bands = ADV[kind].bands;
