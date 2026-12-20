@@ -1852,10 +1852,10 @@ export const EN: Readonly<Record<string, string>> = {
   "한 수 평균(초)": "Average time per move (s)",
   // ── 봇과 대국(/play, docs/봇-대국-설계.md §7) ──
   "봇과 대국": "Play bots",
-  "봇과 대국에 초심자 봇과 블라인드 대국이 생겼어요.":
-    "Play bots now has novice bots and blind games.",
-  "초심자 봇 다섯이 550 ~ 1150 사이를 채워요. 레이팅은 대국으로 잰 값이에요":
-    "Five novice bots fill the 550 to 1150 range. Their ratings come from measured games",
+  "봇과 대국에 초심자 · 중급 봇과 블라인드 대국이 생겼어요.":
+    "Play bots now has novice and intermediate bots, and blind games.",
+  "초심자 봇 다섯과 중급 봇 다섯이 550 ~ 1450 사이를 채워요. 레이팅은 대국으로 잰 값이에요":
+    "Five novice and five intermediate bots fill the 550 to 1450 range. Their ratings come from measured games",
   "블라인드: 최근 몇 수만 보이고, 이 판은 레이팅 추정에 넣지 않아요":
     "Blind: only the last few moves are shown, and these games stay out of your rating estimate",
   "자유 렌주 · 첫 수 교환 · 타라구치-10 의 흑 이점을 새로 재서 레이팅 추정에 넣어요":

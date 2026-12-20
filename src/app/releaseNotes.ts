@@ -13,12 +13,14 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes = {
   release: 20261220,
-  intro: msg("봇과 대국에 초심자 봇과 블라인드 대국이 생겼어요."),
+  intro: msg("봇과 대국에 초심자 · 중급 봇과 블라인드 대국이 생겼어요."),
   groups: [
     {
       title: msg("봇과 대국"),
       items: [
-        msg("초심자 봇 다섯이 550 ~ 1150 사이를 채워요. 레이팅은 대국으로 잰 값이에요"),
+        msg(
+          "초심자 봇 다섯과 중급 봇 다섯이 550 ~ 1450 사이를 채워요. 레이팅은 대국으로 잰 값이에요",
+        ),
         msg("블라인드: 최근 몇 수만 보이고, 이 판은 레이팅 추정에 넣지 않아요"),
       ],
     },
