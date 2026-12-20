@@ -1182,8 +1182,8 @@
       "tier": "M",
       "color": "#c9a227",
       "target": 1200,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1297,
+      "ratingCi": 74,
       "basis": "엔진 앵커 1400x16s13k1b0.7(9단계 1400x16s9.5k1b0.7 에서 s 만 올림), 수비 +0.2, 북 4수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.4,
@@ -1294,6 +1294,13 @@
             "en": "We were both careful"
           }
         ]
+      },
+      "measured": {
+        "defHash": "0b0817e594e3693b",
+        "arena": 1246,
+        "arenaSe": 35.2,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -1307,8 +1314,8 @@
       "tier": "M",
       "color": "#3a8fb7",
       "target": 1250,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1300,
+      "ratingCi": 71,
       "basis": "엔진 앵커 1400x16s11k1b0.7, 공격 +0.6 · 수비 −0.2, 북 4수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.4,
@@ -1419,6 +1426,13 @@
             "en": "It all calmed down"
           }
         ]
+      },
+      "measured": {
+        "defHash": "e8f8a410e326796b",
+        "arena": 1249,
+        "arenaSe": 33.9,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -1432,8 +1446,8 @@
       "tier": "M",
       "color": "#d9534f",
       "target": 1350,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1459,
+      "ratingCi": 74,
       "basis": "엔진 앵커 1391x16s9(10단계 1391x16s7 에서 s 만 올림), 수비 +0.8 · 공격 −0.2, 북 6수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.391,
@@ -1544,6 +1558,13 @@
             "en": "We kept watch all night"
           }
         ]
+      },
+      "measured": {
+        "defHash": "58478b2e92c6c9b0",
+        "arena": 1397,
+        "arenaSe": 35.2,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -1557,8 +1578,8 @@
       "tier": "M",
       "color": "#3d5a80",
       "target": 1400,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1492,
+      "ratingCi": 73,
       "basis": "엔진 앵커 1391x16s8, 가운데 +0.6, 북 4수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.391,
@@ -1669,6 +1690,13 @@
             "en": "The sea is calm"
           }
         ]
+      },
+      "measured": {
+        "defHash": "096375d4b83d8db0",
+        "arena": 1428,
+        "arenaSe": 35,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -1682,8 +1710,8 @@
       "tier": "M",
       "color": "#5c5c6e",
       "target": 1450,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1415,
+      "ratingCi": 70,
       "basis": "엔진 앵커 1391x16s7(10단계), 공격 +0.8, 북 6수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.391,
@@ -1794,6 +1822,13 @@
             "en": "We both ran out of breath"
           }
         ]
+      },
+      "measured": {
+        "defHash": "4ae67f989ada5ebb",
+        "arena": 1356,
+        "arenaSe": 33.4,
+        "games": 240,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
