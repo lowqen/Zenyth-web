@@ -315,7 +315,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
     if (g.adaptive) {
       row.adaptiveLevels = g.adaptive.path;
       const a = adaptiveBot(g.botId);
-      if (a && first) rememberAdaptiveLevel(a.id, nextRemembered(a, g.adaptive.level, row.score));
+      if (a && first) rememberAdaptiveLevel(a.id, nextRemembered(a, g.adaptive, row.score));
     }
     if (g.reference && first) useMyRatingStore.getState().nextRound();
     const failed = () => {

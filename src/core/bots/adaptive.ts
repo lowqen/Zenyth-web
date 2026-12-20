@@ -53,6 +53,12 @@ export const ADAPT = {
    * 때만 바꿔요(`adaptive-sim.ts --variant`).
    */
   overshoot: 0,
+  /**
+   * 다음 판의 시작 단계(내 추정이 없을 때, `nextRemembered`). `end`: 지난 판의 끝 단계 ± 1(결과). `start`: 지난 판의 시작
+   * 단계 ± 1. `step1`: 시작 단계에서 (끝 − 시작 + 결과) 쪽으로 한 단계까지. `end` 는 판 안에서 이미 옮긴 몫에 결과를 또
+   * 더해, 한 판만 운 좋게 이겨도 범위 끝까지 내려가 그 판 내내 갇혔다(2026-12-20, 새싹 대 7단계 · 물결 대 6단계).
+   */
+  carry: "end" as "end" | "start" | "step1",
 } as const;
 
 /** 옮기는 규칙의 손잡이(`ADAPT` 와 같은 꼴). 모의 시험이 다른 값을 견줄 때 넘겨요. */
@@ -61,6 +67,7 @@ export interface AdaptRules {
   gapPlies: number;
   maxDrift: number;
   overshoot: number;
+  carry: "end" | "start" | "step1";
 }
 
 export interface AdaptState {
@@ -113,9 +120,20 @@ export function startLevel(
   return clampTo(b, (b.levels[0] + b.levels[1]) / 2);
 }
 
-/** 판이 끝난 뒤 다음 판의 단계(추정이 없을 때 쓴다): 내가 이기면 한 단계 위, 지면 한 단계 아래. */
-export function nextRemembered(b: AdaptiveBot, endLevel: number, humanScore: number): number {
-  return clampTo(b, endLevel + (humanScore > 0.5 ? 1 : humanScore < 0.5 ? -1 : 0));
+/**
+ * 판이 끝난 뒤 다음 판의 단계(추정이 없을 때 쓴다): 내가 이기면 위, 지면 아래. 어디서 옮기는지는 `rules.carry`.
+ */
+export function nextRemembered(
+  b: AdaptiveBot,
+  st: Pick<AdaptState, "start" | "level">,
+  humanScore: number,
+  rules: AdaptRules = ADAPT,
+): number {
+  const r = humanScore > 0.5 ? 1 : humanScore < 0.5 ? -1 : 0;
+  if (rules.carry === "start") return clampTo(b, st.start + r);
+  if (rules.carry === "step1")
+    return clampTo(b, st.start + Math.max(-1, Math.min(1, st.level - st.start + r)));
+  return clampTo(b, st.level + r);
 }
 
 export const newAdaptState = (level: number): AdaptState => ({
