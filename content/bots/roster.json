@@ -587,8 +587,8 @@
       "tier": "L",
       "color": "#9fb8d0",
       "target": 550,
-      "rating": 532,
-      "ratingCi": 78,
+      "rating": 568,
+      "ratingCi": 72,
       "basis": "모양 점수 앵커 595L(2026-12-20 B6, 단계 봇과 같은 L 곡선에서 목표에 맞춰 고름)",
       "skill": {
         "theta": 0.595,
@@ -689,9 +689,9 @@
       },
       "measured": {
         "defHash": "f45baa1764a5df1f",
-        "arena": 528,
-        "arenaSe": 37.1,
-        "games": 240,
+        "arena": 562,
+        "arenaSe": 34.7,
+        "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
@@ -706,8 +706,8 @@
       "tier": "L",
       "color": "#a0522d",
       "target": 700,
-      "rating": 751,
-      "ratingCi": 79,
+      "rating": 728,
+      "ratingCi": 73,
       "basis": "모양 점수 앵커 736L(2026-12-20 B6, 단계 봇과 같은 L 곡선에서 목표에 맞춰 고름)",
       "skill": {
         "theta": 0.736,
@@ -808,9 +808,9 @@
       },
       "measured": {
         "defHash": "7491e9887284b040",
-        "arena": 734,
-        "arenaSe": 37.8,
-        "games": 240,
+        "arena": 712,
+        "arenaSe": 35,
+        "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
@@ -825,8 +825,8 @@
       "tier": "L",
       "color": "#e8a0b4",
       "target": 850,
-      "rating": 870,
-      "ratingCi": 77,
+      "rating": 880,
+      "ratingCi": 70,
       "basis": "모양 점수 앵커 853L(2026-12-20 B6, 단계 봇과 같은 L 곡선에서 목표에 맞춰 고름)",
       "skill": {
         "theta": 0.853,
@@ -927,9 +927,9 @@
       },
       "measured": {
         "defHash": "bc3dcce4c6fdf2bc",
-        "arena": 846,
-        "arenaSe": 36.7,
-        "games": 240,
+        "arena": 855,
+        "arenaSe": 33.3,
+        "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
@@ -944,8 +944,8 @@
       "tier": "L",
       "color": "#8d8a83",
       "target": 1000,
-      "rating": 1021,
-      "ratingCi": 75,
+      "rating": 1031,
+      "ratingCi": 67,
       "basis": "모양 점수 앵커 976L(2026-12-20 B6, 단계 봇과 같은 L 곡선에서 목표에 맞춰 고름)",
       "skill": {
         "theta": 0.976,
@@ -1046,9 +1046,9 @@
       },
       "measured": {
         "defHash": "559a97a18335d9b9",
-        "arena": 987,
-        "arenaSe": 36.1,
-        "games": 240,
+        "arena": 997,
+        "arenaSe": 31.8,
+        "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
@@ -1063,8 +1063,8 @@
       "tier": "L",
       "color": "#6b4f2a",
       "target": 1150,
-      "rating": 1149,
-      "ratingCi": 70,
+      "rating": 1158,
+      "ratingCi": 65,
       "basis": "모양 점수 앵커 1100L(2026-12-20 B6, 단계 봇과 같은 L 곡선에서 목표에 맞춰 고름)",
       "skill": {
         "theta": 1.1,
@@ -1165,9 +1165,9 @@
       },
       "measured": {
         "defHash": "f22c7ee5b03b27d5",
-        "arena": 1107,
-        "arenaSe": 33.7,
-        "games": 240,
+        "arena": 1115,
+        "arenaSe": 31.3,
+        "games": 480,
         "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
