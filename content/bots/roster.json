@@ -2398,9 +2398,9 @@
       "tier": "M",
       "color": "#f2a541",
       "target": 1375,
-      "rating": 1308,
-      "ratingCi": 60,
-      "basis": "엔진 앵커 1391x16s13k0.65(s 를 더 키워도 약해지지 않아 중반 확인을 덜 따르게 함), 스타일 없음, 북 4수 (2026-12-20 B6)",
+      "rating": null,
+      "ratingCi": null,
+      "basis": "엔진 앵커 1391x16s13k0.42(s 를 더 키워도 약해지지 않아 중반 확인을 덜 따르게 함, k0.3 은 1411 · k0.65 는 1308), 스타일 없음, 북 4수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.391,
         "nodes": 1585,
@@ -2414,7 +2414,7 @@
         },
         "midGuard": {
           "maxLoss": 1.5,
-          "keep": 0.65
+          "keep": 0.42
         },
         "lapse": {
           "rates": {
@@ -2510,13 +2510,6 @@
             "en": "The sky was wide"
           }
         ]
-      },
-      "measured": {
-        "defHash": "9763adbc50b6b1e9",
-        "arena": 1256,
-        "arenaSe": 28.8,
-        "games": 720,
-        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
