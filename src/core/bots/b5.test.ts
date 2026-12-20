@@ -284,7 +284,7 @@ describe("내 렌주 레이팅 — 확정 · 추천", () => {
   });
 
   it("앱의 봇 값: 엔진 단계 · 명단은 레이팅이 있고, 적응형은 빠진다", () => {
-    expect(RATED_BOTS).toHaveLength(ENGINE_LEVELS.length + 21);
+    expect(RATED_BOTS).toHaveLength(ENGINE_LEVELS.length + 31);
     for (const b of RATED_BOTS) {
       expect(b.rating).toBeGreaterThan(0);
       expect(b.ci95).toBeGreaterThan(0);
