@@ -1063,8 +1063,8 @@
       "tier": "L",
       "color": "#5b8c5a",
       "target": 800,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 798,
+      "ratingCi": 76,
       "basis": "모양 점수 앵커 820L, 수비 +0.3, 천천히 둬요 (2026-12-20 B6)",
       "skill": {
         "theta": 0.82,
@@ -1162,6 +1162,13 @@
             "en": "We were both solid"
           }
         ]
+      },
+      "measured": {
+        "defHash": "a880006c6afccc01",
+        "arena": 777,
+        "arenaSe": 36.2,
+        "games": 390,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -2391,8 +2398,8 @@
       "tier": "M",
       "color": "#f2a541",
       "target": 1375,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1335,
+      "ratingCi": 66,
       "basis": "엔진 앵커 1391x16s13k0.65(s 를 더 키워도 약해지지 않아 중반 확인을 덜 따르게 함), 스타일 없음, 북 4수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.391,
@@ -2503,6 +2510,13 @@
             "en": "The sky was wide"
           }
         ]
+      },
+      "measured": {
+        "defHash": "9763adbc50b6b1e9",
+        "arena": 1281,
+        "arenaSe": 31.8,
+        "games": 408,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
@@ -2912,8 +2926,8 @@
       "tier": "M",
       "color": "#6b4226",
       "target": 1500,
-      "rating": null,
-      "ratingCi": null,
+      "rating": 1537,
+      "ratingCi": 60,
       "basis": "엔진 앵커 1436go2q0.3(11단계, s 를 줄여도 1,450 위로 안 올라가 바탕을 바꿈), 수비 +0.3, 북 6수 (2026-12-20 B6)",
       "skill": {
         "theta": 1.436,
@@ -3025,6 +3039,13 @@
             "en": "We both held firm"
           }
         ]
+      },
+      "measured": {
+        "defHash": "1b89410b92aa334d",
+        "arena": 1471,
+        "arenaSe": 28.6,
+        "games": 404,
+        "engine": "28e52a84f0fba4012b6a163f5697535c8a59c84d2f8584f7d3d663dd592246a8"
       }
     },
     {
