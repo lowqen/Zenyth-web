@@ -395,9 +395,19 @@ describe("적응형 봇", () => {
     expect(startLevel(b, 9999, null)).toBe(b.levels[1]);
     expect(startLevel(b, null, 3)).toBe(b.levels[0]);
     expect(startLevel(b, null, null)).toBe(14);
-    expect(nextRemembered(b, 14, 1)).toBe(15);
-    expect(nextRemembered(b, 14, 0)).toBe(13);
-    expect(nextRemembered(b, b.levels[1], 1)).toBe(b.levels[1]);
+    const at = (start: number, level: number) => ({ start, level });
+    expect(nextRemembered(b, at(14, 14), 1)).toBe(15);
+    expect(nextRemembered(b, at(14, 14), 0)).toBe(13);
+    expect(nextRemembered(b, at(b.levels[1], b.levels[1]), 1)).toBe(b.levels[1]);
+    // 시작 14 에서 판 안에서 11 까지 내려갔다가 봇이 이긴 판.
+    const end = { ...ADAPT, carry: "end" as const };
+    expect(nextRemembered(b, at(14, 11), 0, end)).toBe(Math.max(b.levels[0], 10));
+    expect(nextRemembered(b, at(14, 11), 0, { ...ADAPT, carry: "start" })).toBe(13);
+    expect(nextRemembered(b, at(14, 11), 0, { ...ADAPT, carry: "step1" })).toBe(13);
+    // 판 안에서 두 단계 올라갔는데 내가 졌다: step1 은 (2 − 1) 쪽으로 하나 위, start 는 하나 아래.
+    expect(nextRemembered(b, at(14, 16), 0, { ...ADAPT, carry: "step1" })).toBe(15);
+    expect(nextRemembered(b, at(14, 15), 0, { ...ADAPT, carry: "step1" })).toBe(14);
+    expect(nextRemembered(b, at(14, 16), 0, { ...ADAPT, carry: "start" })).toBe(13);
   });
 });
 

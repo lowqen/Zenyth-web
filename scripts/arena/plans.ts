@@ -781,6 +781,12 @@ export function plan(name: string): GameSpec[] {
   if (name === "fix2-score") return fix2().flatMap((x) => x.games.filter((_, k) => k % 160 < 80));
   if (name === "fix2-free") return fix2Free();
   if (name === "fix2-yeou") return fix2Yeou();
+  // 21 · 22단계 사람 닮음 공식 판정(2026-12-20): `fix2` 의 두 봇 대진마다 앞 15쌍(final-fix-score 와 같은 몫)을 같은
+  // 판 번호로 다시 두고 모든 수를 채점한다(`bot-arena.yml`). 판정은 사람 곡선이 있는 PC 에서 `human-check.ts`.
+  if (name === "fix2-check")
+    return fix2()
+      .filter((x) => x.bot === "2400x5g" || x.bot === "2477x5g")
+      .flatMap((x) => x.games.filter((_, k) => k % 160 < 30));
   if (name === "roster-all") return roster(`roster:${ROSTER.map((b) => b.id).join(",")}`);
   if (name.startsWith("roster")) return roster(name);
   switch (name) {

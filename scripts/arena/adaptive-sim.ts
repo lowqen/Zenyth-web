@@ -63,6 +63,9 @@ const VARIANTS: Record<string, AdaptRules> = {
   now: ADAPT,
   early: { ...ADAPT, swing: 0.5 },
   over1: { ...ADAPT, swing: 0.5, overshoot: 1 },
+  // 다음 판의 시작 단계(2026-12-20 셋째 판부터 두 묶음): 끝 단계 대신 시작 단계에서 · 한 판에 한 단계까지.
+  start: { ...ADAPT, carry: "start" },
+  step1: { ...ADAPT, carry: "step1" },
 };
 const RULES = VARIANTS[opt("variant") ?? "now"];
 if (!RULES) throw new Error(`모르는 규칙: ${opt("variant")}`);
@@ -102,6 +105,8 @@ export interface AdaptiveResult {
   botScore: number;
   /** 봇 수마다의 단계(둔 단계). */
   path: number[];
+  /** 판이 끝났을 때의 단계(마지막 봇 수 뒤에 옮긴 것까지, 앱의 `g.adaptive.level`). */
+  endLevel?: number;
   moves: number[];
 }
 
@@ -186,6 +191,7 @@ async function play(
     startLevel,
     botScore: botBlack ? black : 1 - black,
     path: ad.path,
+    endLevel: ad.level,
     moves: moves.map((m) => moveKey(m, 15)),
   };
 }
@@ -211,7 +217,12 @@ await pool(
         games++;
       }
       // 앱: 지난 판의 끝 단계와 사람 쪽 결과로 다음 판의 시작 단계(`nextRemembered`).
-      level = nextRemembered(b, r.path.at(-1) ?? r.startLevel, 1 - r.botScore);
+      level = nextRemembered(
+        b,
+        { start: r.startLevel, level: r.endLevel ?? r.path.at(-1) ?? r.startLevel },
+        1 - r.botScore,
+        RULES,
+      );
     }
   },
 );

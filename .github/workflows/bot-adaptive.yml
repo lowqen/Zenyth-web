@@ -1,0 +1,71 @@
+name: 적응형 봇 모의
+
+# 적응형 봇 모의 연속 판(scripts/arena/adaptive-sim.ts)을 규칙(`--variant`)마다 같은 판 번호로 둔다. 판정은
+# human-check.ts --adaptive 로(docs/봇-대국-설계.md §8 «남은 문제 고치기»).
+#
+#   gh workflow run bot-adaptive.yml -f variants=now,start,step1 -f parts=8
+#   gh run download <run id> -D work/adaptive --pattern 'adaptive-*'
+on:
+  workflow_dispatch:
+    inputs:
+      variants:
+        description: "규칙(쉼표로, adaptive-sim.ts 의 VARIANTS)"
+        default: "now"
+        type: string
+      parts:
+        description: "규칙마다 작업 수 (1~10)"
+        default: "8"
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  split:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+      variants: ${{ steps.p.outputs.variants }}
+    steps:
+      - id: p
+        env:
+          PARTS: ${{ inputs.parts }}
+          VARIANTS: ${{ inputs.variants }}
+        run: |
+          [[ "$PARTS" =~ ^[0-9]+$ ]] && (( PARTS >= 1 && PARTS <= 10 )) || { echo "::error::작업 수는 1~10: $PARTS"; exit 1; }
+          [[ "$VARIANTS" =~ ^[a-z0-9]+(,[a-z0-9]+)*$ ]] || { echo "::error::규칙 이름이 이상해요: $VARIANTS"; exit 1; }
+          echo "parts=[$(seq -s, 0 $((PARTS - 1)))]" >> "$GITHUB_OUTPUT"
+          echo "variants=[\"${VARIANTS//,/\",\"}\"]" >> "$GITHUB_OUTPUT"
+
+  adaptive:
+    needs: split
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.split.outputs.variants) }}
+        part: ${{ fromJSON(needs.split.outputs.parts) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VARIANT: ${{ matrix.variant }}
+      PART: ${{ matrix.part }}
+      PARTS: ${{ inputs.parts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/score-engine
+      - name: 모의 연속 판
+        run: |
+          pnpm exec tsx scripts/arena/adaptive-sim.ts --variant "$VARIANT" --part "$PART/$PARTS" \
+            --out "work/adaptive/$VARIANT" | tail -n 5 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: adaptive-${{ matrix.variant }}-${{ matrix.part }}
+          path: work/adaptive
+          retention-days: 30
