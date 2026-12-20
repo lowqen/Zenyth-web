@@ -35,16 +35,17 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
         .locator('[role="radio"]')
         .nth(1)
         .click();
-      // 타라구치-10 이면 «내 색 · 개시» 대신 «처음 흑» 한 줄 — 규칙 · 처음 흑 · 모드 셋이 된다.
+      // 타라구치-10 이면 «내 색 · 개시» 대신 «처음 흑» 한 줄 — 규칙 · 처음 흑 · 모드 · 블라인드(B6) 넷이 된다.
       await p.waitForFunction(
-        () => document.querySelectorAll('[data-k="play-options"] [role="radiogroup"]').length === 3,
+        () => document.querySelectorAll('[data-k="play-options"] [role="radiogroup"]').length === 4,
         undefined,
         { timeout: 10_000 },
       );
     },
   },
-  // 입문 · 스타일(B4) · 적응형(B5) 목록 — 분류 단추는 고르기 패널의 첫 라디오 묶음(입문 · 스타일 · 적응형 · 엔진).
-  ...[0, 1, 2].map((nth) => ({
+  // 입문 · 초심자(B6) · 스타일(B4) · 적응형(B5) 목록 — 분류 단추는 고르기 패널의 첫 라디오 묶음
+  // (입문 · 초심자 · 스타일 · 적응형 · 엔진).
+  ...[0, 1, 2, 3].map((nth) => ({
     path: "/play",
     prepare: async (p: Page) => {
       await p.locator('[data-k="play-setup"] [role="radio"]').nth(nth).click();
@@ -63,7 +64,7 @@ const ROUTES: readonly { path: string; prepare?: (p: Page) => Promise<void> }[] 
     path: "/play",
     prepare: async (p) => {
       // 엔진 분류로 되돌리고 시작한다(목록 장면이 고른 분류가 남아 있다).
-      await p.locator('[data-k="play-setup"] [role="radio"]').nth(3).click();
+      await p.locator('[data-k="play-setup"] [role="radio"]').nth(4).click();
       await p.locator('[data-k="play-start"]').click();
       await p.locator('[data-k="play-game"]').waitFor({ timeout: 10_000 });
     },
