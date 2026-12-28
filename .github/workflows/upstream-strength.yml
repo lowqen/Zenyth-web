@@ -1,0 +1,110 @@
+name: upstream 세기 비교 (WASM 대국)
+
+# 이 브랜치에서만 돈다(배포와 무관). upstream 을 올릴 가치가 있는지 결과를 보기 전에 정한 기준으로 판정한다.
+#   비교  새 79f5d56a(0.45.2) 대 지금 바탕 1387d113. 둘 다 우리 패치 없이, 같은 Emscripten 6.0.13 · 같은 망
+#   대국  single-simd128-relaxed · 1 스레드 · 수당 500ms · 균형 개시 60개 × 색 바꿔 2판 × 20 몫 = 2,400판 고정
+#   기준  Elo 95% 하한이 +20 을 넘으면 올린다(사용자 결정 2026-12-28).
+#         하한은 쌍 단위와 개시 묶음 단위 중 낮은 쪽. 같은 개시를 몫마다 다시 두기 때문이다.
+#   무효  시간 초과 · 고장으로 끝난 판이 1% 를 넘거나 판이 모자라면 판정하지 않는다.
+on:
+  push:
+    branches: [engine/upstream-79f5d56a-strength]
+    paths: [.github/workflows/upstream-strength.yml, bench/sprt/upstream-strength.mjs]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-strength
+  cancel-in-progress: true
+
+env:
+  V: single-simd128-relaxed
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { side: base, commit: 1387d11312190ec66665d361ff07a7c70221b78a }
+          - { side: test, commit: 79f5d56a0ca76c46571ffe7be47328cb5371db19 }
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y ninja-build
+          git clone -q --depth 1 https://github.com/emscripten-core/emsdk.git
+          emsdk/emsdk install 6.0.13 && emsdk/emsdk activate 6.0.13
+          git clone -q https://github.com/dotb1ue/rapfi.git
+          cd rapfi
+          git checkout -q ${{ matrix.commit }}
+          git submodule update -q --init --depth 1 Networks
+          test "$(git -C Networks rev-parse HEAD)" = 7eeb19b55219a48138756293f92211a1539bab4d
+          # 렌주 망만 싣는다(tools/build_engine_wasm.sh 와 같은 목록)
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path("Networks/config-example/gomocalc-mix9svq.toml")
+          s = p.read_text(encoding="utf-8")
+          t = re.sub(r'\[\[model\.evaluator\.weights\]\]\s*\nweight_file = "mix9svq(?:freestyle_bsmix|standard_bs15)\.bin\.lz4"\s*\n', "", s)
+          assert t != s and "renju_bs15_black" in t
+          pathlib.Path("Networks/config-example/rapfiweb-renju.toml").write_text(t, encoding="utf-8")
+          PY
+          printf '%s\n' 'config-example/rapfiweb-renju.toml@config.toml' 'classical/model210901.bin@/'             'mix9svq/mix9svqrenju_bs15_black.bin.lz4@/' 'mix9svq/mix9svqrenju_bs15_white.bin.lz4@/' > Networks/wasm_preloads.txt
+          set +e; source ../emsdk/emsdk_env.sh; set -e
+          cd Rapfi
+          emcmake cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNO_COMMAND_MODULES=ON             -DNO_MULTI_THREADING=ON -DUSE_WASM_SIMD=ON -DUSE_WASM_SIMD_RELAXED=ON
+          cmake --build build -j"$(nproc)"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          for x in js wasm data; do cp "$(find build -maxdepth 2 -name "*.$x" | head -1)" "$GITHUB_WORKSPACE/out/rapfi-$V.$x"; done
+          echo '{ "type": "commonjs" }' > "$GITHUB_WORKSPACE/out/package.json"
+          sha256sum "$GITHUB_WORKSPACE"/out/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-${{ matrix.side }}
+          retention-days: 7
+          path: out/
+          if-no-files-found: error
+
+  play:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: engine-*
+          path: engines
+      - run: |
+          lscpu | grep -E '^(Model name|CPU\(s\)|Thread|Core)'
+          cmd() { echo "node $PWD/bench/sprt/wasm-pbrain.mjs --dir $PWD/engines/engine-$1 --variant $V"; }
+          node bench/sprt/runner.mjs --a "$(cmd test)" --a-name new --b "$(cmd base)" --b-name old             --openings-file bench/sprt/openings-balanced.json --seed ${{ matrix.part }}             --games 120 --fixed --tc turn=500 --threads 1 --concurrency 2             --out out/games-${{ matrix.part }}.jsonl --summary out/summary-${{ matrix.part }}.json
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: games-${{ matrix.part }}
+          retention-days: 30
+          path: out/
+
+  report:
+    needs: play
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: games-*
+          merge-multiple: true
+          path: games
+      - run: node bench/sprt/upstream-strength.mjs games 2400 20 | tee -a "$GITHUB_STEP_SUMMARY"
