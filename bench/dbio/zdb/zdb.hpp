@@ -439,19 +439,23 @@ public:
         if (tabs[1].cap) { Bytes b = std::move(base); open(std::move(b)); }
     }
     /// 모든 국면을 yixindb 키 · 기록 바이트로 넘긴다(저장하지 않은 것도 포함). 순서는 정해져 있지 않다.
-    template <class F> bool each(F &&f) const {
-        std::string k, r; Pos p; u32 seen = 0; std::vector<BB> bs(size_t(MaxDepth + 1) * 8);
-        const auto emit = [&](u64 h, const Slot *s) { r.clear(); putRec(r, Table::rec(s)); if (Table::text(s)) { auto it = texts.find(h); if (it != texts.end()) r += it->second; } f(k, r); seen++; };
+    template <class F> bool each(F &&f) const { return each(f, [](int, int, int) { return true; }); }
+    /// want(규칙, 줄 수, 돌 수)가 거짓이면 키를 만들지 않고 건너뛴다. 따로 둔 국면(extra)은 늘 넘긴다.
+    template <class F, class W> bool each(F &&f, W &&want) const {
+        std::string k, r; Pos p; u32 seen = 0; bool all = true; std::vector<BB> bs(size_t(MaxDepth + 1) * 8);
+        const auto emit = [&](u64 h, const Slot *s) { r.clear(); putRec(r, Table::rec(s)); if (Table::text(s)) { auto it = texts.find(h); if (it != texts.end()) r += it->second; } f(k, r); };
         const bool ok = walk(base.data(), base.size(), [&](u32, const Node &n) {
             const Level &L = n.cur(); BB *b = &bs[size_t(n.depth) * 8];
             if (n.depth) memcpy(b, b - 8, 8 * sizeof(BB)), place(b, L.s, !(L.n & 1), L.mv);
             else { memset(b, 0, 8 * sizeof(BB)); for (int i = 0; i < L.n; i++) place(b, L.s, i >= (L.n + 1) / 2, n.root[i]); }
+            if (!want(L.rule, L.s + 1, L.n)) { all = false; return; }
             const u64 h = n.hash(); const Slot *s = lookup(h); if (!s) return;
+            seen++;
             boardKey(b, L.rule, L.s, k); emit(h, s);
         });
-        for (auto &[h, c] : changes) if (c.isNew && !c.gone) { p.rule = c.rule, p.s = c.s, p.n = u16(c.key.size()); memcpy(p.st, c.key.data(), p.n); canonicalKey(p, k); emit(h, lookup(h)); }
+        for (auto &[h, c] : changes) if (c.isNew && !c.gone) { p.rule = c.rule, p.s = c.s, p.n = u16(c.key.size()); memcpy(p.st, c.key.data(), p.n); if (!want(p.rule, p.s + 1, p.n)) { all = false; continue; } seen++; canonicalKey(p, k); emit(h, lookup(h)); }
         for (auto &[a, b] : extra) f(a, b), seen++;
-        return ok && seen == count;
+        return ok && (!all || seen == count);  // 건너뛴 것이 있으면 수를 견줄 수 없다
     }
     const Bytes &file() const { return base; }
     /// 옛 yixindb(LZ4 를 푼 흐름이나 압축 파일)를 옮긴다. 같은 키가 겹치면 처음 것을 쓴다.
