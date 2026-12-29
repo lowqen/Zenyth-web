@@ -108,10 +108,10 @@ index 16a38ac..5ff200a 100644
  
 diff --git a/Rapfi/database/zdb.hpp b/Rapfi/database/zdb.hpp
 new file mode 100644
-index 0000000..d81658f
+index 0000000..e3ae6ad
 --- /dev/null
 +++ b/Rapfi/database/zdb.hpp
-@@ -0,0 +1,714 @@
+@@ -0,0 +1,715 @@
 +// ZDB: 국면 트리 + 부모 예측 + zstd 블록으로 된 엔진 DB 저장소. 설계는 docs/db-새형식-설계.md.
 +// 의존은 zstd(단일 스레드)와 그 안의 xxhash 뿐이다. 예외를 던지지 않고 결과 코드로 알린다. 동시 접근은 부르는 쪽이 잠근다.
 +#pragma once
@@ -556,19 +556,20 @@ index 0000000..d81658f
 +    template <class F> bool each(F &&f) const { return each(f, [](int, int, int) { return true; }); }
 +    /// want(규칙, 줄 수, 돌 수)가 거짓이면 키를 만들지 않고 건너뛴다. 따로 둔 국면(extra)은 늘 넘긴다.
 +    template <class F, class W> bool each(F &&f, W &&want) const {
-+        std::string k, r; Pos p; u32 seen = 0; std::vector<BB> bs(size_t(MaxDepth + 1) * 8);
++        std::string k, r; Pos p; u32 seen = 0; bool all = true; std::vector<BB> bs(size_t(MaxDepth + 1) * 8);
 +        const auto emit = [&](u64 h, const Slot *s) { r.clear(); putRec(r, Table::rec(s)); if (Table::text(s)) { auto it = texts.find(h); if (it != texts.end()) r += it->second; } f(k, r); };
 +        const bool ok = walk(base.data(), base.size(), [&](u32, const Node &n) {
 +            const Level &L = n.cur(); BB *b = &bs[size_t(n.depth) * 8];
 +            if (n.depth) memcpy(b, b - 8, 8 * sizeof(BB)), place(b, L.s, !(L.n & 1), L.mv);
 +            else { memset(b, 0, 8 * sizeof(BB)); for (int i = 0; i < L.n; i++) place(b, L.s, i >= (L.n + 1) / 2, n.root[i]); }
++            if (!want(L.rule, L.s + 1, L.n)) { all = false; return; }
 +            const u64 h = n.hash(); const Slot *s = lookup(h); if (!s) return;
-+            seen++; if (!want(L.rule, L.s + 1, L.n)) return;
++            seen++;
 +            boardKey(b, L.rule, L.s, k); emit(h, s);
 +        });
-+        for (auto &[h, c] : changes) if (c.isNew && !c.gone) { p.rule = c.rule, p.s = c.s, p.n = u16(c.key.size()); memcpy(p.st, c.key.data(), p.n); seen++; if (!want(p.rule, p.s + 1, p.n)) continue; canonicalKey(p, k); emit(h, lookup(h)); }
++        for (auto &[h, c] : changes) if (c.isNew && !c.gone) { p.rule = c.rule, p.s = c.s, p.n = u16(c.key.size()); memcpy(p.st, c.key.data(), p.n); if (!want(p.rule, p.s + 1, p.n)) { all = false; continue; } seen++; canonicalKey(p, k); emit(h, lookup(h)); }
 +        for (auto &[a, b] : extra) f(a, b), seen++;
-+        return ok && seen == count;
++        return ok && (!all || seen == count);  // 건너뛴 것이 있으면 수를 견줄 수 없다
 +    }
 +    const Bytes &file() const { return base; }
 +    /// 옛 yixindb(LZ4 를 푼 흐름이나 압축 파일)를 옮긴다. 같은 키가 겹치면 처음 것을 쓴다.
@@ -828,10 +829,10 @@ index 0000000..d81658f
 +}  // namespace zdb
 diff --git a/Rapfi/database/zdbstorage.cpp b/Rapfi/database/zdbstorage.cpp
 new file mode 100644
-index 0000000..fe2ff8f
+index 0000000..6c91a31
 --- /dev/null
 +++ b/Rapfi/database/zdbstorage.cpp
-@@ -0,0 +1,569 @@
+@@ -0,0 +1,591 @@
 +/*
 + *  Rapfi, a Gomoku/Renju playing engine supporting piskvork protocol.
 + *  Copyright (C) 2022  Rapfi developers
@@ -870,7 +871,7 @@ index 0000000..fe2ff8f
 +    using zdb::Bytes;
 +
 +    constexpr char Utf8Metadata[] = "charset=\"UTF-8\"";
-+    constexpr size_t ScanBudget   = size_t(48) << 20;
++    constexpr size_t ScanBudget   = size_t(96) << 20;
 +
 +    bool readAll(const std::filesystem::path &path, Bytes &out)
 +    {
@@ -1136,6 +1137,7 @@ index 0000000..fe2ff8f
 +void ZDBStorage::set(const DBKey &key, const DBRecord &record, DBRecordMask mask) noexcept
 +{
 +    std::unique_lock<std::shared_mutex> lock(mutex);
++    edits++;
 +    zdb::Pos                            p;
 +    std::string                         body;
 +    if (toPos(key, p)) {
@@ -1169,6 +1171,7 @@ index 0000000..fe2ff8f
 +void ZDBStorage::del(const DBKey &key) noexcept
 +{
 +    std::unique_lock<std::shared_mutex> lock(mutex);
++    edits++;
 +    zdb::Pos                            p;
 +    if (toPos(key, p)) {
 +        store->del(p);
@@ -1261,15 +1264,16 @@ index 0000000..fe2ff8f
 +}
 +
 +/// Materializes the classes from `fromClass` on, as many as fit the budget (at least one).
-+bool ZDBStorage::fillScan(const std::string &fromClass)
++bool ZDBStorage::fillScan(const std::string &fromClass, bool recount)
 +{
-+    std::map<std::string, size_t> classes;
-+    DBKey                         key;
++    auto &classes = scanClasses;
++    DBKey key;
++    if (recount)
++        classes.clear();
 +    const auto                    add  = [&](const std::string &c, int stones) {
-+        if (c >= fromClass)
-+            classes[c] += size_t(stones) * 2 + 14;
++        classes[c] += size_t(stones) * 2 + 24;
 +    };
-+    bool ok = store->each(
++    bool ok = !recount || store->each(
 +        [&](const std::string &k, const std::string &) {
 +            if (fromBytes(k, key))
 +                add(classOf(key.rule, key.boardWidth, key.boardHeight, key.numStones()), key.numStones());
@@ -1279,6 +1283,8 @@ index 0000000..fe2ff8f
 +    size_t      total = 0;
 +    std::string last;
 +    for (auto &[c, bytes] : classes) {
++        if (c < fromClass)
++            continue;
 +        if (!last.empty() && total + bytes > ScanBudget) {
 +            scanLimit = c;
 +            break;
@@ -1290,7 +1296,7 @@ index 0000000..fe2ff8f
 +    scanBytes.reserve(total);
 +    const auto wanted = [&](const std::string &c) { return c >= fromClass && c <= last; };
 +    ok = store->each(
-+        [&](const std::string &k, const std::string &) {
++        [&](const std::string &k, const std::string &r) {
 +            if (!fromBytes(k, key))
 +                return;
 +            const std::string s = sortKey(key);
@@ -1299,6 +1305,8 @@ index 0000000..fe2ff8f
 +            scanKeys.push_back(uint32_t(scanBytes.size()));
 +            scanBytes += char(s.size() >> 8), scanBytes += char(s.size());
 +            scanBytes += s;
++            scanBytes += char(r.size() >> 8), scanBytes += char(r.size());
++            scanBytes += r;
 +        },
 +        [&](int rule, int s, int n) { return wanted(classOf(rule, s, s, n)); });
 +    const auto view = [&](uint32_t o) {
@@ -1321,8 +1329,9 @@ index 0000000..fe2ff8f
 +    };
 +    const auto fill = [&](const std::string &from) {
 +        std::shared_lock<std::shared_mutex> lock(mutex);
-+        scanReady = fillScan(from);
++        scanReady = fillScan(from, !cursor || !scanReady || scanEdits != edits);
 +        scanNext  = from;
++        scanEdits = edits;
 +        return scanReady;
 +    };
 +    // The cached range serves the cursor when it lies inside [scanNext, scanLimit).
@@ -1337,6 +1346,10 @@ index 0000000..fe2ff8f
 +                                                [&](std::string_view a, uint32_t b) { return a < view(b); })
 +                               - scanKeys.begin())
 +                      : 0;
++    const auto fresh = [&] {
++        std::shared_lock<std::shared_mutex> lock(mutex);
++        return scanEdits == edits;
++    };
 +    while (count > 0) {
 +        if (i == scanKeys.size()) {
 +            if (scanLimit.empty())
@@ -1346,9 +1359,18 @@ index 0000000..fe2ff8f
 +            i = 0;
 +            continue;
 +        }
-+        cursor = Cursor {fromSortKey(view(scanKeys[i++]).data())};
++        const auto k = view(scanKeys[i++]);
++        cursor       = Cursor {fromSortKey(k.data())};
 +        DBRecord record {};
-+        if (get(cursor.lastKey, record, RECORD_MASK_ALL)) {  // skips keys deleted meanwhile
++        bool     found = fresh();
++        if (found) {
++            const auto  *r = reinterpret_cast<const uint8_t *>(k.data() + k.size());
++            const size_t n = size_t(r[0]) << 8 | r[1];
++            record = toRecord(zdb::parseRec(r + 2, n), n > 5 ? std::string(k.data() + k.size() + 7, n - 5) : std::string {});
++        }
++        else
++            found = get(cursor.lastKey, record, RECORD_MASK_ALL);
++        if (found) {  // skips keys deleted meanwhile
 +            out.emplace_back(cursor.lastKey, std::move(record));
 +            count--;
 +        }
@@ -1356,6 +1378,7 @@ index 0000000..fe2ff8f
 +    if (i == scanKeys.size() && scanLimit.empty()) {
 +        std::string().swap(scanBytes);
 +        std::vector<uint32_t>().swap(scanKeys);
++        scanClasses.clear();
 +        scanReady = false;
 +        return Cursor {};
 +    }
@@ -1403,10 +1426,10 @@ index 0000000..fe2ff8f
 +}  // namespace Database
 diff --git a/Rapfi/database/zdbstorage.h b/Rapfi/database/zdbstorage.h
 new file mode 100644
-index 0000000..ad242bd
+index 0000000..7bbf7fe
 --- /dev/null
 +++ b/Rapfi/database/zdbstorage.h
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,86 @@
 +/*
 + *  Rapfi, a Gomoku/Renju playing engine supporting piskvork protocol.
 + *  Copyright (C) 2026  Rapfi developers
@@ -1430,6 +1453,7 @@ index 0000000..ad242bd
 +#include "dbstorage.h"
 +
 +#include <filesystem>
++#include <map>
 +#include <memory>
 +#include <mutex>
 +#include <shared_mutex>
@@ -1478,12 +1502,14 @@ index 0000000..ad242bd
 +    std::mutex            scanMutex;
 +    std::string           scanBytes;
 +    std::vector<uint32_t> scanKeys;             // offsets of length-prefixed sort keys
-+    std::string           scanNext, scanLimit;  // classes [.., scanNext) are materialized
++    std::string           scanNext, scanLimit;  // classes [scanNext, scanLimit) are materialized
++    std::map<std::string, size_t> scanClasses;  // bytes per class, counted once per scan
++    uint64_t                      edits = 0, scanEdits = 0;  // guarded by mutex
 +    bool                  scanReady = false;
 +
 +    std::filesystem::path sibling(const char *suffix) const;
 +    bool                  fullSave();
-+    bool                  fillScan(const std::string &fromClass);
++    bool                  fillScan(const std::string &fromClass, bool recount);
 +};
 +
 +/// Writes every record of a storage to a yixindb file other programs can open.

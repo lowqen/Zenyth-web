@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DB 형식 재기</title>
+  <style>
+    body {
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+      margin: 20px;
+      max-width: 640px;
+    }
+    button,
+    input {
+      font: inherit;
+      padding: 10px 14px;
+      margin: 6px 0;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+    td,
+    th {
+      border-bottom: 1px solid #ccc;
+      padding: 6px;
+      text-align: right;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+  </style>
+  <h1>DB 형식 재기</h1>
+  <p>
+    .db 파일을 고르거나 PC 의 표본을 받아 두 형식을 잽니다. 파일은 이 기기 밖으로 나가지 않습니다.
+  </p>
+  <input type="file" id="f" /><br />
+  <button id="s">PC 의 표본으로 재기</button>
+  <p id="st"></p>
+  <table id="t"></table>
+  <script>
+    const $ = (i) => document.getElementById(i);
+    const rows = [
+      ["open", "처음 열기 (새 형식은 변환 포함)", "convert", "ms"],
+      ["heapEnd", "그때 WASM 힙", "convert", "MB"],
+      ["size", "파일 크기", "convert", "B"],
+      ["fullSave", "전체 저장", "convert", "ms"],
+      ["fullStore", "브라우저 저장소에 넣기", "convert", "ms"],
+      ["readStore", "저장소에서 읽기", "reopen", "ms"],
+      ["open", "다시 열기", "reopen", "ms"],
+      ["heapOpen", "연 뒤 WASM 힙", "reopen", "MB"],
+      ["save", "한 건 저장", "reopen", "ms"],
+      ["saveStore", "그것을 저장소에 넣기", "reopen", "ms"],
+      ["query", "국면 하나 질의", "reopen", "ms"],
+    ];
+    const one = (msg) =>
+      new Promise((ok) => {
+        const w = new Worker("/worker.js");
+        w.onmessage = (e) => (w.terminate(), ok(e.data));
+        w.onerror = (e) => (
+          w.terminate(),
+          ok({ ...msg, file: null, error: e.message || "워커가 죽음" })
+        );
+        w.postMessage(msg);
+      });
+    window.measure = async (file, variant = "single-simd128") => {
+      const res = {};
+      for (const engine of ["base", "zdb"])
+        for (const phase of ["convert", "reopen"]) {
+          $("st").textContent = `${engine} ${phase}…`;
+          res[`${engine}.${phase}`] = await one({ engine, variant, phase, file });
+        }
+      $("st").textContent = "끝";
+      const cell = (e, k, p, u) => {
+        const r = res[`${e}.${p}`];
+        if (r.error) return r.error;
+        return u === "B" ? `${(r[k] / 1e6).toFixed(1)}MB` : `${r[k]}${u}`;
+      };
+      $("t").innerHTML =
+        "<tr><th></th><th>지금 형식</th><th>ZDB</th></tr>" +
+        rows
+          .map(
+            ([k, n, p, u]) =>
+              `<tr><td>${n}</td><td>${cell("base", k, p, u)}</td><td>${cell("zdb", k, p, u)}</td></tr>`,
+          )
+          .join("");
+      await fetch("/result", {
+        method: "POST",
+        body: JSON.stringify({ ua: navigator.userAgent, res }),
+      });
+      return res;
+    };
+    $("f").onchange = (e) => e.target.files[0] && window.measure(e.target.files[0]);
+    $("s").onclick = async () => window.measure(await (await fetch("/sample")).blob());
+  </script>
+</html>
