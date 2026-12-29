@@ -2,8 +2,8 @@
  * 엔진 안의 ZDB 저장소가 yixindb 저장소와 똑같이 움직이는지 본다. 같은 무작위 명령을 두 형식으로 돌리고 CSV 를 견준다.
  *   node bench/dbio/engine-zdb.mjs <네이티브 엔진> <작업 폴더> [--seeds 6] [--from 1]
  * 편집 · 글 · 칸 글자 · 지우기 · 가지 지우기 · 저장 · 합치기 · 다시 열기 · 강제로 끊긴 저널, 13 · 15 · 20줄 판, 패스를 섞는다.
- * 가지 지우기는 스레드들이 순서를 다투어 yixindb 끼리도 결과가 가끔 갈린다(dbclient.cpp delChildren). CI 는 taskset 으로
- * 코어 하나에 묶어 견준다.
+ * CSV 는 엔진을 끝내고 다시 열어 뽑는다. 저장은 뒤에서 돌고 yixindb 의 scan 은 그사이 들어온 수정(pendingOps)을 보지
+ * 않아, 바로 뽑으면 저장과 겹친 수정이 CSV 에서만 빠진다.
  * 끝으로 ZDB → .db 내보내기와 .db → ZDB 자동 변환을 왕복하고 원본이 남는지 본다.
  */
 import { spawnSync } from "node:child_process";
@@ -34,7 +34,7 @@ function run(type, dir, commands) {
     input: `${commands.join("\n")}\nEND\n`,
     encoding: "utf8",
     maxBuffer: 1 << 28,
-    timeout: 15_000,
+    timeout: 60_000,
   });
   if (r.status !== 0)
     throw new Error(
@@ -74,7 +74,6 @@ function script(seed, phase) {
     else if (k < 97) out.push("YXCOMPACTDATABASE");
     else out.push("INFO USEDATABASE 0", "INFO USEDATABASE 1");
   }
-  out.push("YXDBTOTXTALL\nout.csv");
   return out;
 }
 
@@ -84,6 +83,7 @@ const same = (a, b, what) => {
   const i = x.findIndex((l, j) => l !== y[j]);
   throw new Error(`${what}: ${i + 1}번째 줄 다름\n  yixindb ${x[i]}\n  zdb     ${y[i]}`);
 };
+const dump = ["START 15", "INFO USEDATABASE 1", "YXDBTOTXTALL\nout.csv"];
 let rows = 0;
 for (let seed = opt("from", 1), end = seed + opt("seeds", 6); seed < end; seed++) {
   const y = join(work, `y${seed}`);
@@ -96,6 +96,8 @@ for (let seed = opt("from", 1), end = seed + opt("seeds", 6); seed < end; seed++
       run("zdb", z, cmds).join("\n"),
       `씨앗 ${seed}.${phase} 출력`,
     );
+    run("yixindb", y, dump);
+    run("zdb", z, dump);
     const csv = readFileSync(join(y, "out.csv"), "utf8");
     same(csv, readFileSync(join(z, "out.csv"), "utf8"), `씨앗 ${seed}.${phase} CSV`);
     rows += csv.split("\n").length - 2;
@@ -104,7 +106,6 @@ for (let seed = opt("from", 1), end = seed + opt("seeds", 6); seed < end; seed++
       appendFileSync(join(z, "t.db.journal"), "BLJK\x40\0\0\0tail");
   }
   // 왕복: ZDB → .db → (yixindb 로 열기, ZDB 로 자동 변환)
-  const dump = ["START 15", "INFO USEDATABASE 1", "YXDBTOTXTALL\nout.csv"];
   run("zdb", z, ["START 15", "INFO USEDATABASE 1", "YXEXPORTDATABASE\nexport.db"]);
   const want = readFileSync(join(z, "out.csv"), "utf8");
   for (const type of ["yixindb", "zdb"]) {
