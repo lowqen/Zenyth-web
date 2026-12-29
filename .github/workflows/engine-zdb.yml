@@ -1,0 +1,80 @@
+name: ZDB 엔진 (빌드 · 저장소 시험)
+
+# 이 브랜치에서만 돈다. 릴리스도 배포도 하지 않는다. engine-port.yml 의 엔진에 ZDB 저장소를 더한 것이다.
+#   build   WASM 4종(DB_TYPE=zdb) — 옛 .db 를 열어 변환하고, 내보낸 .db 를 배포 엔진이 그대로 읽는지
+#   native  무작위 명령을 yixindb · zdb 로 돌려 출력과 CSV 를 견준다(6 몫 × 25 씨앗), 저장소 퍼즈
+on:
+  push:
+    branches: [engine/zdb-79f5d56a]
+    paths: [.github/workflows/engine-zdb.yml, tools/patches/79f5d56a/**, tools/build_engine_wasm.sh, bench/dbio/**]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-zdb
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    env:
+      WORK: ${{ github.workspace }}/../rapfi-wasm-work
+      RAPFI_COMMIT: 79f5d56a0ca76c46571ffe7be47328cb5371db19
+      EMSDK_VERSION: "7.0.1"
+      EXTRA_VARIANTS: "multi-simd128-relaxed single-simd128-relaxed"
+      WASM_OPT_POST: "-O4 --converge"
+      RELEASE_TAG: zdb-79f5d56a
+      DB_TYPE: zdb
+      RAPFI_PATCHES: "tools/patches/79f5d56a/p2-2-keep-evaluators-on-rebuild.patch tools/patches/79f5d56a/w8-export-fs.patch tools/patches/79f5d56a/a1-q15mulr.patch tools/patches/79f5d56a/p4-1-periodic-node-stats.patch tools/patches/79f5d56a/a4-policy-cache.patch tools/patches/79f5d56a/db-keep-1387d113.patch tools/patches/79f5d56a/zdb-storage.patch"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - run: sudo apt-get update -qq && sudo apt-get install -y ninja-build ccache file
+      - run: bash tools/build_engine_wasm.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-zdb
+          retention-days: 14
+          path: |
+            out/engine/*.js
+            out/engine/*.wasm
+            out/engine/rapfi.data
+            out/engine/*.json
+            out/engine/ENGINE_VERSION.txt
+          if-no-files-found: error
+      - name: 지금 배포 엔진
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download engine-1387d113-a6 --dir public/engine --pattern rapfi.data
+      - name: 변환 · 왕복
+        run: node bench/dbio/engine-convert.mjs public/engine out/engine
+
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y ninja-build
+          git clone -q https://github.com/dotb1ue/rapfi.git && cd rapfi
+          git checkout -q 79f5d56a0ca76c46571ffe7be47328cb5371db19
+          for p in p2-2-keep-evaluators-on-rebuild w8-export-fs a1-q15mulr p4-1-periodic-node-stats a4-policy-cache db-keep-1387d113 zdb-storage; do git apply "../tools/patches/79f5d56a/$p.patch"; done
+          curl -fsSL -o z.tgz https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz
+          echo "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8  z.tgz" | sha256sum -c -
+          tar -xzf z.tgz -C Rapfi/external/zstd --strip-components=1 zstd-1.6.0/lib
+          cmake -S Rapfi -B b -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-sanitize=alignment -g1" -DCMAKE_C_FLAGS="-fsanitize=address" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+          cmake --build b -j"$(nproc)"
+      - env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: node bench/dbio/engine-zdb.mjs "$(find rapfi/b -maxdepth 2 -type f -name 'pbrain-rapfi*' -perm -u+x | head -1)" work --seeds 25 --from ${{ matrix.part }}01
