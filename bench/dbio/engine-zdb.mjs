@@ -2,6 +2,8 @@
  * 엔진 안의 ZDB 저장소가 yixindb 저장소와 똑같이 움직이는지 본다. 같은 무작위 명령을 두 형식으로 돌리고 CSV 를 견준다.
  *   node bench/dbio/engine-zdb.mjs <네이티브 엔진> <작업 폴더> [--seeds 6] [--from 1]
  * 편집 · 글 · 칸 글자 · 지우기 · 가지 지우기 · 저장 · 합치기 · 다시 열기 · 강제로 끊긴 저널, 13 · 15 · 20줄 판, 패스를 섞는다.
+ * 가지 지우기는 스레드들이 순서를 다투어 yixindb 끼리도 결과가 가끔 갈린다(dbclient.cpp delChildren). CI 는 taskset 으로
+ * 코어 하나에 묶어 견준다.
  * 끝으로 ZDB → .db 내보내기와 .db → ZDB 자동 변환을 왕복하고 원본이 남는지 본다.
  */
 import { spawnSync } from "node:child_process";

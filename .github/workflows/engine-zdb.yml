@@ -77,4 +77,4 @@ jobs:
           cmake --build b -j"$(nproc)"
       - env:
           ASAN_OPTIONS: detect_leaks=0
-        run: node bench/dbio/engine-zdb.mjs "$(find rapfi/b -maxdepth 2 -type f -name 'pbrain-rapfi*' -perm -u+x | head -1)" work --seeds 25 --from ${{ matrix.part }}01
+        run: taskset -c 0 node bench/dbio/engine-zdb.mjs "$(find rapfi/b -maxdepth 2 -type f -name 'pbrain-rapfi*' -perm -u+x | head -1)" work --seeds 25 --from ${{ matrix.part }}01
