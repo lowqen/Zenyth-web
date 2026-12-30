@@ -66,6 +66,17 @@ export class BrowserSource implements LibrarySource {
     });
   }
 
+  /** 읽은 뒤(`seen` = 그때의 바꾼 시각) 파일이 그대로일 때만 내용을 바꾼다. 바꾼 시각은 그대로 둔다. */
+  async swap(name: string, seen: number, data: Blob): Promise<boolean> {
+    const d = this.d();
+    return d.transaction("rw", d.dbfiles, async () => {
+      const row = await d.dbfiles.get(name);
+      if (!row || row.savedAt !== seen) return false;
+      await d.dbfiles.put({ name, data, savedAt: seen });
+      return true;
+    });
+  }
+
   async rename(from: string, to: string): Promise<void> {
     const d = this.d();
     await d.transaction("rw", d.dbfiles, async () => {

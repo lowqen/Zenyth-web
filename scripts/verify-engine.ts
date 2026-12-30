@@ -13,6 +13,8 @@
  *   3. 매니페스트의 변형마다 .js·.wasm 이 있다
  *   4. 커밋된 글루(public/engine/*.js)가 릴리스의 글루와 바이트까지 같다 — 글루에 패키지
  *      목록(가중치 파일별 위치)이 박혀 있어, 다른 빌드의 것과 섞이면 가중치를 잘못 자른다
+ *   5. 분석 엔진(`dist/engine/analysis`, `engine-manifest-analysis.json`)의 파일이 매니페스트의 SHA-256 과 같고,
+ *      가중치는 봇 엔진의 것과 같은 파일이다(`src/engine/engine-set.ts` — 하나를 같이 쓴다)
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -78,6 +80,24 @@ for (const v of committed.variants) {
 }
 if (!errors.some((e) => e.includes("rapfi-")))
   ok(`변형 ${committed.variants.length}종의 .js·.wasm = 커밋된 것`);
+
+const analysis = JSON.parse(
+  readFileSync(join(ROOT, "src/engine/engine-manifest-analysis.json"), "utf8"),
+) as Manifest & { files: Record<string, string> };
+const before = errors.length;
+if (JSON.stringify(analysis.data) !== JSON.stringify(committed.data))
+  errors.push("분석 엔진의 가중치가 봇 엔진의 것과 다릅니다 — 한 파일을 같이 쓸 수 없다");
+for (const v of analysis.variants) {
+  for (const ext of ["js", "wasm"]) {
+    const f = `rapfi-${v}.${ext}`;
+    const path = join(DIST, "analysis", f);
+    if (!existsSync(path)) errors.push(`analysis/${f} 가 없습니다`);
+    else if (createHash("sha256").update(readFileSync(path)).digest("hex") !== analysis.files[f])
+      errors.push(`analysis/${f} 의 SHA-256 이 매니페스트와 다릅니다`);
+  }
+}
+if (errors.length === before)
+  ok(`분석 엔진(${analysis.tag}) 변형 ${analysis.variants.length}종 = 매니페스트, 가중치 공유`);
 
 if (errors.length) {
   for (const e of errors) console.error(`  ✗ ${e}`);

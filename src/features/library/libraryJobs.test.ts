@@ -71,7 +71,7 @@ describe("libraryJobs", () => {
       job: { kind: "mergeWrite", sources: r.result.sources, options: opts, count: 3 },
     });
     const w = got.find((m) => m.type === "result");
-    expect(w?.type === "result" && "file" in w.result && w.result.records).toBe(3);
+    expect(w?.type === "result" && "records" in w.result && w.result.records).toBe(3);
     expect(got.some((m) => m.type === "jobProgress")).toBe(true);
     got.length = 0;
     await jobs.handle({

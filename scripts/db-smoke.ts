@@ -64,6 +64,20 @@ const PRESS_START = `(() => {
   return true;
 })()`;
 
+/** IndexedDB 에 든 첫 DB 파일의 앞 4바이트. */
+const STORED_MAGIC = `(async () => {
+  for (const { name } of await indexedDB.databases()) {
+    const d = await new Promise((r, j) => { const q = indexedDB.open(name); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); });
+    try {
+      if (![...d.objectStoreNames].includes("dbfiles")) continue;
+      const rows = await new Promise((r, j) => { const q = d.transaction("dbfiles").objectStore("dbfiles").getAll(); q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); });
+      const f = rows.find((x) => x.name.startsWith("lib/") && !x.name.endsWith(".journal"));
+      return f ? await f.data.slice(0, 4).text() : null;
+    } finally { d.close(); }
+  }
+  return null;
+})()`;
+
 /** 화면의 DB 안내 — 내보내기가 실패하면 까닭이 여기 뜬다. */
 const dbNotice = (page: Page) =>
   page
@@ -222,9 +236,13 @@ try {
     ok(
       `CSV ${csvText.length} 바이트 — 첫 줄 ${JSON.stringify(csvText.split("\n")[0]!.slice(0, 80))}`,
     );
-  const size = (await download(page, ".db 내려받기")).byteLength;
-  if (size <= 0) fail(".db 가 비었다");
-  else ok(`.db ${size} 바이트`);
+  // 앱 안의 파일은 ZDB, 내려받는 파일은 다른 프로그램이 읽는 yixindb(LZ4 프레임)다.
+  const db = await download(page, ".db 내려받기");
+  if (db.length < 4 || db.readUInt32LE(0) !== 0x184d2204) fail(".db 가 yixindb 가 아니다");
+  else ok(`.db ${db.length} 바이트(yixindb)`);
+  const magic = await page.evaluate(STORED_MAGIC);
+  if (magic !== "ZDB1") fail(`저장된 파일이 ZDB 가 아니다: ${String(magic)}`);
+  else ok("앱 안의 파일은 ZDB");
 
   // 보드 화면(/board)에서도 DB 의 기록이 보여야 한다 — 국면 카드의 주석, 판의 칸 글자,
   // 그리고 자식 값으로 읽은 국면 값이 평가 바에(엔진이 이 국면을 읽고 있지 않을 때).

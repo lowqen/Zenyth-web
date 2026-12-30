@@ -21,6 +21,7 @@ import {
   fingerprintOf,
   journalOf,
   type LibraryMetaRow,
+  BROWSER_SOURCE_ID,
 } from "../../data/library";
 import {
   ensureActive,
@@ -30,6 +31,8 @@ import {
   selectEntry,
 } from "../library/library";
 import { isFolderSource, type LibrarySource } from "../library/source";
+import { asYixindb, upgradeEntry } from "../library/zdbEntry";
+import { isZdbFile } from "../../core/database/zdbfile";
 import { resolveSource } from "../library/sources";
 import { TauriFolderSource } from "../library/tauriSource";
 import { CoordMapper } from "../../engine/engine-protocol";
@@ -60,6 +63,10 @@ import { readJsonPref, writeJsonPref } from "../../data/prefs";
  *  저장   : YXSAVEDATABASE → "Saved database file …" → FS.readFile → Dexie
  * ```
  *
+ * **형식(2026-12-30).** 엔진은 파일 이름으로 형식을 고른다 — `rapfi.zdb` 는 ZDB, 나머지는 yixindb. 브라우저 소스의
+ * 항목은 붙이기 전에 ZDB 로 옮기고(`zdbEntry.ts`, 못 옮기면 그대로), 폴더의 `.db` 는 다른 프로그램도 쓰므로 늘
+ * yixindb 로 붙인다. 내려받기는 yixindb 로 푼다.
+ *
  * **라이브러리(L1).** Dexie 에는 DB 가 여럿(브라우저 소스의 항목, `features/library`)이고 엔진에는 늘 `rapfi.db`
  * 하나다. 붙는 항목은 `rapfi.db.active`(`library.ts`) — `switchTo(id)` 가 지금 것을 저장 · 접고(쉬는 파일 불변식:
  * 붙어 있지 않은 파일은 늘 저널이 접힌 한 벌) 떼고, 고른 것을 붙인다.
@@ -79,8 +86,10 @@ import { readJsonPref, writeJsonPref } from "../../data/prefs";
  * 엔진의 생각을 끊으므로 분석 중이면 먼저 멈추고, 리뷰 · 증명이 엔진을 쥐고 있으면 받지 않는다.
  */
 
-/** 엔진 메모리 FS 쪽 이름 — 어느 항목을 붙이든 엔진에게는 늘 이 파일이다. */
+/** 엔진 메모리 FS 쪽 이름 — yixindb 항목은 늘 이 파일이다. */
 export const DB_FILE = "rapfi.db";
+/** ZDB 항목의 이름. */
+export const ZDB_FILE = "rapfi.zdb";
 /** db6 저널 — 엔진이 `<db>.journal` 로 쓴다. */
 export const JOURNAL_FILE = journalOf(DB_FILE);
 /** 저널 머리(`RYDBJNL1` · 본 파일 크기 · 해시) — 이보다 크면 접히지 않은 변경이 있다. */
@@ -345,6 +354,10 @@ let attached: { id: string; native?: boolean } | null = null;
  * 본 파일을 통째로 다시 싣는다.
  */
 let knownBase: string | null = null;
+/** 엔진 메모리 FS 에 넣은 파일의 이름(`DB_FILE` · `ZDB_FILE`). */
+let fsFile = DB_FILE;
+/** 붙이기의 차례 — 형식을 옮기는 사이 엔진이 다시 떠 새 붙이기가 시작되면 앞의 것은 물러난다. */
+let attachSeq = 0;
 /** 표시용 크기 — 본 파일과 저널을 따로 센다(저널만 바뀌면 본 파일을 다시 읽지 않는다). */
 let baseSize = 0;
 let journalSize = 0;
@@ -568,22 +581,42 @@ export const useDbStore = create<DbState>((set, get) => {
       set({ status: "attaching", message: null, location: "browser" });
       try {
         attached = null;
+        const seq = ++attachSeq;
         const e = await ensureActive();
+        if (e && db() && !get().settings.readonly) {
+          const moved = await upgradeEntry(e, JOURNAL_HEADER, () =>
+            set({ message: t("DB 를 새 형식으로 옮기는 중입니다. 처음 한 번만 합니다") }),
+          );
+          if (seq !== attachSeq) return null;
+          if (moved) note(t("DB 를 새 형식으로 옮겼습니다"));
+          set({ message: null });
+        }
         const { base: row, journal: jrow } = await entryFiles(e);
+        const zdb = row ? await isZdbFile(row) : !e || e.source === BROWSER_SOURCE_ID;
+        const name = zdb ? ZDB_FILE : DB_FILE;
+        if (name !== fsFile) {
+          await engineFs("remove", fsFile);
+          await engineFs("remove", journalOf(fsFile));
+          fsFile = name;
+        }
         knownBase = null;
         if (row) {
-          const w = await engineFs("write", DB_FILE, new Uint8Array(await row.arrayBuffer()));
+          const w = await engineFs("write", name, new Uint8Array(await row.arrayBuffer()));
           if (!w.ok) throw new Error(w.error ?? t("DB 파일을 엔진에 넣지 못했습니다"));
           knownBase = w.sig ?? null;
         } else {
-          await engineFs("remove", DB_FILE);
+          await engineFs("remove", name);
         }
         // 저널은 본 파일을 열 때 엔진이 다시 읽는다(db6) — 그 전에 놓아야 한다.
         if (jrow) {
-          const w = await engineFs("write", JOURNAL_FILE, new Uint8Array(await jrow.arrayBuffer()));
+          const w = await engineFs(
+            "write",
+            journalOf(name),
+            new Uint8Array(await jrow.arrayBuffer()),
+          );
           if (!w.ok) throw new Error(w.error ?? t("DB 파일을 엔진에 넣지 못했습니다"));
         } else {
-          await engineFs("remove", JOURNAL_FILE);
+          await engineFs("remove", journalOf(name));
         }
         baseSize = row?.size ?? 0;
         journalSize = jrow?.size ?? 0;
@@ -592,7 +625,10 @@ export const useDbStore = create<DbState>((set, get) => {
         const s = get().settings;
         useEngineStore
           .getState()
-          .send(info("database_readonly", s.readonly ? 1 : 0), info("usedatabase", 1));
+          .send(info("usedatabase", 0), info("database_readonly", s.readonly ? 1 : 0), {
+            kind: "raw",
+            line: `YXSETDATABASE ${name}`,
+          });
         const hello = await ch().request(queryOne([]), untilOne, ATTACH_TIMEOUT_MS);
         const err = replyError(hello);
         if (err) throw new Error(err);
@@ -642,7 +678,7 @@ export const useDbStore = create<DbState>((set, get) => {
       if (claim) return claim;
       set({ busy: true });
       try {
-        const r = await engineFs(compact ? "compact" : "save", DB_FILE, undefined, knownBase);
+        const r = await engineFs(compact ? "compact" : "save", fsFile, undefined, knownBase);
         if (r.ok && r.native) {
           set({ engineSavedAt: Date.now(), dirty: false });
           if (attached?.native) {
@@ -793,7 +829,12 @@ export const useDbStore = create<DbState>((set, get) => {
       const { base, journal } = await entryFiles(await resolveActive());
       if (journal && journal.size > JOURNAL_HEADER)
         return { error: t("저널에 접히지 않은 변경이 있습니다. DB 를 붙인 뒤 내보내세요") };
-      return base ? { file: base } : { error: t("저장된 DB 파일이 없습니다") };
+      if (!base) return { error: t("저장된 DB 파일이 없습니다") };
+      try {
+        return { file: await asYixindb(base) };
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : String(err) };
+      }
     },
 
     importFile: async (data) => {
@@ -1007,6 +1048,7 @@ export function setDbPortForTest(p: DbPort | null): void {
   channel?.close();
   attached = null;
   knownBase = null;
+  fsFile = DB_FILE;
   channel = p
     ? new DbChannel(
         p,

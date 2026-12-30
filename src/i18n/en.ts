@@ -60,6 +60,7 @@ export const EN: Readonly<Record<string, string>> = {
   // ── 보드 — 탭 · 퀵 바 · 이동 바 · 대국 카드 · 조작부 ──
   대국: "Play",
   분석: "Analysis",
+  "봇 대국": "Bot games",
   "새 판": "New game",
   "수 이동": "Move navigation",
   처음으로: "To start",
@@ -1616,6 +1617,10 @@ export const EN: Readonly<Record<string, string>> = {
     "From the Library: start of “{title}” ({n} {n|move|moves})",
   "대조하는 중": "Verifying",
   "쓰는 중": "Writing",
+  "압축 푸는 중": "Unpacking",
+  "DB 를 새 형식으로 옮기는 중입니다. 처음 한 번만 합니다":
+    "Converting the DB to the new format. This happens only once",
+  "DB 를 새 형식으로 옮겼습니다": "Converted the DB to the new format",
   "정렬하는 중": "Sorting",
   "준비 중": "Preparing",
   "{n}개로 나눴습니다": "Split into {n} {n|DB|DBs}",

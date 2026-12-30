@@ -21,6 +21,7 @@ import { useGameStore } from "../board/gameStore";
 import { useBoardStore } from "../board/boardStore";
 import { keepBoardBefore } from "../board/linkBackup";
 import { JOURNAL_HEADER, useDbStore } from "../database/dbStore";
+import { asYixindb } from "./zdbEntry";
 import { saveManifest, syncFolder } from "./folderSync";
 import {
   createEntry,
@@ -742,7 +743,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
       if (!base) return { error: t("저장된 DB 파일이 없습니다") };
       if (journal && journal.size > JOURNAL_HEADER)
         return { error: t("저널에 접히지 않은 변경이 있습니다. DB 를 붙인 뒤 내보내세요") };
-      return { file: base, name };
+      try {
+        return { file: await asYixindb(base), name };
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : String(err) };
+      }
     },
 
     open: async (id, moves) => {

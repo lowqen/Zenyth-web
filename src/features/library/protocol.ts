@@ -36,13 +36,19 @@ export type LibraryJob =
   | { kind: "mergeCount"; files: Blob[]; options: MergeJobOptions }
   | { kind: "mergeWrite"; sources: MergeJobSource[]; options: MergeJobOptions; count: number }
   | { kind: "splitCount"; file: Blob; base: SplitBase | null; withOpenings: boolean }
-  | { kind: "splitWrite"; file: Blob; plan: SplitPlan; meta: boolean };
+  | { kind: "splitWrite"; file: Blob; plan: SplitPlan; meta: boolean }
+  /** 앱 안의 DB 를 새 형식으로 — 원본과 대조까지. 옮길 수 없는 파일이면 `file` 이 null. */
+  | { kind: "toZdb"; file: Blob }
+  /** 내려받을 한 벌(다른 프로그램이 읽는 yixindb). */
+  | { kind: "toYixindb"; file: Blob };
 
 export interface LibraryJobResults {
   mergeCount: { summary: MergeSummary; sources: MergeJobSource[] };
   mergeWrite: { file: Blob; records: number };
   splitCount: SplitCounts;
   splitWrite: { files: Blob[]; counts: number[] };
+  toZdb: { file: Blob | null };
+  toYixindb: { file: Blob };
 }
 
 export type LibraryJobResult = LibraryJobResults[keyof LibraryJobResults];

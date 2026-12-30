@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import engineManifest from "../../engine/engine-manifest.json";
+import { ENGINE_MANIFESTS } from "../../engine/engine-set";
 import { msg, t } from "../../i18n/i18n";
 import { ZenythMark } from "../../components/ZenythMark";
 import { RELEASE_NAME, useFirstVisit } from "../../app/firstVisit";
@@ -21,7 +21,11 @@ import { downloadProgress, useUpdateStore, type UpdatePhase } from "../../app/de
  */
 
 const REPO = "https://github.com/lowqen/Zenyth-web";
-const UPSTREAM = engineManifest.upstream;
+/** 웹은 분석 엔진과 봇 엔진이 다른 커밋이다(`engine-set.ts`). */
+const ENGINE_SOURCES = [
+  { role: msg("분석"), ...ENGINE_MANIFESTS.analysis },
+  { role: msg("봇 대국"), ...ENGINE_MANIFESTS.bot },
+];
 
 interface Component {
   name: string;
@@ -270,11 +274,16 @@ function AboutLegal() {
 
       <p className="about__source">
         {t("엔진 소스")}:{" "}
-        <Ext href={`https://github.com/dhbloo/rapfi/tree/${UPSTREAM}`}>
-          dhbloo/rapfi@{UPSTREAM.slice(0, 8)}
-        </Ext>{" "}
-        + <Ext href={`${REPO}/tree/main/tools/patches`}>tools/patches</Ext>{" "}
-        <span className="about__tag tnum">({engineManifest.tag})</span>
+        {ENGINE_SOURCES.map((m) => (
+          <span key={m.tag}>
+            {t(m.role)}{" "}
+            <Ext href={`https://github.com/dhbloo/rapfi/tree/${m.upstream}`}>
+              dhbloo/rapfi@{m.upstream.slice(0, 8)}
+            </Ext>{" "}
+            <span className="about__tag tnum">({m.tag})</span>{" "}
+          </span>
+        ))}
+        + <Ext href={`${REPO}/tree/main/tools/patches`}>tools/patches</Ext>
       </p>
     </section>
   );

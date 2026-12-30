@@ -10,6 +10,14 @@ import {
 } from "../../core/database/yxdbmerge";
 import { countSplit, runSplit } from "../../core/database/yxdbsplit";
 import {
+  convertToZdb,
+  isZdbFile,
+  openZdb,
+  zdbToYixindb,
+  type ZdbLoader,
+} from "../../core/database/zdbfile";
+import { fingerprintOf } from "../../data/library";
+import {
   BUSY,
   type FromLibraryWorker,
   type LibraryJob,
@@ -26,6 +34,8 @@ import {
 export interface LibraryJobsEnv {
   /** `navigator.deviceMemory`(GB) — 메모리 관문. */
   deviceMemory?: number | undefined;
+  /** ZDB 도구를 읽는 길 — 시험이 갈아 끼운다. */
+  zdb?: ZdbLoader | undefined;
 }
 
 export function createLibraryJobs(post: (m: FromLibraryWorker) => void, env: LibraryJobsEnv = {}) {
@@ -46,7 +56,9 @@ export function createLibraryJobs(post: (m: FromLibraryWorker) => void, env: Lib
     try {
       if (msg.type === "scan") {
         const { options } = msg;
-        const result = await scanYxdb(msg.file, {
+        // 한 번만 읽으므로 다시 압축하지 않고 흘려 읽는다.
+        const file = (await isZdbFile(msg.file)) ? await openZdb(msg.file, env.zdb) : msg.file;
+        const result = await scanYxdb(file, {
           index: options.index ?? true,
           maxIndexBytes: options.maxIndexBytes ?? indexBudget(env.deviceMemory),
           ...(options.rootsTop !== undefined ? { rootsTop: options.rootsTop } : {}),
@@ -82,6 +94,21 @@ interface JobCtx {
   onProgress: (p: JobProgress) => void;
 }
 
+async function withReadable(
+  job: LibraryJob,
+  ctx: JobCtx,
+  env: LibraryJobsEnv,
+): Promise<LibraryJob> {
+  if (job.kind === "mergeCount") {
+    const files: Blob[] = [];
+    for (const f of job.files) files.push(await readable(f, ctx, env));
+    return { ...job, files };
+  }
+  if (job.kind === "splitCount" || job.kind === "splitWrite" || job.kind === "toYixindb")
+    return { ...job, file: await readable(job.file, ctx, env) };
+  return job;
+}
+
 /** 쓰기 결과를 다시 읽어 레코드 수를 맞춘다(원자적 쓰기 ②). */
 async function verify(file: Blob, want: number, ctx: JobCtx): Promise<void> {
   ctx.onProgress({ phase: "verify", fraction: 0 });
@@ -90,11 +117,31 @@ async function verify(file: Blob, want: number, ctx: JobCtx): Promise<void> {
   ctx.onProgress({ phase: "verify", fraction: 1 });
 }
 
+/** 마지막으로 푼 ZDB — 미리 보기와 쓰기가 같은 파일을 잇달아 읽는다. */
+let unpacked: { key: string; file: Blob } | null = null;
+
+/** 작업이 읽을 yixindb. ZDB 면 푼다(엔진 키 순서라 정렬 묶음을 만들지 않는다). */
+async function readable(file: Blob, ctx: JobCtx, env: LibraryJobsEnv): Promise<Blob> {
+  if (!(await isZdbFile(file))) return file;
+  const { size, tail } = await fingerprintOf(file, 0);
+  const key = `${size}:${tail}`;
+  if (unpacked?.key === key) return unpacked.file;
+  unpacked = null;
+  const out = await zdbToYixindb(file, {
+    isCancelled: ctx.isCancelled,
+    onProgress: (fraction) => ctx.onProgress({ phase: "unpack", fraction }),
+    ...(env.zdb ? { load: env.zdb } : {}),
+  });
+  unpacked = { key, file: out };
+  return out;
+}
+
 export async function runJob(
-  job: LibraryJob,
+  given: LibraryJob,
   ctx: JobCtx,
   env: LibraryJobsEnv = {},
 ): Promise<LibraryJobResult> {
+  const job = await withReadable(given, ctx, env);
   const maxIndexBytes = indexBudget(env.deviceMemory);
   switch (job.kind) {
     case "mergeCount": {
@@ -133,6 +180,11 @@ export async function runJob(
       await verify(file, job.count, ctx);
       return { file, records: job.count };
     }
+    case "toYixindb":
+      return { file: job.file };
+    case "toZdb":
+      ctx.onProgress({ phase: "convert", fraction: 0 });
+      return { file: await convertToZdb(job.file, env.zdb) };
     case "splitCount":
       return countSplit(job.file, job.base, {
         withOpenings: job.withOpenings,

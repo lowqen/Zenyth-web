@@ -8,6 +8,8 @@ function phaseText(phase: string): string {
       return t("세는 중");
     case "sort":
       return t("정렬하는 중");
+    case "unpack":
+      return t("압축 푸는 중");
     case "write":
       return t("쓰는 중");
     case "verify":
