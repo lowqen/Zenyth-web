@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import engineManifest from "./engine-manifest.json";
+import { ENGINE_MANIFESTS, bundleEngineSet, engineSetPath } from "./engine-set";
 
 /**
  * 엔진 스레드(pthread) 쪽의 일 — 이 모듈은 **불러오는 순간** 가드를 판정한다(아래 «pthread 가드»). 엔진 워커
@@ -36,7 +36,7 @@ import engineManifest from "./engine-manifest.json";
  * (docs/engineering-notes.md §11). 릴리스 태그는 산출물이 바뀔 때마다 바뀌므로(태그 불변 규칙) 주소가 곧 판이다.
  * 매니페스트가 이 번들에 들어오므로 엔진을 올리면 워커 번들의 해시도 바뀐다.
  */
-export const ENGINE_ASSET_VERSION: string = engineManifest.tag;
+export const ENGINE_ASSET_VERSION: string = ENGINE_MANIFESTS[bundleEngineSet()].tag;
 
 /** 엔진 산출물 주소에 판 표시를 붙인다. */
 export function versionedEngineUrl(url: string): string {
@@ -77,7 +77,10 @@ function pthreadScriptUrl(): string {
 export function pthreadGlueUrl(): string {
   const base = import.meta.env?.VITE_ENGINE_BASE_URL ?? "/engine/";
   return versionedEngineUrl(
-    new URL(`${base}rapfi-${pthreadVariant()}.js`, pthreadScriptUrl()).href,
+    new URL(
+      `${base}${engineSetPath(bundleEngineSet())}rapfi-${pthreadVariant()}.js`,
+      pthreadScriptUrl(),
+    ).href,
   );
 }
 

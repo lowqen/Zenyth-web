@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { DEFAULT_SIZE, positionKey, type Move } from "../core/model/move";
-import { BootAbortedError, EngineClient, type FsResult } from "./engine-client";
+import { BootAbortedError, EngineClient, type BootInfo, type FsResult } from "./engine-client";
 import {
   detectCapabilities,
   isNativeVariant,
@@ -26,7 +26,8 @@ import { sameEvalView, toEvalView, type EvalView } from "./eval-view";
 import { nativeBuilds } from "./engine-transport";
 import { t } from "../i18n/i18n";
 import { BOT_ENGINE, BOT_NODE_CAP, botInfoPairs } from "../core/bots/engine-port";
-import engineManifest from "./engine-manifest.json";
+import { ENGINE_MANIFESTS } from "./engine-set";
+import { createBotEngine } from "./bot-engine";
 
 /**
  * 엔진의 화면쪽 그림자.
@@ -93,6 +94,12 @@ interface EngineState {
   evalKey: string | null;
   /** 떠 있는 엔진 — 어느 변형인지, 물러섰다면 왜. */
   engine: RunningEngine;
+  /** 봇 대국의 엔진(`bot-engine.ts`). 뜨지 않았으면 변형이 null. 데스크톱은 `engine` 하나를 같이 쓴다. */
+  botEngine: RunningEngine;
+  /** 봇의 읽기만 끊는다(여러 스레드 엔진일 때 — 단일은 읽는 중에 멈출 수 없다). */
+  botStop: () => void;
+  /** 답하지 않는 봇 엔진을 내린다. 다음 질의가 새로 띄운다. */
+  botTerminate: () => void;
   /** 엔진에 실제로 보낸 스레드 수. 아직 안 보냈으면 null. */
   appliedThreads: number | null;
   /**
@@ -382,6 +389,19 @@ function overlay(base: readonly EngineCommand[], over: readonly EngineCommand[])
   return [...base.filter((c) => c.kind !== "info" || !keys.has(c.key)), ...over];
 }
 
+/** 대국이 끝나고 이만큼 놀면 봇 엔진을 내린다. */
+const BOT_IDLE_MS = 60_000;
+
+const runningOf = (info: BootInfo): RunningEngine => ({
+  variant: info.variant,
+  threaded: info.threaded,
+  maxThreads: info.maxThreads,
+  fallbackReason: info.fallbackReason,
+  weightsSource: info.weights.source,
+  weightsMs: info.weights.ms,
+  warmupMs: info.warmupMs,
+});
+
 export const useEngineStore = create<EngineState>((set, get) => {
   /**
    * 설정을 엔진에 맞춘다 — 보낸 표(`sentInfo`)와 다른 것만. 엔진이 놀 때만 부른다
@@ -428,11 +448,46 @@ export const useEngineStore = create<EngineState>((set, get) => {
   /** 엔진을 띄운다 — 떠 있으면 그대로. 사용자가 고른 엔진(`enginePreference`)으로. */
   const boot = (c: EngineClient) => c.start(get().enginePreference);
 
+  const pushConsole = (lines: readonly string[]) =>
+    set((s) => {
+      const next = [...s.console, ...lines];
+      return { console: next.length > CONSOLE_MAX ? next.slice(-CONSOLE_MAX) : next };
+    });
+
+  /** 데스크톱은 네이티브 엔진 하나로 봇까지 둔다. 웹은 봇 엔진이 따로다. */
+  const botShares = () => get().capabilities.native;
+  /** 봇 대국이 잡은 자물쇠(`"bot"`)는 봇 질의 자신의 것이다. 리뷰 · 증명이 쥐고 있으면 받지 않는다. */
+  const botAllowed = () => {
+    const o = get().owner;
+    return o === null || o === "bot";
+  };
+  const botSettings = (nodes: number): EngineCommand[] => [
+    ...overlay(config.info, botEngineInfo(nodes)),
+    { kind: "info", key: "thread_num", value: BOT_ENGINE.threads },
+  ];
+  const bot = createBotEngine({
+    create: (onBooted) =>
+      new EngineClient({
+        engineSet: "bot",
+        onConsole: pushConsole,
+        onError: (error) => set({ error: tidy(error) }),
+        bootSettings: () => botSettings(BOT_NODE_CAP),
+        onBooted,
+      }),
+    start: (c) => c.start(get().enginePreference),
+    settings: botSettings,
+    onFailed: (e) => set({ error: describe(e) }),
+    onChange: (info) => set({ botEngine: info ? runningOf(info) : NO_ENGINE }),
+    held: () => get().owner === "bot",
+    idleMs: BOT_IDLE_MS,
+  });
+
   const ensure = (): EngineClient => {
     if (client) return client;
     // 이 클라이언트가 **지금의** 엔진일 때만 스토어를 고친다. 변형을 바꾸면 옛 클라이언트를
     // 내리고 새것을 띄우는데, 옛것이 마지막으로 흘린 사건이 새 엔진의 상태를 덮으면 안 된다.
     const c: EngineClient = new EngineClient({
+      engineSet: "analysis",
       onStatus: (status) => {
         if (client !== c) return;
         set(status === "starting" ? { status } : { status, bootPhase: null });
@@ -462,11 +517,7 @@ export const useEngineStore = create<EngineState>((set, get) => {
           exclusive.onSnapshot?.(snapshot);
         }
       },
-      onConsole: (lines) =>
-        set((s) => {
-          const next = [...s.console, ...lines];
-          return { console: next.length > CONSOLE_MAX ? next.slice(-CONSOLE_MAX) : next };
-        }),
+      onConsole: pushConsole,
       onForbid: (cells) => {
         if (client !== c) return;
         set({ forbidden: cells });
@@ -497,15 +548,7 @@ export const useEngineStore = create<EngineState>((set, get) => {
           if (cmd.kind === "info") sentInfo.set(cmd.key, String(cmd.value));
         }
         set({
-          engine: {
-            variant: info.variant,
-            threaded: info.threaded,
-            maxThreads: info.maxThreads,
-            fallbackReason: info.fallbackReason,
-            weightsSource: info.weights.source,
-            weightsMs: info.weights.ms,
-            warmupMs: info.warmupMs,
-          },
+          engine: runningOf(info),
         });
         // 새 엔진의 메모리 FS 는 비어 있다 — DB 를 쓰는 쪽이 다시 붙인다(W8).
         queueMicrotask(() => {
@@ -568,11 +611,14 @@ export const useEngineStore = create<EngineState>((set, get) => {
     evalView: null,
     evalKey: null,
     engine: NO_ENGINE,
+    botEngine: NO_ENGINE,
     appliedThreads: null,
     enginePreference: "auto",
     setEnginePreference: (p) => {
       if (p === get().enginePreference) return;
       set({ enginePreference: p });
+      // 봇 엔진은 다음 질의가 새 변형으로 띄운다.
+      if (get().owner !== "bot") bot.terminate();
       // 떠 있거나 뜨는 중이면 깨끗이 다시 띄운다 — 다른 바이너리다. 꺼져 있으면 다음 기동부터.
       if (get().status !== "idle") void get().restart();
     },
@@ -666,6 +712,7 @@ export const useEngineStore = create<EngineState>((set, get) => {
 
     release: (owner) => {
       if (get().owner === owner) set({ owner: null });
+      if (owner === "bot") bot.idle();
     },
 
     exclusiveSearch: async (stones, opts, onSnapshot) => {
@@ -697,9 +744,13 @@ export const useEngineStore = create<EngineState>((set, get) => {
     },
 
     botSearch: async (stones, opts) => {
-      // 봇 대국이 잡은 자물쇠(`"bot"`)는 봇 질의 자신의 것이다. 리뷰 · 증명이 쥐고 있으면 받지 않는다.
-      const mine = (o: EngineOwner | null) => o === null || o === "bot";
-      if (!mine(get().owner)) return null;
+      if (!botAllowed()) return null;
+      if (!botShares()) {
+        set({ error: null });
+        // 기기가 느려지지 않게 켜 둔 분석은 끈다(봇이 엔진을 같이 쓰던 때와 같다).
+        if (get().analyzing) get().stop();
+        return bot.search(stones, opts, botAllowed);
+      }
       const c = ensure();
       set({ error: null });
       try {
@@ -709,7 +760,7 @@ export const useEngineStore = create<EngineState>((set, get) => {
         bootFailed(c, e);
         return null;
       }
-      if (client !== c || !mine(get().owner)) return null;
+      if (client !== c || !botAllowed()) return null;
       set({ analyzing: false });
       // 스레드 1 — 바뀔 때만 나간다(대국 중 봇 질의끼리는 그대로). 다음 분석이 사용자 값으로 되돌린다.
       flushConfig(c, botEngineInfo(opts.nodes, c.size), BOT_ENGINE.threads);
@@ -717,12 +768,29 @@ export const useEngineStore = create<EngineState>((set, get) => {
     },
 
     botMemoScope: () => {
-      const v = get().engine.variant;
-      if (!client || !v || isNativeVariant(v)) return null;
-      return `${engineManifest.tag}|${engineManifest.data.sha256}|${v}|r${bootRule}|s${client.size}`;
+      const v = get().botEngine.variant;
+      if (!v || isNativeVariant(v)) return null;
+      const m = ENGINE_MANIFESTS.bot;
+      // WASM 은 언제나 렌주(4) · 15줄로 뜬다. 옛 메모의 열쇠와 같은 꼴을 지킨다.
+      return `${m.tag}|${m.data.sha256}|${v}|r4|s${DEFAULT_SIZE}`;
+    },
+
+    botStop: () => {
+      if (botShares()) {
+        if (get().engine.threaded) get().stop();
+      } else if (get().botEngine.threaded) bot.stop();
+    },
+
+    botTerminate: () => {
+      if (botShares()) get().terminate();
+      else bot.terminate();
     },
 
     botPrepare: () => {
+      if (!botShares()) {
+        bot.prepare();
+        return;
+      }
       let tries = 0;
       const go = () => {
         const c = client;
@@ -738,8 +806,8 @@ export const useEngineStore = create<EngineState>((set, get) => {
 
     botForbidden: async (stones) => {
       // 새로고침 직후 대국 화면이 셸의 자동 기동보다 먼저 묻는다 — 빈 목록을 돌려주면 그 사이 사람이 금수를 둔다.
-      const mine = (o: EngineOwner | null) => o === null || o === "bot";
-      if (!mine(get().owner)) return null;
+      if (!botAllowed()) return null;
+      if (!botShares()) return bot.forbidden(stones, botAllowed);
       const c = ensure();
       try {
         if (c.currentStatus === "idle" || c.currentStatus === "error") await boot(c);
@@ -748,7 +816,7 @@ export const useEngineStore = create<EngineState>((set, get) => {
         bootFailed(c, e);
         return null;
       }
-      if (client !== c || !mine(get().owner)) return null;
+      if (client !== c || !botAllowed()) return null;
       return c.botForbidden(stones);
     },
 
@@ -799,6 +867,7 @@ if (typeof window !== "undefined") {
     const s = useEngineStore.getState();
     return {
       ...s.engine,
+      bot: s.botEngine,
       appliedThreads: s.appliedThreads,
       status: s.status,
       owner: s.owner,

@@ -346,8 +346,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
     // 사용자 정의 모드의 평가 읽기(`humanTurn`)가 아직 돌면 끊는다. 그 값은 이제 지난 국면이라 버려지고, 봇의 수가
     // 그 뒤에 서서 기다리지 않는다. 봇 읽기는 이 정지보다 뒤에 나가므로 닿지 않는다. 단일 변형은 탐색 중에 멈출 수
     // 없어 보내지 않는다.
-    if (byHuman && get().reading && engine().owner === "bot" && engine().engine.threaded)
-      engine().stop();
+    if (byHuman && get().reading && engine().owner === "bot") engine().botStop();
     const moves = [...g.moves, m];
     set({ game: { ...g, moves }, hint: null, forbidden: [], forbiddenPly: null });
     if (timed()) {
@@ -380,7 +379,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
       ]);
       if (v === TIMED_OUT) {
         chain = Promise.resolve();
-        if (engine().owner === "bot") engine().terminate();
+        if (engine().owner === "bot") engine().botTerminate();
         if (e === epoch) set({ thinking: false, reading: false, stalled: true });
         return null;
       }

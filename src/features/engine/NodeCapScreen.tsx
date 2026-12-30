@@ -25,7 +25,7 @@ export function NodeCapScreen() {
   const [step, setStep] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [failed, setFailed] = useState(false);
-  const variant = useEngineStore((s) => s.engine.variant);
+  const variant = useEngineStore((s) => s.botEngine.variant ?? s.engine.variant);
 
   /** `fixed` 가 있으면 1차 측정 없이 그 노드로만 둬서 시간을 잰다(정한 상한의 확인). */
   const run = async (fixed?: number) => {

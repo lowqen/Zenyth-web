@@ -54,7 +54,7 @@ export function BotCheckScreen() {
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState(false);
   const stop = useRef(false);
-  const variant = useEngineStore((s) => s.engine.variant);
+  const variant = useEngineStore((s) => s.botEngine.variant ?? s.engine.variant);
   useEffect(
     () => () => {
       stop.current = true;

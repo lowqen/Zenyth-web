@@ -31,6 +31,7 @@ import {
 } from "./engine-transport";
 import { t } from "../i18n/i18n";
 import { fillFault } from "./engine-fault";
+import { engineSetPath, type EngineSet } from "./engine-set";
 import {
   isNativeVariant,
   isMultiVariant,
@@ -113,6 +114,8 @@ export interface FsResult {
 }
 
 export interface EngineOptions extends EngineEvents {
+  /** 어느 WASM 엔진인가(`engine-set.ts`). 기본 `bot`. 네이티브에는 뜻이 없다. */
+  engineSet?: EngineSet;
   engineBaseUrl?: string;
   sliceMs?: number;
   size?: number;
@@ -199,12 +202,14 @@ export class EngineClient {
 
   readonly capabilities: Capabilities = detectCapabilities();
   readonly engineBaseUrl: string;
+  readonly engineSet: EngineSet;
   readonly sliceMs: number;
   readonly size: number;
   readonly warmupMs: number;
 
   constructor(private readonly events: EngineOptions = {}) {
     this.engineBaseUrl = events.engineBaseUrl ?? env.VITE_ENGINE_BASE_URL ?? "/engine/";
+    this.engineSet = events.engineSet ?? "bot";
     this.sliceMs = events.sliceMs ?? Number(env.VITE_ENGINE_SLICE_MS ?? 500);
     this.size = events.size ?? DEFAULT_SIZE;
     this.warmupMs = events.warmupMs ?? Number(env.VITE_ENGINE_WARMUP_MS ?? DEFAULT_WARMUP_MS);
@@ -404,18 +409,30 @@ export class EngineClient {
       if (!this.bridge) throw new Error(t("데스크톱 앱에서만 쓸 수 있습니다"));
       const spec = this.events.nativeSpec?.(variant) ?? defaultNativeSpec(variant);
       if (typeof spec === "string") throw new Error(spec);
-      return new NativeTransport(() => EngineClient.spawnWorker(false), this.bridge, spec);
+      return new NativeTransport(() => EngineClient.spawnWorker(false, "bot"), this.bridge, spec);
     }
-    return new WasmTransport(() => EngineClient.spawnWorker(variant === "multi-simd128-relaxed"));
+    return new WasmTransport(() =>
+      EngineClient.spawnWorker(variant === "multi-simd128-relaxed", this.engineSet),
+    );
   }
 
-  private static spawnWorker(relaxedMulti: boolean): Worker {
+  private static spawnWorker(relaxedMulti: boolean, set: EngineSet): Worker {
     // **클래식 워커다.** 이유는 vite.config.ts 의 worker.format 주석에 있다 —
     // upstream 글루를 읽는 유일한 방법인 importScripts 가 모듈 워커에는 없다.
     // 멀티 변형의 엔진 스레드도 **이 워커 번들을 다시 연다** — 거기서 글루만 읽고
     // 비키는 가드가 워커 머리에 있다(engine-worker.ts 「pthread 가드」). 그 가드가 읽을
     // 글루가 번들마다 정해지므로 relaxed 멀티는 제 번들로 띄운다(engine-worker-relaxed.ts).
     // Vite 가 워커를 번들로 알아보려면 `new Worker(new URL(…))` 가 이 모양 그대로여야 한다.
+    if (set === "analysis")
+      return relaxedMulti
+        ? new Worker(new URL("./engine-worker-analysis-relaxed.ts", import.meta.url), {
+            type: "classic",
+            name: "rapfi-engine",
+          })
+        : new Worker(new URL("./engine-worker-analysis.ts", import.meta.url), {
+            type: "classic",
+            name: "rapfi-engine",
+          });
     return relaxedMulti
       ? new Worker(new URL("./engine-worker-relaxed.ts", import.meta.url), {
           type: "classic",
@@ -569,7 +586,8 @@ export class EngineClient {
     const native = isNativeVariant(variant);
     const boot: Extract<ToWorker, { type: "boot" }> = {
       type: "boot",
-      engineBaseUrl: this.engineBaseUrl,
+      // 가중치는 두 엔진이 같이 쓰므로 아래에서 기본 경로로 따로 넘긴다.
+      engineBaseUrl: this.engineBaseUrl + (native ? "" : engineSetPath(this.engineSet)),
       variant,
       sliceMs: this.sliceMs,
       size: this.size,
