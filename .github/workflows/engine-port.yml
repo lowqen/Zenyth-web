@@ -1,0 +1,116 @@
+name: 새 엔진 이식 (빌드 · DB 호환 · 대국)
+
+# 이 브랜치에서만 돈다. 릴리스도 배포도 하지 않는다.
+#   새   79f5d56a(0.45.2) + tools/patches/79f5d56a (속도 패치 + 지금 DB 계층), Emscripten 7.0.1
+#   지금 저장소에 커밋된 배포 엔진(engine-1387d113-a6)
+#   관문 웹 BENCH 는 기록만(기준선 없음), relaxed 건전성, DB 두 방향 호환
+#   대국 single-simd128-relaxed · 1 스레드 · 수당 500ms · 균형 개시 60개 × 색 바꿔 2판 × 20 몫 = 2,400판 고정
+#   기준 Elo 95% 하한이 +20 을 넘으면 통과(사용자 결정 2026-12-28, 결과를 보기 전에 적음).
+#   무효 시간 초과 · 고장으로 끝난 판이 1% 를 넘거나 판이 모자라면 판정하지 않는다.
+on:
+  push:
+    branches: [engine/port-79f5d56a]
+    paths: [.github/workflows/engine-port.yml, tools/patches/79f5d56a/**]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-port
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    env:
+      WORK: ${{ github.workspace }}/../rapfi-wasm-work
+      RAPFI_COMMIT: 79f5d56a0ca76c46571ffe7be47328cb5371db19
+      EMSDK_VERSION: "7.0.1"
+      EXTRA_VARIANTS: "multi-simd128-relaxed single-simd128-relaxed"
+      WASM_OPT_POST: "-O4 --converge"
+      RELEASE_TAG: port-79f5d56a
+      RAPFI_PATCHES: "tools/patches/79f5d56a/p2-2-keep-evaluators-on-rebuild.patch tools/patches/79f5d56a/w8-export-fs.patch tools/patches/79f5d56a/a1-q15mulr.patch tools/patches/79f5d56a/p4-1-periodic-node-stats.patch tools/patches/79f5d56a/a4-policy-cache.patch tools/patches/79f5d56a/db-keep-1387d113.patch"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - run: sudo apt-get update -qq && sudo apt-get install -y ninja-build ccache file
+      - run: bash tools/build_engine_wasm.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-test
+          retention-days: 14
+          path: |
+            out/engine/*.js
+            out/engine/*.wasm
+            out/engine/rapfi.data
+            out/engine/*.json
+            out/engine/ENGINE_VERSION.txt
+          if-no-files-found: error
+      - name: 지금 배포 엔진
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download engine-1387d113-a6 --dir public/engine --pattern rapfi.data
+      - name: DB 호환
+        run: node bench/dbio/engine-compat.mjs public/engine out/engine
+      - name: BENCH (기록)
+        run: |
+          node spike/node-bench.mjs single-simd128 || true
+          node spike/node-bench.mjs single-simd128-relaxed || true
+      - name: relaxed 건전성
+        run: node spike/relaxed-equivalence.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-base
+          retention-days: 14
+          path: public/engine/
+          if-no-files-found: error
+
+  play:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: engine-*
+          path: engines
+      - run: |
+          lscpu | grep -E '^(Model name|CPU\(s\)|Thread|Core)'
+          cmd() { echo "node $PWD/bench/sprt/wasm-pbrain.mjs --dir $PWD/engines/engine-$1 --variant single-simd128-relaxed --data $PWD/engines/engine-$1/rapfi.data"; }
+          node bench/sprt/runner.mjs --a "$(cmd test)" --a-name new --b "$(cmd base)" --b-name old \
+            --openings-file bench/sprt/openings-balanced.json --seed ${{ matrix.part }} \
+            --games 120 --fixed --tc turn=500 --threads 1 --concurrency 2 \
+            --out out/games-${{ matrix.part }}.jsonl --summary out/summary-${{ matrix.part }}.json
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: games-${{ matrix.part }}
+          retention-days: 30
+          path: out/
+
+  report:
+    needs: play
+    if: ${{ !cancelled() && needs.play.result != 'skipped' }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: games-*
+          merge-multiple: true
+          path: games
+      - run: node bench/sprt/upstream-strength.mjs games 2400 20 | tee -a "$GITHUB_STEP_SUMMARY"

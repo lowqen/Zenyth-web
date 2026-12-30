@@ -153,6 +153,15 @@ if [ -n "$RAPFI_PATCHES" ]; then
   git diff --stat -- Rapfi | sed "s/^/  | /"
   PATCH_NOTE="패치: ${applied[*]}"
 fi
+# zstd — ZDB 저장소(zdb-storage.patch)가 쓴다. 릴리스의 lib/ 만 해시를 맞춰 넣는다(BSD-3-Clause).
+if [ -f Rapfi/external/zstd/CMakeLists.txt ] && [ ! -d Rapfi/external/zstd/lib ]; then
+  ZSTD_VERSION=1.6.0
+  ZSTD_SHA256=2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8
+  curl -fsSL -o "$WORK/zstd.tar.gz" "https://github.com/facebook/zstd/releases/download/v$ZSTD_VERSION/zstd-$ZSTD_VERSION.tar.gz"
+  echo "$ZSTD_SHA256  $WORK/zstd.tar.gz" | sha256sum -c -
+  tar -xzf "$WORK/zstd.tar.gz" -C Rapfi/external/zstd --strip-components=1 "zstd-$ZSTD_VERSION/lib" "zstd-$ZSTD_VERSION/LICENSE"
+  echo "  . zstd $ZSTD_VERSION"
+fi
 
 NET_ACTUAL="$(git -C Networks rev-parse HEAD)"
 echo "  . rapfi    $(git rev-parse --short HEAD)"

@@ -1,0 +1,97 @@
+diff --git a/Rapfi/eval/mixcommon.h b/Rapfi/eval/mixcommon.h
+index 01a4850..81fe720 100644
+--- a/Rapfi/eval/mixcommon.h
++++ b/Rapfi/eval/mixcommon.h
+@@ -298,7 +298,7 @@ struct MixAccumulatorState
+                     const auto w      = I16LS::load(weights + offset);
+                     // Round the two products independently before subtracting.
+                     const auto change =
+-                        I16Op::sub(I16Op::mulhi(w, after[b]), I16Op::mulhi(w, before[b]));
++                        I16Op::sub(I16Op::mulhrs(w, after[b]), I16Op::mulhrs(w, before[b]));
+                     I16LS::store(out + offset, I16Op::add(I16LS::load(out + offset), change));
+                 }
+             }
+@@ -316,8 +316,9 @@ struct MixAccumulatorState
+         using FeatB = Batch<FeatureDim, int16_t>;
+         using ConvB = Batch<FeatDWConvDim, int16_t>;
+         for (int b = 0; b < ConvB::NumBatch; ++b) {
+-            before[b] = I16Op::slli<2>(before[b]);
+-            after[b]  = I16Op::slli<2>(after[b]);
++            // mul 2 for the rounding Q15 multiply (see the full rebuild below)
++            before[b] = I16Op::slli<1>(before[b]);
++            after[b]  = I16Op::slli<1>(after[b]);
+         }
+ 
+         if (x > 0 && x < boardSize - 1 && y > 0 && y < boardSize - 1) {
+@@ -410,7 +411,9 @@ struct MixAccumulatorState
+                 for (int b = 0; b < ConvB::NumBatch; b++) {
+                     auto feature = I16LS::load(mapSum[innerIdx].data() + b * FeatB::RegWidth);
+                     feature      = I16Op::max(feature, I16Op::setzero());
+-                    feature      = I16Op::slli<2>(feature);  // mul 4
++                    // mulhrs(w, 2f) = round(w*f / 2^14), the rounded form of mulhi(w, 4f). f >= 0 after
++                    // relu, so the INT16_MIN corner case of mulhrs never occurs.
++                    feature      = I16Op::slli<1>(feature);
+                     // Apply feature depthwise conv
+                     for (int dy = 0; dy <= 2; dy++) {
+                         int yi = y + dy;
+@@ -420,7 +423,7 @@ struct MixAccumulatorState
+ 
+                             auto *convWeightBase = w.feature_dwconv_weight[8 - dy * 3 - dx];
+                             auto  convW     = I16LS::load(convWeightBase + b * ConvB::RegWidth);
+-                            auto  deltaFeat = I16Op::mulhi(convW, feature);
++                            auto  deltaFeat = I16Op::mulhrs(convW, feature);
+                             auto  convPtr   = mapConv[outerIdx].data() + b * FeatB::RegWidth;
+                             auto  convFeat  = I16LS::load(convPtr);
+                             convFeat        = I16Op::add(convFeat, deltaFeat);
+diff --git a/Rapfi/eval/simd/vec.h b/Rapfi/eval/simd/vec.h
+index 49f2dcb..33141f0 100644
+--- a/Rapfi/eval/simd/vec.h
++++ b/Rapfi/eval/simd/vec.h
+@@ -1202,6 +1202,7 @@ namespace detail {
+         static FORCE_INLINE R add(R a, R b) { return simde_mm_add_epi16(a, b); }
+         static FORCE_INLINE R sub(R a, R b) { return simde_mm_sub_epi16(a, b); }
+         static FORCE_INLINE R mulhi(R a, R b) { return simde_mm_mulhi_epi16(a, b); }
++        static FORCE_INLINE R mulhrs(R a, R b) { return simde_mm_mulhrs_epi16(a, b); }
+         static FORCE_INLINE R min(R a, R b) { return simde_mm_min_epi16(a, b); }
+         static FORCE_INLINE R max(R a, R b) { return simde_mm_max_epi16(a, b); }
+         static FORCE_INLINE R avg(R a, R b) { return simde_mm_avg_epu16(a, b); }
+@@ -1226,6 +1227,7 @@ namespace detail {
+         static FORCE_INLINE R add(R a, R b) { return simde_mm256_add_epi16(a, b); }
+         static FORCE_INLINE R sub(R a, R b) { return simde_mm256_sub_epi16(a, b); }
+         static FORCE_INLINE R mulhi(R a, R b) { return simde_mm256_mulhi_epi16(a, b); }
++        static FORCE_INLINE R mulhrs(R a, R b) { return simde_mm256_mulhrs_epi16(a, b); }
+         static FORCE_INLINE R min(R a, R b) { return simde_mm256_min_epi16(a, b); }
+         static FORCE_INLINE R max(R a, R b) { return simde_mm256_max_epi16(a, b); }
+         static FORCE_INLINE R avg(R a, R b) { return simde_mm256_avg_epu16(a, b); }
+@@ -1263,6 +1265,7 @@ namespace detail {
+         static FORCE_INLINE R add(R a, R b) { return _mm512_add_epi16(a, b); }
+         static FORCE_INLINE R sub(R a, R b) { return _mm512_sub_epi16(a, b); }
+         static FORCE_INLINE R mulhi(R a, R b) { return _mm512_mulhi_epi16(a, b); }
++        static FORCE_INLINE R mulhrs(R a, R b) { return _mm512_mulhrs_epi16(a, b); }
+         static FORCE_INLINE R min(R a, R b) { return _mm512_min_epi16(a, b); }
+         static FORCE_INLINE R max(R a, R b) { return _mm512_max_epi16(a, b); }
+         static FORCE_INLINE R avg(R a, R b) { return _mm512_avg_epu16(a, b); }
+@@ -1298,6 +1301,7 @@ namespace detail {
+             int32x4_t ab7654 = vmull_high_s16(a, b);
+             return vuzp2q_s16(vreinterpretq_s16_s32(ab3210), vreinterpretq_s16_s32(ab7654));
+         }
++        static FORCE_INLINE R mulhrs(R a, R b) { return vqrdmulhq_s16(a, b); }
+         static FORCE_INLINE R min(R a, R b) { return vminq_s16(a, b); }
+         static FORCE_INLINE R max(R a, R b) { return vmaxq_s16(a, b); }
+         static FORCE_INLINE R avg(R a, R b)
+@@ -1338,6 +1342,15 @@ namespace detail {
+             const R hi = wasm_i32x4_extmul_high_i16x8(a, b);
+             return wasm_i16x8_shuffle(lo, hi, 1, 3, 5, 7, 9, 11, 13, 15);
+         }
++        static FORCE_INLINE R mulhrs(R a, R b)
++        {
++#ifdef USE_WASM_SIMD_RELAXED
++            // Implementation-defined only when both inputs are INT16_MIN.
++            return wasm_i16x8_relaxed_q15mulr(a, b);
++#else
++            return wasm_i16x8_q15mulr_sat(a, b);
++#endif
++        }
+         static FORCE_INLINE R min(R a, R b) { return wasm_i16x8_min(a, b); }
+         static FORCE_INLINE R max(R a, R b) { return wasm_i16x8_max(a, b); }
+         static FORCE_INLINE R avg(R a, R b) { return wasm_u16x8_avgr(a, b); }
