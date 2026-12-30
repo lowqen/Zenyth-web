@@ -122,6 +122,8 @@ jobs:
         shell: bash
         run: |
           rm -rf dist/engine
+          # ZDB 변환 도구도 뺀다. 데스크톱의 DB 는 늘 yixindb 라 부르지 않는다(src/features/library/zdbEntry.ts).
+          rm -f dist/assets/zdb-*.wasm
           if find dist -name '*.wasm' | grep -q .; then echo "::error::dist 에 .wasm 이 남았습니다"; exit 1; fi
 
       # 소스맵은 셸 exe 에 싣지 않는다(배포와 같다 — 원본 TS 가 드러나지 않게, 크기도 준다).
