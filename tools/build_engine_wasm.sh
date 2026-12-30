@@ -247,11 +247,6 @@ if "[database.yixindb]" in src:
 else:
     src += "\n[database.yixindb]\njournal = true\n"
 assert src.count("journal = true") == 1
-# DB 형식(DB_TYPE=auto 면 이름이 .zdb 인 것만 새 형식 — 옛 내용이면 열 때 변환). 기본은 yixindb.
-import os
-if os.environ.get("DB_TYPE"):
-    assert src.count('type = "yixindb"') == 1, "[database] type 을 못 찾았습니다"
-    src = src.replace('type = "yixindb"', 'type = "%s"' % os.environ["DB_TYPE"])
 pathlib.Path("Networks/config-example/rapfiweb-renju.toml").write_text(src, encoding="utf-8")
 print("  . rapfiweb-renju.toml 생성 — 가중치 항목 1개(렌주 흑/백)만 남음, DB 저널 켬")
 PY
