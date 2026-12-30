@@ -1,6 +1,6 @@
 # 새 DB 형식(ZDB) 설계 (2026-12-28 ~ 29)
 
-상태: **저장소 라이브러리(`bench/dbio/zdb/zdb.hpp`)까지 만들고 쟀다. 엔진과 앱에는 아직 넣지 않았다.**
+상태: **2026-12-30 엔진(`engine/zdb-79f5d56a`)과 앱(`feat/analysis-engine-zdb`)에 넣었다. main 과 배포에는 아직 없다.** 앱 쪽은 `docs/engineering-notes.md` §16.
 
 ## 잰 결과
 

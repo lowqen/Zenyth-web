@@ -207,7 +207,9 @@ interface DbState {
   /** 웹 저장소 DB 면 바이트, 엔진 폴더 DB 면 엔진이 쓴 파일 이름(`savedTo`). */
   exportCsv: () => Promise<{ bytes: Uint8Array } | { savedTo: string } | { error: string }>;
   /** 붙을 항목의 본 파일(저널을 접은 한 벌). */
-  exportFile: () => Promise<{ file: Blob } | { error: string }>;
+  exportFile: (
+    onProgress?: (fraction: number) => void,
+  ) => Promise<{ file: Blob } | { error: string }>;
   /** 붙을 항목의 내용을 갈아 끼운다. */
   importFile: (data: Blob | Uint8Array) => Promise<string | null>;
   clearFile: () => Promise<string | null>;
@@ -818,7 +820,7 @@ export const useDbStore = create<DbState>((set, get) => {
       }
     },
 
-    exportFile: async () => {
+    exportFile: async (onProgress) => {
       if (get().location === "engine" && get().status !== "off") return { error: engineFileNote() };
       // 붙어 있으면 지금 것을 먼저 저장 — 내려받는 파일이 엔진의 최신이어야 한다.
       // 저널이 있으면 접어서(`compact`) 본 파일 하나가 전부를 담게 한다.
@@ -830,10 +832,13 @@ export const useDbStore = create<DbState>((set, get) => {
       if (journal && journal.size > JOURNAL_HEADER)
         return { error: t("저널에 접히지 않은 변경이 있습니다. DB 를 붙인 뒤 내보내세요") };
       if (!base) return { error: t("저장된 DB 파일이 없습니다") };
+      set({ busy: true });
       try {
-        return { file: await asYixindb(base) };
+        return { file: await asYixindb(base, onProgress) };
       } catch (err) {
         return { error: err instanceof Error ? err.message : String(err) };
+      } finally {
+        set({ busy: false });
       }
     },
 

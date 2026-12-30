@@ -16,7 +16,15 @@ import { SplitSheet } from "./SplitSheet";
 import { DbCover } from "./DbCover";
 import { coverKeyOf } from "./cover";
 import { fileNameFor } from "./fileName";
-import { fmtBytes, fmtCount, fmtDate, mainRule, positionsText, ruleLabel } from "./format";
+import {
+  exportingText,
+  fmtBytes,
+  fmtCount,
+  fmtDate,
+  mainRule,
+  positionsText,
+  ruleLabel,
+} from "./format";
 import {
   mainRuleOf,
   movesOfKey,
@@ -471,10 +479,12 @@ export function LibraryDetail({
             type="button"
             disabled={size === 0}
             onClick={() =>
-              void lib.exportFile(entry.id).then((r) => {
-                if ("error" in r) setNotice(r.error);
-                else downloadBlob(r.name, r.file, "application/octet-stream");
-              })
+              void lib
+                .exportFile(entry.id, (f) => setNotice(exportingText(f)))
+                .then((r) => {
+                  setNotice("error" in r ? r.error : null);
+                  if ("file" in r) downloadBlob(r.name, r.file, "application/octet-stream");
+                })
             }
           >
             {t(".db 내려받기")}

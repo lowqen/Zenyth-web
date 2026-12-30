@@ -161,7 +161,10 @@ interface LibraryState {
   cancelJob: () => void;
   restore: (id: string) => Promise<void>;
   purge: (id: string) => Promise<void>;
-  exportFile: (id: string) => Promise<{ file: Blob; name: string } | { error: string }>;
+  exportFile: (
+    id: string,
+    onProgress?: (fraction: number) => void,
+  ) => Promise<{ file: Blob; name: string } | { error: string }>;
   /**
    * 이 DB 를 붙이고 국면을 연다 — `moves === null` 이면 판은 그대로(편집기로 갈 때), `"start"` 는 DB 의 기록이
    * 시작되는 국면(가장 큰 뿌리 — 통계가 없으면 판은 그대로). 판을 바꾸면 두던 판은 보관한다(`keepBoardBefore`).
@@ -721,14 +724,14 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
       await refresh();
     },
 
-    exportFile: async (id) => {
+    exportFile: async (id, onProgress) => {
       const e = await getEntry(id);
       if (!e) return { error: t("라이브러리에 없는 DB 입니다") };
       const name = `${e.title}.db`;
       const dbs = useDbStore.getState();
       if (dbs.active?.id === id && dbs.status === "on") {
         if (dbs.location !== "engine") {
-          const r = await dbs.exportFile();
+          const r = await dbs.exportFile(onProgress);
           return "error" in r ? r : { file: r.file, name };
         }
         // 네이티브 엔진이 연 폴더의 파일 — 접어 저장시킨 뒤 그 파일을 읽는다.
@@ -744,7 +747,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
       if (journal && journal.size > JOURNAL_HEADER)
         return { error: t("저널에 접히지 않은 변경이 있습니다. DB 를 붙인 뒤 내보내세요") };
       try {
-        return { file: await asYixindb(base), name };
+        return { file: await asYixindb(base, onProgress), name };
       } catch (err) {
         return { error: err instanceof Error ? err.message : String(err) };
       }

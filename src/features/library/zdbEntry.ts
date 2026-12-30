@@ -53,8 +53,12 @@ export async function upgradeEntry(
   }
 }
 
-/** 내려받을 파일 — ZDB 면 다른 프로그램이 읽는 yixindb 로 푼다. */
-export async function asYixindb(file: Blob): Promise<Blob> {
+/** 내려받을 파일 — ZDB 면 다른 프로그램이 읽는 yixindb 로 푼다. 수백만 국면이면 1분쯤 걸려 진행을 알린다. */
+export async function asYixindb(
+  file: Blob,
+  onProgress?: (fraction: number) => void,
+): Promise<Blob> {
   if (!(await isZdbFile(file))) return file;
-  return (await runLibraryJob({ kind: "toYixindb", file }).promise).file;
+  return (await runLibraryJob({ kind: "toYixindb", file }, (p) => onProgress?.(p.fraction)).promise)
+    .file;
 }

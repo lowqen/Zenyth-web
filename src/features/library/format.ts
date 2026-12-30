@@ -61,3 +61,7 @@ export function defaultMergeTitle(titles: readonly string[]): string {
   if (titles.length <= 3) return titles.join(" + ");
   return t("{names} 외 {n}", { names: titles.slice(0, 2).join(" + "), n: titles.length - 2 });
 }
+
+/** 내려받을 파일을 만드는 동안의 안내. */
+export const exportingText = (fraction: number): string =>
+  t("내려받을 파일을 만드는 중입니다({pct}%)", { pct: Math.round(fraction * 100) });

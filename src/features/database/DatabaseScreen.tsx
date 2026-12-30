@@ -21,6 +21,7 @@ import {
 import { label as moveLabel, moveKey, sameMove, type Move } from "../../core/model/move";
 import { useEngineStore } from "../../engine/engine-state";
 import { useBoardStore } from "../board/boardStore";
+import { exportingText } from "../library/format";
 import { DB_FILE, useDbStore } from "./dbStore";
 import { dbCellTag, dbValueText } from "./dbTags";
 import { msg, t } from "../../i18n/i18n";
@@ -613,10 +614,13 @@ export function DatabaseScreen() {
             type="button"
             disabled={s.busy || fileLocked || (!s.stored && !on)}
             onClick={() =>
-              void s.exportFile().then((r) => {
-                if ("error" in r) tell(r.error);
-                else downloadBlob(`rapfi-${stamp()}.db`, r.file, "application/octet-stream");
-              })
+              void s
+                .exportFile((f) => tell(exportingText(f)))
+                .then((r) => {
+                  tell("error" in r ? r.error : null);
+                  if ("file" in r)
+                    downloadBlob(`rapfi-${stamp()}.db`, r.file, "application/octet-stream");
+                })
             }
           >
             {t(".db 내려받기")}

@@ -1618,6 +1618,7 @@ export const EN: Readonly<Record<string, string>> = {
   "대조하는 중": "Verifying",
   "쓰는 중": "Writing",
   "압축 푸는 중": "Unpacking",
+  "내려받을 파일을 만드는 중입니다({pct}%)": "Preparing the download ({pct}%)",
   "DB 를 새 형식으로 옮기는 중입니다. 처음 한 번만 합니다":
     "Converting the DB to the new format. This happens only once",
   "DB 를 새 형식으로 옮겼습니다": "Converted the DB to the new format",
