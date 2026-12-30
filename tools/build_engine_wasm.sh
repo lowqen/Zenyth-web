@@ -247,7 +247,7 @@ if "[database.yixindb]" in src:
 else:
     src += "\n[database.yixindb]\njournal = true\n"
 assert src.count("journal = true") == 1
-# DB 형식(DB_TYPE=zdb 면 새 형식, 옛 .db 는 열 때 변환). 기본은 yixindb.
+# DB 형식(DB_TYPE=auto 면 이름이 .zdb 인 것만 새 형식 — 옛 내용이면 열 때 변환). 기본은 yixindb.
 import os
 if os.environ.get("DB_TYPE"):
     assert src.count('type = "yixindb"') == 1, "[database] type 을 못 찾았습니다"

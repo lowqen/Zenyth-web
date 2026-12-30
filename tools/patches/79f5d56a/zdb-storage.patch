@@ -71,7 +71,7 @@ index 3d2489c..eb543f0 100644
      else if (cmd == "YXDBTOTXT")           { auto ctx = dbCommandContext(); databaseToTxt(ctx, true); }
      else if (cmd == "YXLIBTODB")           { auto ctx = dbCommandContext(); libToDatabase(ctx); }
 diff --git a/Rapfi/config.cpp b/Rapfi/config.cpp
-index 1b63660..ce76211 100644
+index 1b63660..d065c5b 100644
 --- a/Rapfi/config.cpp
 +++ b/Rapfi/config.cpp
 @@ -648,7 +648,7 @@ void Config::readDatabase(const cpptoml::table &t, PendingConfig &pending)
@@ -79,12 +79,12 @@ index 1b63660..ce76211 100644
      cfg.factoryEnabled = false;
  
 -    if (cfg.type == "yixindb") {
-+    if (cfg.type == "yixindb" || cfg.type == "zdb") {
++    if (cfg.type == "yixindb" || cfg.type == "zdb" || cfg.type == "auto") {
          if (cfg.url.empty())
              cfg.url = "rapfi.db";
  
 diff --git a/Rapfi/database/dbconfig.cpp b/Rapfi/database/dbconfig.cpp
-index 16a38ac..5ff200a 100644
+index 16a38ac..90061af 100644
 --- a/Rapfi/database/dbconfig.cpp
 +++ b/Rapfi/database/dbconfig.cpp
 @@ -21,6 +21,7 @@
@@ -95,17 +95,22 @@ index 16a38ac..5ff200a 100644
  
  #include <filesystem>
  
-@@ -40,6 +41,10 @@ std::unique_ptr<DBStorage> openDBStorage(const DatabaseConfig &cfg, std::string
-                                              cfg.yixindb.journal,
-                                              cfg.yixindb.journalCompactPercent);
-     }
-+    if (cfg.type == "zdb")
-+        return std::make_unique<ZDBStorage>(
-+            std::filesystem::u8path(utf8URL.empty() ? cfg.url : utf8URL),
-+            cfg.yixindb.saveOnClose);
-     throw std::invalid_argument("unknown database type " + cfg.type);
- }
+@@ -30,8 +31,13 @@ DatabaseConfig DatabaseCfg;
  
+ std::unique_ptr<DBStorage> openDBStorage(const DatabaseConfig &cfg, std::string utf8URL)
+ {
+-    if (cfg.type == "yixindb") {
+-        auto dbPath = std::filesystem::u8path(utf8URL.empty() ? cfg.url : utf8URL);
++    auto dbPath = std::filesystem::u8path(utf8URL.empty() ? cfg.url : utf8URL);
++    // "auto" picks the format by name: *.zdb is ZDB, anything else stays a yixindb file that
++    // other programs can read.
++    const bool zdb = cfg.type == "zdb" || cfg.type == "auto" && dbPath.extension() == ".zdb";
++    if (zdb)
++        return std::make_unique<ZDBStorage>(dbPath, cfg.yixindb.saveOnClose);
++    if (cfg.type == "yixindb" || cfg.type == "auto") {
+         return std::make_unique<YXDBStorage>(dbPath,
+                                              cfg.yixindb.compressedSave,
+                                              cfg.yixindb.saveOnClose,
 diff --git a/Rapfi/database/zdb.hpp b/Rapfi/database/zdb.hpp
 new file mode 100644
 index 0000000..e3ae6ad

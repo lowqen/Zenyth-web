@@ -1,7 +1,7 @@
 name: ZDB 엔진 (빌드 · 저장소 시험)
 
 # 이 브랜치에서만 돈다. 릴리스도 배포도 하지 않는다. engine-port.yml 의 엔진에 ZDB 저장소를 더한 것이다.
-#   build   WASM 4종(DB_TYPE=zdb) — 옛 .db 를 열어 변환하고, 내보낸 .db 를 배포 엔진이 그대로 읽는지
+#   build   WASM 4종(DB_TYPE=auto: 이름이 .zdb 면 새 형식) — 옛 .db 를 열어 변환하고, 내보낸 .db 를 배포 엔진이 그대로 읽는지
 #   native  무작위 명령을 yixindb · zdb 로 돌려 출력과 CSV 를 견준다(6 몫 × 25 씨앗), 저장소 퍼즈
 on:
   push:
@@ -26,7 +26,7 @@ jobs:
       EXTRA_VARIANTS: "multi-simd128-relaxed single-simd128-relaxed"
       WASM_OPT_POST: "-O4 --converge"
       RELEASE_TAG: zdb-79f5d56a
-      DB_TYPE: zdb
+      DB_TYPE: auto
       RAPFI_PATCHES: "tools/patches/79f5d56a/p2-2-keep-evaluators-on-rebuild.patch tools/patches/79f5d56a/w8-export-fs.patch tools/patches/79f5d56a/a1-q15mulr.patch tools/patches/79f5d56a/p4-1-periodic-node-stats.patch tools/patches/79f5d56a/a4-policy-cache.patch tools/patches/79f5d56a/db-keep-1387d113.patch tools/patches/79f5d56a/zdb-storage.patch"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

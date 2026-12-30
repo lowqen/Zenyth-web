@@ -83,26 +83,26 @@ old = null;
 
 // 2. ZDB 엔진이 열어 변환
 let z = await boot(resolve(argv[1]));
-z.fs.writeFile("/a.db", seed);
+z.fs.writeFile("/a.zdb", seed);
 z.run("INFO USEDATABASE 1");
 t = performance.now();
-z.run("YXSETDATABASE /a.db");
+z.run("YXSETDATABASE /a.zdb");
 console.log(`ZDB 변환 · 열기 ${ms(t)} · 힙 ${z.heap()}`);
 check("변환한 뒤", differ(want, answers(z)));
 t = performance.now();
 z.run("YXSAVEDATABASE");
-const base = z.fs.readFile("/a.db");
+const base = z.fs.readFile("/a.zdb");
 console.log(`첫 저장 ${ms(t)} · ${seed.length} → ${base.length} 바이트`);
-if (Buffer.compare(Buffer.from(z.fs.readFile("/a.db.yixindb")), Buffer.from(seed)))
+if (Buffer.compare(Buffer.from(z.fs.readFile("/a.zdb.yixindb")), Buffer.from(seed)))
   (bad++, console.log("원본이 바뀜"));
 z.run(`YXEDITTVDDATABASE 7 87 123 9\n${body(positions[5])}`);
 z.run(`YXEDITTVDDATABASE 7 87 123 9\n${body(positions[5])}`);
 t = performance.now();
 z.run("YXSAVEDATABASE");
-console.log(`한 건 저장 ${ms(t)} · 저널 ${z.fs.stat("/a.db.journal").size} 바이트`);
+console.log(`한 건 저장 ${ms(t)} · 저널 ${z.fs.stat("/a.zdb.journal").size} 바이트`);
 const want2 = answers(z);
 z.run("YXSAVEDATABASE");
-const files = ["/a.db", "/a.db.journal"].map((f) => [f, z.fs.readFile(f)]);
+const files = ["/a.zdb", "/a.zdb.journal"].map((f) => [f, z.fs.readFile(f)]);
 t = performance.now();
 z.run("YXEXPORTDATABASE /out.db");
 console.log(`.db 내보내기 ${ms(t)} · 힙 ${z.heap()}`);
@@ -114,9 +114,18 @@ const z2 = await boot(resolve(argv[1]));
 for (const [f, b] of files) z2.fs.writeFile(f, b);
 z2.run("INFO USEDATABASE 1");
 t = performance.now();
-z2.run("YXSETDATABASE /a.db");
+z2.run("YXSETDATABASE /a.zdb");
 console.log(`ZDB 다시 열기 ${ms(t)} · 힙 ${z2.heap()}`);
 check("다시 연 뒤", differ(want2, answers(z2)));
+// 같은 엔진이 이름이 .db 인 파일은 지금 형식 그대로 저장한다(폴더의 .db 는 다른 프로그램도 읽는다)
+z2.fs.writeFile("/b.db", seed);
+z2.run("YXSETDATABASE /b.db");
+z2.run(`YXEDITTVDDATABASE 7 87 5 5\n${body(positions[3])}`);
+z2.run("YXCOMPACTDATABASE");
+const kept = z2.fs.readFile("/b.db");
+const lz4 = kept[0] === 0x04 && kept[1] === 0x22 && kept[2] === 0x4d && kept[3] === 0x18;
+console.log(`.db 이름은 지금 형식 유지: ${lz4 ? "예" : "아니오"}`);
+if (!lz4) bad++;
 const o2 = await boot(resolve(argv[0]));
 o2.fs.writeFile("/a.db", out);
 o2.run("INFO USEDATABASE 1");
