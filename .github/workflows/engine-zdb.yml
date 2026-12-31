@@ -3,10 +3,11 @@ name: ZDB 엔진 (빌드 · 저장소 시험)
 # 이 브랜치에서만 돈다. 릴리스도 배포도 하지 않는다. engine-port.yml 의 엔진에 ZDB 저장소를 더한 것이다.
 #   build   WASM 4종(이름이 .zdb 면 새 형식) — 옛 .db 를 열어 변환하고, 내보낸 .db 를 배포 엔진이 그대로 읽는지
 #   native  무작위 명령을 yixindb · zdb 로 돌려 출력과 CSV 를 견준다(6 몫 × 25 씨앗), 저장소 퍼즈
+#   bench   결과를 바꾸지 않는 패치(a1 제외)를 얹어도 BENCH 해시와 노드 수가 upstream 과 같은지
 on:
   push:
-    branches: [engine/zdb-79f5d56a]
-    paths: [.github/workflows/engine-zdb.yml, tools/patches/79f5d56a/**, tools/build_engine_wasm.sh, bench/dbio/**]
+    branches: [engine/zdb-6d448614]
+    paths: [.github/workflows/engine-zdb.yml, tools/patches/6d448614/**, tools/build_engine_wasm.sh, bench/dbio/**]
 
 permissions:
   contents: read
@@ -21,12 +22,12 @@ jobs:
     timeout-minutes: 120
     env:
       WORK: ${{ github.workspace }}/../rapfi-wasm-work
-      RAPFI_COMMIT: 79f5d56a0ca76c46571ffe7be47328cb5371db19
-      EMSDK_VERSION: "7.0.1"
+      RAPFI_COMMIT: 6d44861478ba302fe65cdf78038dc813363e25f6
+      EMSDK_VERSION: "7.0.5"
       EXTRA_VARIANTS: "multi-simd128-relaxed single-simd128-relaxed"
       WASM_OPT_POST: "-O4 --converge"
-      RELEASE_TAG: zdb-79f5d56a
-      RAPFI_PATCHES: "tools/patches/79f5d56a/p2-2-keep-evaluators-on-rebuild.patch tools/patches/79f5d56a/w8-export-fs.patch tools/patches/79f5d56a/a1-q15mulr.patch tools/patches/79f5d56a/p4-1-periodic-node-stats.patch tools/patches/79f5d56a/a4-policy-cache.patch tools/patches/79f5d56a/db-keep-1387d113.patch tools/patches/79f5d56a/zdb-storage.patch"
+      RELEASE_TAG: zdb-6d448614
+      RAPFI_PATCHES: "tools/patches/6d448614/p2-2-keep-evaluators-on-rebuild.patch tools/patches/6d448614/w8-export-fs.patch tools/patches/6d448614/a1-q15mulr.patch tools/patches/6d448614/p4-1-periodic-node-stats.patch tools/patches/6d448614/a4-policy-cache.patch tools/patches/6d448614/db-keep-1387d113.patch tools/patches/6d448614/zdb-storage.patch"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -53,6 +54,14 @@ jobs:
         run: cmp out/engine/rapfi.data public/engine/rapfi.data
       - name: 변환 · 왕복
         run: node bench/dbio/engine-convert.mjs public/engine out/engine
+      - name: WASM BENCH — 단일 스레드 두 변형의 해시가 같은지
+        run: |
+          for v in single-simd128 single-simd128-relaxed; do node spike/node-bench.mjs $v > $v.json || true & done; wait
+          node -e '
+            const r=process.argv.slice(1).map(f=>JSON.parse(require("fs").readFileSync(f)));
+            for(const x of r)console.log(x.variant,x.hash,x.nodes,x.nodesPerSec,x.error??"");
+            if(!r[0].hash||r[0].hash!==r[1].hash||r[0].nodes!==r[1].nodes)process.exit(1)' single-simd128.json single-simd128-relaxed.json
+          grep -H . out/bench/host-*.hash
 
   native:
     strategy:
@@ -69,8 +78,8 @@ jobs:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y ninja-build
           git clone -q https://github.com/dotb1ue/rapfi.git && cd rapfi
-          git checkout -q 79f5d56a0ca76c46571ffe7be47328cb5371db19
-          for p in p2-2-keep-evaluators-on-rebuild w8-export-fs a1-q15mulr p4-1-periodic-node-stats a4-policy-cache db-keep-1387d113 zdb-storage; do git apply "../tools/patches/79f5d56a/$p.patch"; done
+          git checkout -q 6d44861478ba302fe65cdf78038dc813363e25f6
+          for p in p2-2-keep-evaluators-on-rebuild w8-export-fs a1-q15mulr p4-1-periodic-node-stats a4-policy-cache db-keep-1387d113 zdb-storage; do git apply "../tools/patches/6d448614/$p.patch"; done
           curl -fsSL -o z.tgz https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz
           echo "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8  z.tgz" | sha256sum -c -
           tar -xzf z.tgz -C Rapfi/external/zstd --strip-components=1 zstd-1.6.0/lib
@@ -79,3 +88,32 @@ jobs:
       - env:
           ASAN_OPTIONS: detect_leaks=0
         run: node bench/dbio/engine-zdb.mjs "$(find rapfi/b -maxdepth 2 -type f -name 'pbrain-rapfi*' -perm -u+x | head -1)" work --seeds 25 --from ${{ matrix.part }}01
+
+  bench:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y ninja-build
+          git clone -q https://github.com/dotb1ue/rapfi.git && cd rapfi
+          git checkout -q 6d44861478ba302fe65cdf78038dc813363e25f6
+          git submodule update -q --init Networks
+          run() {
+            cmake -S Rapfi -B "$1" -G Ninja -DCMAKE_BUILD_TYPE=Release > /dev/null
+            cmake --build "$1" -j"$(nproc)" > /dev/null
+            mkdir "run-$1"
+            cp Networks/config-example/gomocalc-mix9svq.toml "run-$1/config.toml"
+            cp Networks/mix9svq/*.bin.lz4 Networks/classical/model*.bin "run-$1/"
+            bin="$PWD/$(find "$1" -maxdepth 2 -type f -name 'pbrain-rapfi*' -perm -u+x | head -1)"
+            (cd "run-$1" && printf 'BENCH\nEND\n' | "$bin" > bench.txt 2>&1)
+            grep -E 'Hash|Nodes' "run-$1/bench.txt"
+          }
+          run upstream
+          for p in p2-2-keep-evaluators-on-rebuild w8-export-fs p4-1-periodic-node-stats a4-policy-cache db-keep-1387d113 zdb-storage; do git apply "../tools/patches/6d448614/$p.patch"; done
+          curl -fsSL -o z.tgz https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz
+          echo "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8  z.tgz" | sha256sum -c -
+          tar -xzf z.tgz -C Rapfi/external/zstd --strip-components=1 zstd-1.6.0/lib
+          run patched
+          pick() { grep -oE 'Hash: *[0-9a-f]+|Nodes: *[0-9,]+' "run-$1/bench.txt"; }
+          [ -n "$(pick upstream)" ] && diff <(pick upstream) <(pick patched)
