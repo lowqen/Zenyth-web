@@ -1,6 +1,6 @@
 # 새 DB 형식(ZDB) 설계 (2026-12-28 ~ 29)
 
-상태: **2026-12-30 엔진(`engine/zdb-79f5d56a`)과 앱(`feat/analysis-engine-zdb`)에 넣었다. main 과 배포에는 아직 없다.** 앱 쪽은 `docs/engineering-notes.md` §16.
+상태: **2026-12-30 엔진(`engine/zdb-79f5d56a`)과 앱(`feat/analysis-engine-zdb`)에 넣었다. 2026-12-31 main 에 합치고 배포했다.** 앱 쪽은 `docs/engineering-notes.md` §16.
 
 ## 잰 결과
 
