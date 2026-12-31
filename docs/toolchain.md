@@ -21,12 +21,13 @@ CI 의 도구는 모두 **판으로 고정**하고, 새 판은 PR 로만 들어�
 | Node.js | 26 (LTS) | `setup-node` `node-version: "26"` (`.github/actions/setup`, desktop · engine 워크플로) | 월간 점검 · 카나리 |
 | pnpm | 12.25.1 | `package.json` `packageManager` (pnpm/action-setup 이 읽는다) | 월간 점검 |
 | Rust (데스크톱 셸) | 1.100.1 | `desktop/src-tauri/rust-toolchain.toml` | 월간 점검 · 카나리(stable) |
-| emsdk (WASM 엔진) | 6.0.13 | `tools/build_engine_wasm.sh` · `engine-release.yml` · `engine-patch.yml` 의 `EMSDK_VERSION` | 월간 점검 — **엔진 릴리스와 같이만 올린다** |
+| emsdk (분석 엔진) | 7.0.1 | `engine-zdb.yml` 의 `EMSDK_VERSION` | 월간 점검 — **엔진을 올릴 때 같이만 올린다** |
+| emsdk (봇 엔진) | 6.0.13 | `tools/build_engine_wasm.sh` · `engine-release.yml` · `engine-patch.yml` 의 `EMSDK_VERSION` | 없음 — 레이팅을 지키려고 묶어 둔다 |
 | npm 패키지 (Vite · React · Tauri CLI · Playwright …) | 잠금 파일 | `pnpm-lock.yaml` (하나 — 작업 공간) | Dependabot |
 | Rust 크레이트 (Tauri …) | 잠금 파일 | `desktop/src-tauri/Cargo.lock` | Dependabot |
 | GitHub Actions | 커밋 SHA | 워크플로 `uses:` | Dependabot |
 | 동봉 네이티브 Rapfi (데스크톱) | `RAPFI_NATIVE_TAG` | `desktop.yml` | `upstream-watch.yml` (매주) |
-| WASM 엔진 upstream · 가중치 | `RAPFI_COMMIT` · `NETWORKS_COMMIT` | `tools/build_engine_wasm.sh` | `upstream-watch.yml` (매주) |
+| 분석 엔진 upstream · 가중치 | `RAPFI_COMMIT` · `NETWORKS_COMMIT` | `engine-zdb.yml` · `tools/build_engine_wasm.sh` | `upstream-watch.yml` (매주) |
 
 - **스크린샷 골든**은 러너 이미지의 글꼴 래스터에 묶여 있다. Ubuntu 러너를 올리면 `screenshots.yml` 이 실패할 수 있고, 그때는
   record 모드로 다시 찍어 사람이 확인한 뒤 골든을 바꾼다.

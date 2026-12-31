@@ -63,7 +63,8 @@ def pinned():
     p["node"] = one(workflow_values(r'node-version:\s*"(\d+)"'), "setup-node")
     p["pnpm"] = re.search(r'"packageManager":\s*"pnpm@([\d.]+)"', read("package.json")).group(1)
     p["rust"] = re.search(r'^channel\s*=\s*"([\d.]+)"', read("desktop/src-tauri/rust-toolchain.toml"), re.M).group(1)
-    p["emsdk"] = re.search(r'^EMSDK_VERSION="\$\{EMSDK_VERSION:-([\d.]+)\}"', read("tools/build_engine_wasm.sh"), re.M).group(1)
+    # The analysis engine. The bot engine stays on its old emsdk on purpose (docs/toolchain.md).
+    p["emsdk"] = re.search(r'^ *EMSDK_VERSION: "([\d.]+)"', read(".github/workflows/engine-zdb.yml"), re.M).group(1)
     return p
 
 
@@ -125,7 +126,7 @@ ROWS = [
     ("node", "Node.js LTS", latest_node_lts),
     ("pnpm", "pnpm", latest_pnpm),
     ("rust", "Rust (desktop/src-tauri)", latest_rust),
-    ("emsdk", "emsdk (WASM engine — bump with an engine release)", latest_emsdk),
+    ("emsdk", "emsdk (WASM analysis engine — bump with an engine update)", latest_emsdk),
 ]
 
 

@@ -3,9 +3,10 @@
 # Rapfi upstream 감시 — .github/workflows/upstream-watch.yml 이 매주 돌린다.
 #
 # 보는 것 두 가지:
-#   1. 웹 엔진(WASM)이 고정한 upstream 커밋(tools/build_engine_wasm.sh 의 RAPFI_COMMIT)보다
-#      upstream 기본 브랜치가 앞섰는가. 앞섰다면 배포 패치(engine-release.yml 의 RAPFI_PATCHES)가
+#   1. 분석 엔진(WASM)이 고정한 upstream 커밋(engine-zdb.yml 의 RAPFI_COMMIT)보다
+#      upstream 기본 브랜치가 앞섰는가. 앞섰다면 배포 패치(같은 파일의 RAPFI_PATCHES)가
 #      그 최신 커밋 위에 차례로 얹히는지까지 시험한다 — 올리는 일의 크기를 미리 알 수 있게.
+#      봇 엔진(tools/build_engine_wasm.sh, 1387d113)은 레이팅 때문에 일부러 묶어 두므로 보지 않는다(docs/engineering-notes.md §16).
 #   2. 데스크톱이 동봉하는 네이티브 엔진(.github/workflows/desktop.yml RAPFI_NATIVE_TAG)보다 새 공식 릴리스가 있는가.
 #
 # 하나라도 뒤처졌으면 «upstream-watch» 라벨 이슈 하나를 열거나 본문을 갱신하고(upstream 최신 커밋이
@@ -23,9 +24,10 @@ WORK="${WORK:-$(mktemp -d)}"
 DRY_RUN="${DRY_RUN:-}"  # 1 이면 이슈를 건드리지 않고 본문만 찍는다
 
 pin_of () { sed -n "s/^$1=\"\${$1:-\([0-9a-f]*\)}\"/\1/p" "$ROOT/tools/build_engine_wasm.sh"; }
-RAPFI_PIN="$(pin_of RAPFI_COMMIT)"
+ANALYSIS_YML="$ROOT/.github/workflows/engine-zdb.yml"
+RAPFI_PIN="$(sed -n 's/^ *RAPFI_COMMIT: \([0-9a-f]\{40\}\)$/\1/p' "$ANALYSIS_YML" | sort -u)"
 NETWORKS_PIN="$(pin_of NETWORKS_COMMIT)"
-PATCHES="$(sed -n 's/^ *RAPFI_PATCHES: "\(.*\)"$/\1/p' "$ROOT/.github/workflows/engine-release.yml")"
+PATCHES="$(sed -n 's/^ *RAPFI_PATCHES: "\(.*\)"$/\1/p' "$ANALYSIS_YML" | sort -u)"
 NATIVE_TAG="$(sed -n 's/^ *RAPFI_NATIVE_TAG: "\(.*\)"$/\1/p' "$ROOT/.github/workflows/desktop.yml")"
 for v in RAPFI_PIN NETWORKS_PIN PATCHES NATIVE_TAG; do
   [ -n "${!v}" ] || { echo "::error::$v 를 저장소에서 읽지 못했습니다 — 파일 형식이 바뀌었는지 확인하세요"; exit 1; }
@@ -52,11 +54,11 @@ BODY="$WORK/issue.md"
   echo "이 이슈는 [\`upstream-watch\`](${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-lowqen/Zenyth-web}/blob/main/.github/workflows/upstream-watch.yml) 가 매주 갱신합니다."
   echo "둘 다 최신이 되면 저절로 닫힙니다. 마지막 확인: $(date -u +%Y-%m-%dT%H:%MZ)"
   echo
-  echo "## 웹 엔진 (WASM)"
+  echo "## 분석 엔진 (WASM)"
   echo
   echo "| | 커밋 |"
   echo "|---|---|"
-  echo "| 고정 (\`tools/build_engine_wasm.sh\`) | [\`${RAPFI_PIN:0:8}\`](https://github.com/$REPO/commit/$RAPFI_PIN) |"
+  echo "| 고정 (\`engine-zdb.yml\`) | [\`${RAPFI_PIN:0:8}\`](https://github.com/$REPO/commit/$RAPFI_PIN) |"
   echo "| upstream \`$BRANCH\` 최신 | [\`${HEAD_SHA:0:8}\`](https://github.com/$REPO/commit/$HEAD_SHA) |"
   echo
   if [ "$WEB_STALE" -eq 0 ]; then
@@ -104,10 +106,10 @@ BODY="$WORK/issue.md"
     echo
     echo "### 올리는 순서"
     echo
-    echo "1. \`tools/patches/\` 의 배포 패치를 새 커밋 위로 다시 맞춘다(옛 커밋 위에 커밋으로 쌓고 rebase → 커밋마다 \`git diff\` 로 다시 뽑기)."
-    echo "2. \`RAPFI_COMMIT\` · \`NETWORKS_COMMIT\`(\`tools/build_engine_wasm.sh\` · \`build_host_engine.sh\`)과 워크플로의 \`rapfi-<커밋>-v1\` 캐시 키를 바꾼다."
-    echo "3. \`spike/web-baseline.json\` 의 \`single-simd128\` 기준선을 비우고, \`engine-release\` 를 새 태그(\`engine-<커밋8>-<꼬리>\`)로 실행한다."
-    echo "4. 그 런의 BENCH 해시를 기준선에 적고, 릴리스의 \`.js\`/\`.wasm\`/\`engine-manifest.json\`/\`ENGINE_VERSION.txt\` 를 커밋하고, \`web.yml\` · \`deploy.yml\` · \`bench/gomocalc/fetch-engines.mjs\` 의 \`ENGINE_TAG\` 를 바꾼다."
+    echo "1. \`tools/patches/<지금 커밋>/\` 의 패치를 새 커밋 위로 다시 맞춰 새 폴더에 둔다(옛 커밋 위에 커밋으로 쌓고 rebase → 커밋마다 \`git diff\` 로 다시 뽑기)."
+    echo "2. \`engine-zdb.yml\` 의 \`RAPFI_COMMIT\` · \`RAPFI_PATCHES\` 를 바꾸고 작업 브랜치에서 돌린다(빌드 · DB 변환 · 저장소 시험). 봇 엔진은 레이팅 때문에 그대로 둔다."
+    echo "3. 지금 분석 엔진과 대국으로 세기를 견준다(engine-port.yml, docs/engineering-notes.md §16)."
+    echo "4. 산출물의 \`.js\`/\`.wasm\`/\`ENGINE_VERSION.txt\` 를 \`public/engine/analysis/\` 에 커밋하고 \`src/engine/engine-manifest-analysis.json\` 의 태그 · 해시를 바꾼다."
   fi
   echo
   echo "## 데스크톱 동봉 엔진 (네이티브)"
@@ -129,14 +131,14 @@ ISSUE="$(gh issue list --label "$LABEL" --state open --limit 1 --json number -q 
 
 if [ "$WEB_STALE" -eq 0 ] && [ "$NATIVE_STALE" -eq 0 ]; then
   if [ -n "$ISSUE" ]; then
-    gh issue comment "$ISSUE" --body "웹 엔진과 데스크톱 엔진 모두 upstream 최신입니다 — 닫습니다."
+    gh issue comment "$ISSUE" --body "분석 엔진과 데스크톱 엔진 모두 upstream 최신입니다 — 닫습니다."
     gh issue close "$ISSUE"
   fi
   exit 0
 fi
 
 TITLE="Rapfi upstream:"
-[ "$WEB_STALE" -eq 1 ] && TITLE="$TITLE 웹 엔진이 $AHEAD 커밋 뒤처짐"
+[ "$WEB_STALE" -eq 1 ] && TITLE="$TITLE 분석 엔진이 $AHEAD 커밋 뒤처짐"
 [ "$WEB_STALE" -eq 1 ] && [ "$NATIVE_STALE" -eq 1 ] && TITLE="$TITLE ·"
 [ "$NATIVE_STALE" -eq 1 ] && TITLE="$TITLE 새 릴리스 $LATEST_TAG"
 
