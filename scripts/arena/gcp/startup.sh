@@ -35,7 +35,7 @@ setup() {
     f=$(curl -fsSL https://nodejs.org/dist/latest-v26.x/SHASUMS256.txt | awk '/linux-x64.tar.xz$/{print $2}')
     curl -fsSL "https://nodejs.org/dist/latest-v26.x/$f" | tar xJ -C /usr/local --strip-components=1
   fi
-  npm i -g pnpm@12.25.1 > /dev/null
+  npm i -g pnpm@12.31.0 > /dev/null
   rm -rf "$REPO"
   git clone -q https://github.com/lowqen/Zenyth-web.git "$REPO"
   cd "$REPO"

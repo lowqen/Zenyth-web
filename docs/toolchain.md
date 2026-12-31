@@ -19,8 +19,8 @@ CI 의 도구는 모두 **판으로 고정**하고, 새 판은 PR 로만 들어�
 | Ubuntu 러너 | 26.04 | 워크플로 `runs-on: ubuntu-26.04` (engine-release 는 입력 기본값) | 월간 점검 · 카나리 |
 | Windows 러너 (데스크톱 셸) | 2025 | `desktop.yml` `runs-on: windows-2025` | 월간 점검 · 카나리 |
 | Node.js | 26 (LTS) | `setup-node` `node-version: "26"` (`.github/actions/setup`, desktop · engine 워크플로) | 월간 점검 · 카나리 |
-| pnpm | 12.25.1 | `package.json` `packageManager` (pnpm/action-setup 이 읽는다) | 월간 점검 |
-| Rust (데스크톱 셸) | 1.100.1 | `desktop/src-tauri/rust-toolchain.toml` | 월간 점검 · 카나리(stable) |
+| pnpm | 12.31.0 | `package.json` `packageManager` (pnpm/action-setup 이 읽는다) | 월간 점검 |
+| Rust (데스크톱 셸) | 1.101.0 | `desktop/src-tauri/rust-toolchain.toml` | 월간 점검 · 카나리(stable) |
 | emsdk (분석 엔진) | 7.0.1 | `engine-zdb.yml` 의 `EMSDK_VERSION` | 월간 점검 — **엔진을 올릴 때 같이만 올린다** |
 | emsdk (봇 엔진) | 6.0.13 | `tools/build_engine_wasm.sh` · `engine-release.yml` · `engine-patch.yml` 의 `EMSDK_VERSION` | 없음 — 레이팅을 지키려고 묶어 둔다 |
 | npm 패키지 (Vite · React · Tauri CLI · Playwright …) | 잠금 파일 | `pnpm-lock.yaml` (하나 — 작업 공간) | Dependabot |
